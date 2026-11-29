@@ -4,7 +4,9 @@
    sampai proyek-4) adalah hadiah untuk proyek unggulan yang dipilih admin, bukan syarat untuk dihosting.
      GET  /api/rumah          -> semua proyek yang sudah tayang; yang dapat rumah membawa id rumahnya
      POST /api/rumah/ajukan   -> pendaftaran hosting, khusus warga yang login (js/akun.js); admin menyetujui di /admin,
-                                 lalu mengirim kunci upload
+                                 lalu mengirim kunci upload (statis) atau akses server (full). Pengajuan memuat jenis hosting:
+                                 tipe "statis" (default) atau "full" (backend + database) dengan runtime node|python|php
+                                 dan db sqlite|mariadb (PHP hanya dengan SQLite)
    Situs proyeknya sendiri disajikan oleh layanan CodeIn Rumah di https://<nama>.codeinhub.my.id. */
 
 const RumahProyek = (() => {
@@ -14,6 +16,8 @@ const RumahProyek = (() => {
   const POLA = /^[a-z0-9](?:[a-z0-9-]{1,18}[a-z0-9])$/;
   const DIPESAN = new Set(["www", "news", "live", "rumah", "admin", "api", "mail", "smtp", "imap", "pop", "ftp", "cdn", "static",
     "assets", "kota", "city", "codein", "codeinhub", "ns1", "ns2", "status", "login", "auth", "dashboard"]);
+  const RUNTIME = [["node", "Node.js"], ["python", "Python"], ["php", "PHP"]];
+  const DB = [["sqlite", "SQLite (satu file, paling sederhana)"], ["mariadb", "MariaDB (database server penuh)"]];
   let daftar = [], keadaan = "memuat", isian = null, terakhir = 0;
 
   /* ---------- data ---------- */
@@ -81,6 +85,11 @@ const RumahProyek = (() => {
     if (f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) return ["email", "Format email belum benar."];
     const wa = f.wa.replace(/\D/g, "").length;
     if (f.wa.trim() && (wa < 9 || wa > 15)) return ["wa", "Nomor WhatsApp belum benar."];
+    if (f.tipe === "full") {
+      if (!RUNTIME.some(r => r[0] === f.runtime)) return ["runtime", "Pilih bahasa backend-nya dulu."];
+      if (!DB.some(d => d[0] === f.db)) return ["db", "Pilih databasenya dulu."];
+      if (f.runtime === "php" && f.db === "mariadb") return ["db", "PHP baru bisa dengan SQLite. Pilih SQLite, atau ganti bahasanya ke Node.js atau Python."];
+    }
     if (!f.setuju) return ["setuju", "Centang persetujuan Aturan Rumah Proyek dulu."];
     return null;
   }
@@ -90,7 +99,8 @@ const RumahProyek = (() => {
     const FITUR = "Daftar hosting proyek", ULANG = formulir;
     if (!isian) {
       const nama = Akun.warga().nama;
-      isian = {judul: "", nama: "", deskripsi: "", pemilik: nama, email: "", wa: "", website: "", setuju: false, namaDiubah: false};
+      isian = {judul: "", nama: "", deskripsi: "", pemilik: nama, email: "", wa: "", website: "", setuju: false, namaDiubah: false,
+               tipe: "statis", runtime: "node", db: "sqlite"};
     }
     const f = isian;
     const form = el("form", "isian"), medan = {}, pesan = el("p", "pesan"); form.noValidate = true; pesan.setAttribute("role", "status");
@@ -119,13 +129,40 @@ const RumahProyek = (() => {
     aturan.href = `https://rumah.${DOMAIN}/aturan`; aturan.target = "_blank"; aturan.rel = "noopener";
     const teksSetuju = el("span"); teksSetuju.append("Aku sudah membaca dan setuju dengan ", aturan, ".");
     setuju.append(centang, teksSetuju); medan.setuju = centang;
+    // jenis hosting: statis (frontend saja) atau full (backend + database); pilihan bahasa dan database hanya tampil untuk full
+    const jenis = el("fieldset", "pilihan"), rinciJenis = el("p", "redup"), wadahFull = el("div");
+    jenis.append(el("legend", "label", "Jenis hosting"));
+    const PENJELAS = {statis: "Hanya tampilan: HTML, CSS, JavaScript, gambar, atau hasil build React, Vue, dan Vite. Kamu unggah satu file zip.",
+                      full: "Ada backend dan database. Server khusus proyekmu disiapkan admin, lalu kamu unggah dan atur kodenya lewat File Browser."};
+    const tulisJenis = () => { rinciJenis.textContent = PENJELAS[f.tipe]; wadahFull.hidden = f.tipe !== "full"; };
+    for (const [nilai, teks] of [["statis", "Statis (frontend saja)"], ["full", "Full (backend + database)"]]) {
+      const lab = el("label", "setuju"), r = el("input"); Object.assign(r, {type: "radio", name: "tipe", value: nilai, checked: f.tipe === nilai});
+      r.onchange = () => { f.tipe = nilai; pesan.textContent = ""; tulisJenis(); };
+      lab.append(r, el("span", null, teks)); jenis.append(lab);
+    }
+    const pilih = (label, kunci, daftarPilihan, saatUbah) => {
+      const l = el("label", null, label), s = el("select"); s.name = kunci;
+      for (const [nilai, teks] of daftarPilihan) { const o = el("option", null, teks); o.value = nilai; s.append(o); }
+      s.value = f[kunci]; s.onchange = () => { f[kunci] = s.value; pesan.textContent = ""; if (saatUbah) saatUbah(); };
+      l.append(s); medan[kunci] = s; return l;
+    };
+    const catatanFull = el("p", "redup");
+    // PHP baru tersedia dengan SQLite, jadi MariaDB dimatikan saat PHP dipilih
+    const selaraskan = () => {
+      const php = f.runtime === "php", mari = medan.db && [...medan.db.options].find(o => o.value === "mariadb");
+      if (php && f.db === "mariadb") { f.db = "sqlite"; medan.db.value = "sqlite"; }
+      if (mari) mari.disabled = php;
+      catatanFull.textContent = php ? "PHP baru tersedia dengan SQLite." : "";
+    };
+    wadahFull.append(pilih("Bahasa backend", "runtime", RUNTIME, selaraskan), pilih("Database", "db", DB), catatanFull);
+    tulisJenis(); selaraskan();
     const kirim = el("button", "tbl utama", "Kirim pengajuan"); kirim.type = "submit";
-    form.append(kolomJudul, kolomNama, alamat,
+    form.append(kolomJudul, kolomNama, alamat, jenis, rinciJenis, wadahFull,
       kolom("Deskripsi singkat", "deskripsi", 120, "text", "Maksimal 120 huruf"),
       kolom("Nama kamu atau tim", "pemilik", 40, "text"),
       kolom("Email (boleh kosong)", "email", 80, "email", "nama@email.com"),
       kolom("Nomor WhatsApp (boleh kosong)", "wa", 20, "tel", "08…"),
-      el("p", "redup", "Kunci upload dikirim ke email atau WhatsApp yang kamu isi. Kalau dua-duanya kosong, admin memakai email akun Google-mu. Hanya admin CodeIn yang bisa melihatnya."));
+      el("p", "redup", "Kunci upload (statis) atau akses server (full) dikirim ke email atau WhatsApp yang kamu isi. Kalau dua-duanya kosong, admin memakai email akun Google-mu. Hanya admin CodeIn yang bisa melihatnya."));
     form.append(setuju, jebakan, pesan, kirim);
     form.onsubmit = async e => {
       e.preventDefault();
@@ -134,18 +171,22 @@ const RumahProyek = (() => {
       kirim.disabled = true; pesan.textContent = "Mengirim…";
       try {
         const {namaDiubah, ...kirimkan} = f;
+        if (kirimkan.tipe !== "full") { delete kirimkan.runtime; delete kirimkan.db; }
         await Akun.kirim("/api/rumah/ajukan", kirimkan);
+        const full = f.tipe === "full";
         const alamatnya = `${f.nama}.${DOMAIN}`;
         isian = null;
-        Panel.buka("Pendaftaran terkirim", [paragraf("Terima kasih. Admin CodeIn akan meninjau pendaftaranmu dan mengirim kunci upload lewat kontak yang kamu isi, atau ke email akun Google-mu."),
-          paragraf(`Setelah unggahanmu diterbitkan, situsnya tayang di ${alamatnya} dan masuk Direktori Proyek. Proyek yang bagus bisa dipilih admin untuk dapat rumah di kota.`)], [{teks: "Tutup"}]);
+        Panel.buka("Pendaftaran terkirim", [paragraf(full ? "Terima kasih. Admin CodeIn akan meninjau pendaftaranmu, menyiapkan servernya, lalu mengirim alamat File Browser, pengguna, dan sandinya lewat kontak yang kamu isi, atau ke email akun Google-mu."
+                                                                  : "Terima kasih. Admin CodeIn akan meninjau pendaftaranmu dan mengirim kunci upload lewat kontak yang kamu isi, atau ke email akun Google-mu."),
+          paragraf(full ? `Setelah servernya siap, proyekmu tayang di ${alamatnya} dan masuk Direktori Proyek. Proyek yang bagus bisa dipilih admin untuk dapat rumah di kota.`
+                        : `Setelah unggahanmu diterbitkan, situsnya tayang di ${alamatnya} dan masuk Direktori Proyek. Proyek yang bagus bisa dipilih admin untuk dapat rumah di kota.`)], [{teks: "Tutup"}]);
       } catch (err) {
         kirim.disabled = false;
         if (err.status === 401) { Akun.pastikan(FITUR, ULANG); return; }
         pesan.textContent = err instanceof TypeError ? "Belum terkirim: CodeIn News sedang tidak bisa dihubungi. Isianmu masih ada, coba lagi sebentar." : "Belum terkirim: " + err.message;
       }
     };
-    Panel.buka("Daftar hosting proyek", [paragraf(`Gratis untuk anggota CodeIn. Situsmu tayang di namaproyek.${DOMAIN} dan masuk Direktori Proyek. Yang bisa tayang: HTML, CSS, JavaScript, gambar, suara, dan hasil build React, Vue, atau Vite.`), form], [{teks: "Batal"}], medan.judul);
+    Panel.buka("Daftar hosting proyek", [paragraf(`Gratis untuk anggota CodeIn. Situsmu tayang di namaproyek.${DOMAIN} dan masuk Direktori Proyek. Pilih hosting statis untuk tampilan saja, atau full kalau proyekmu butuh backend (Node.js, Python, atau PHP) dan database.`), form], [{teks: "Batal"}], medan.judul);
   }
 
   /* ---------- Direktori Proyek: semua situs anggota yang sudah tayang ---------- */
