@@ -420,3 +420,6 @@ body.mengintip #obrol-form{display:none}
 .kas-riwayat .masuk{color:#2E7D46;white-space:nowrap} .kas-riwayat .keluar{color:#B23A2E;white-space:nowrap}
 #panel h3{font-size:16px;margin:12px 0 4px}
 @media (max-width:480px){ .kas-ringkas{grid-template-columns:1fr} }
+
+/* dialog selalu di atas gerbang dan layar judul (tombol "Lihat dan daftar" di gerbang membuka dialog acara) */
+#panel{z-index:11}
