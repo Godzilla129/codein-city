@@ -423,3 +423,5 @@ body.mengintip #obrol-form{display:none}
 
 /* dialog selalu di atas gerbang dan layar judul (tombol "Lihat dan daftar" di gerbang membuka dialog acara) */
 #panel{z-index:11}
+/* tombol daftar acara di barisan tombol gerbang hanya untuk layar sempit; di layar lebar kartu acara sudah terlihat di samping */
+@media (min-width:721px){ #btn-daftar-acara{display:none!important} }

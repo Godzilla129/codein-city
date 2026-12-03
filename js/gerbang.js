@@ -78,13 +78,17 @@ const Gerbang = (() => {
       const daftar = r.ok ? ((await r.json()).acara || []) : [];
       const a = daftar.find(a => a.buka) || daftar[0];
       $("gerbang-acara").hidden = !a;
+      $("btn-daftar-acara").hidden = !(a && a.buka);
       if (a) {
         $("gerbang-acara-judul").textContent = a.judul;
         const tgl = new Date(a.tanggal + "T00:00:00+07:00").toLocaleDateString("id-ID", {weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta"});
         $("gerbang-acara-kapan").textContent = [tgl, a.jam, a.tempat].filter(Boolean).join(" · ");
         $("btn-gerbang-acara").onclick = () => Acara.buka(a);
+        // HP: tombol daftar ikut di barisan tombol utama, supaya tidak perlu menggulir ke kartu acara
+        $("btn-daftar-acara").textContent = `Daftar ${a.judul}`;
+        $("btn-daftar-acara").onclick = () => Acara.buka(a);
       }
-    } catch (e) { $("gerbang-acara").hidden = true; }
+    } catch (e) { $("gerbang-acara").hidden = true; $("btn-daftar-acara").hidden = true; }
     const foto = await Komunitas.siap().catch(() => []);
     const baris = $("gerbang-foto-baris");
     baris.replaceChildren(...foto.slice(0, 3).map((f, i) => {
