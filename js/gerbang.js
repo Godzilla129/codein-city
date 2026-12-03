@@ -85,7 +85,8 @@ const Gerbang = (() => {
         $("gerbang-acara-kapan").textContent = [tgl, a.jam, a.tempat].filter(Boolean).join(" · ");
         $("btn-gerbang-acara").onclick = () => Acara.buka(a);
         // HP: tombol daftar ikut di barisan tombol utama, supaya tidak perlu menggulir ke kartu acara
-        $("btn-daftar-acara").textContent = `Daftar ${a.judul}`;
+        $("btn-daftar-acara").textContent = a.judul.length <= 18 ? `Daftar ${a.judul}` : "Daftar acara";
+        $("btn-daftar-acara").title = `Daftar ${a.judul}`;
         $("btn-daftar-acara").onclick = () => Acara.buka(a);
       }
     } catch (e) { $("gerbang-acara").hidden = true; $("btn-daftar-acara").hidden = true; }

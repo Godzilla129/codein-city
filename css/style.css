@@ -425,3 +425,6 @@ body.mengintip #obrol-form{display:none}
 #panel{z-index:11}
 /* tombol daftar acara di barisan tombol gerbang hanya untuk layar sempit; di layar lebar kartu acara sudah terlihat di samping */
 @media (min-width:721px){ #btn-daftar-acara{display:none!important} }
+/* ikon papan klip di tombol daftar acara (gerbang dan barisan tombol HP) */
+#btn-daftar-acara::before,#btn-gerbang-acara::before{content:"";width:24px;height:24px;flex:none;
+  background:url(../assets/sprites/ikon-daftar.png) 0 0/24px 24px no-repeat;image-rendering:pixelated}
