@@ -351,7 +351,8 @@ const Kota = (() => {
             rumah: () => "Ketuk pintu", info: () => "Baca papan", sapa: () => `Sapa ${p.penghuni}`, redaksi: () => `Sapa ${p.penghuni}`,
             proyek: () => p.proyek ? `Kunjungi ${p.proyek.judul}` : "Lihat rumah kosong", kavling: () => Perumahan.teksAksi(p), petak: () => Kebun.teksAksi(p),
             bukutamu: () => BukuTamu.teksAksi(p), lahan: () => Lahan.teksAksi(p), kas: () => "Lihat Kas Markas",
-            "kunci-rumah": () => Perumahan.teksKunci(), menara: () => "Lihat jam dan server", album: () => "Buka album foto", foto: () => "Lihat foto",
+            "kunci-rumah": () => Perumahan.teksKunci(), menara: () => "Lihat jam dan server", album: () => "Buka katalog album", foto: () => "Lihat foto",
+            "ruang-album": () => "Masuk ruang album",
             "galeri-investasi": () => "Lihat Galeri Investasi"}[p.tujuan];
     return (teks && teks()) || (p.id === "papan" ? "Baca pengumuman" : `Lihat ${p.nama}`);
   }

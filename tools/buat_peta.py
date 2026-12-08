@@ -734,19 +734,24 @@ def galeri():
 
 
 def komunitas():
-    """Galeri Komunitas: foto kegiatan CodeIn di dinding (papan "foto", isinya dari CodeIn News lewat js/komunitas.js),
-    meja album di tengah untuk melihat semua foto, bangku, tanaman, karpet dari pintu."""
-    p = ruangan(16, 9, "krem", "kayu", 3, 8, "galeri-komunitas")
-    for n in range(4):                         # empat foto terbaru di dinding utara
-        p.board("foto", f"foto-{n + 1}", 1 + n * 4, 1, 3, 2, 4, order=n + 1, name="Foto kegiatan")
-    p.perabot("karpet-panjang", 8, 9, padat=False, datar=True, dx=1)
-    p.perabot("meja-panjang", 7, 6, dx=4)
-    p.door("album", "Album foto", 8, 6, "panel", "album", zone=(7 * T, 7 * T, 4 * T, T), label_x=9 * T, label_y=5 * T + 4)
-    for (x, y) in ((1, 5), (16, 5)):
-        p.perabot("tanaman-besar", x, y, dx=0)
-    for x in (2, 13):
-        p.perabot("bangku-galeri", x, 8, dx=8)
-    p.perabot("jam-besar", 16, 9, dx=2)
+    """Galeri Komunitas: dibagi per ruang album (Ruang 01..04, terbaru paling dekat pintu masuk di kiri bawah).
+    Tiap ruang punya plakat album (ruang-album) dan dua bingkai foto di dinding utara (foto-1..8, js/komunitas.js),
+    dipisah tanaman tinggi dengan lorong lebar di bawah, plus meja katalog album di dekat pintu masuk."""
+    p = ruangan(36, 10, "krem", "kayu", 3, 4, "galeri-komunitas")
+    for r in range(4):
+        x0 = 1 + r * 9
+        p.board("ruang-album", f"ruang-{r + 1}", x0, 1, 2, 2, 4, order=r + 1, name=f"Ruang {r + 1:02d}")
+        p.board("foto", f"foto-{r * 2 + 1}", x0 + 2, 1, 3, 2, 4, order=r * 2 + 1, name="Foto kegiatan")
+        p.board("foto", f"foto-{r * 2 + 2}", x0 + 5, 1, 3, 2, 4, order=r * 2 + 2, name="Foto kegiatan")
+        p.perabot("bangku-galeri", x0 + 3, 6, dx=8)
+        if r < 3:
+            p.perabot("tanaman-besar", x0 + 8, 5, dx=0)
+            p.perabot("tanaman", x0 + 8, 6, dx=2)
+    p.perabot("karpet-panjang", 4, 10, padat=False, datar=True, dx=1)
+    p.perabot("meja-panjang", 8, 9, dx=4)
+    p.door("album", "Katalog album", 9, 9, "panel", "album", zone=(8 * T, 8 * T, 4 * T, 2 * T), label_x=10 * T, label_y=8 * T)
+    p.perabot("tanaman-besar", 1, 9, dx=0)
+    p.perabot("jam-besar", 36, 10, dx=2)
     p.tulis("komunitas")
 
 

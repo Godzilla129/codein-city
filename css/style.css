@@ -67,6 +67,18 @@ body[data-fase="Malam"][data-ruang="kota"] #label .baliho{filter:brightness(.84)
 .pw.foto .foto-cap{position:absolute;left:0;right:0;bottom:0;padding:calc(.6 * var(--u)) calc(1.5 * var(--u));background:rgba(42,29,22,.82);color:#fbf7ea;
   font-size:max(10px, calc(3.6 * var(--u)));line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pw.foto.kosong{padding:calc(2 * var(--u));text-align:center;color:var(--redup)}
+.pw.ruang-album{border-color:#4f2f1d;border-width:calc(1.5 * var(--u));background:var(--kertas);color:var(--tinta);padding:calc(1.8 * var(--u));gap:calc(1 * var(--u));justify-content:center;text-align:center}
+.pw.ruang-album .ruang-no{font:700 max(10px, calc(4 * var(--u)))/1.1 var(--judul);color:#7A3E12;text-transform:uppercase;letter-spacing:.04em}
+.pw.ruang-album .ruang-judul{font:600 max(10px, calc(4.4 * var(--u)))/1.15 var(--judul);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pw.ruang-album .ruang-jml{font-size:max(9px, calc(3.6 * var(--u)));color:var(--redup)}
+.pw.ruang-album.kosong{background:var(--kertas-2);border-style:dashed;color:var(--redup);box-shadow:none}
+.album-ruang-daftar{display:flex;flex-direction:column;gap:8px}
+.album-ruang-kartu{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;padding:8px;border:2px solid var(--tinta);border-radius:10px;background:var(--kertas-2);cursor:pointer;text-align:left;font:inherit;color:inherit;min-height:68px}
+.album-ruang-kartu:hover,.album-ruang-kartu:focus-visible{outline:3px solid var(--emas);outline-offset:1px;background:#FCE9C2}
+.album-ruang-sampul{width:84px;aspect-ratio:4/3;border:2px solid var(--tinta);border-radius:6px;overflow:hidden;background:#e8dcc6;display:grid;place-items:center}
+.album-ruang-sampul img{width:100%;height:100%;object-fit:cover;display:block}
+.album-ruang-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.album-ruang-no{font:700 12px var(--judul);color:#7A3E12;text-transform:uppercase;letter-spacing:.06em}
 .foto-gagal{color:var(--redup);font-size:14px}
 .foto-besar{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;border:3px solid var(--tinta);border-radius:8px;background:#2a1d16}
 .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
