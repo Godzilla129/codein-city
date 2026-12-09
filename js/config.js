@@ -109,6 +109,32 @@ const KOTA = {
             "Nanti di sini warga bisa belajar mengenal pasar modal dan investasi bareng komunitas. Pengumumannya menyusul di Papan Pengumuman dan Instagram CodeIn."],
       tombol: [{teks: "Tutup"}],
     },
+    "kunci-tambang": {
+      judul: "🔒 Bukit Tambang (Tahap 3)",
+      isi: ["Terowongan Bukit Tambang masih ditutup dengan palang kayu dan gembok pengaman.",
+            "Di balik celah batu tampak kilau kristal biru. Tim eksplorasi CodeIn sedang menyiapkan jalur tambang untuk pembaruan tahap berikutnya."],
+      tombol: [{teks: "Tutup"}],
+    },
+    "info-hutan": {
+      judul: "Hutan Bengkulu · Rimba Purba",
+      isi: ["Hutan tropis Bukit Barisan di sisi barat Pusat Kota. Jelajahi Curup Kembar untuk memancing, Pulau Beringin Purba, Cagar Rafflesia Arnoldii, dan Lembah Foraging untuk memungut bahan alami harian."],
+      tombol: [{teks: "Tutup"}],
+    },
+    "info-pantai": {
+      judul: "Mercusuar Surya · Pantai Panjang",
+      isi: ["Mercusuar bertenaga surya di Tanjung Batu Pantai Panjang. Malam hari sorot lampunya berputar memandu kapal nelayan Bengkulu yang berlabuh."],
+      tombol: [{teks: "Tutup"}],
+    },
+    "info-desa": {
+      judul: "Pendopo Balai Desa Warga",
+      isi: ["Pusat keramaian Desa Warga. Di sekitar sini berdiri Warung Bu Sari, Kedai Kopi Pak Budi, Lapangan Hijau Desa, 24 kavling rumah tersebar (A01–A24), serta dua Zona Lahan Buka-Sendiri untuk bertani bebas."],
+      tombol: [{teks: "Tutup"}],
+    },
+    dermaga: {
+      judul: "Dermaga Pancing",
+      isi: ["Berdiri di tepi dermaga menghadap ke air, lalu tekan tombol Mancing (atau tombol E) untuk melempar kail!"],
+      tombol: [{teks: "Tutup"}],
+    },
   },
 
   // Papan di dinding Markas dan Kantor Redaksi. baris = teks singkat di papannya, isi dan daftar = teks lengkap di dialog.

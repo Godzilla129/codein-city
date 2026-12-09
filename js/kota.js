@@ -373,7 +373,7 @@ const Kota = (() => {
 
       if (profil) pakaiProfil();
       if (!this.terpasang) { this.events.on("postupdate", perbaruiTempel); this.terpasang = true; }
-      saatSiapList.forEach(f => f({adegan: this, ruang, peta}));
+      saatSiapList.forEach(f => { try { f({adegan: this, ruang, peta}); } catch (e) { console.error(e); } });
     }
 
     update(_, dt) {
@@ -478,7 +478,7 @@ const Kota = (() => {
     if (dekat.mancing) Mancing.mulai(); else if (dekat.warga) Warga.sapa(dekat.warga); else if (dekat.redaksi) Redaksi.buka(dekat.redaksi); else lewat(dekat.pintu);
     return true;
   }
-  // Ganti peta seketika jika sudah ada di cache, atau lazy-load .tmj on demand.
+  // Ganti peta seketika jika sudah ada di cache, atau lazy-load .tmj via fetch() (ramah Service Worker & bebas konflik LoaderPlugin).
   function gantiPeta(kunci, pintuId, titik) {
     if (pindah || !adegan || !PETA.includes(kunci)) return;
     pindah = true; Kendali.lepas(); tekan.clear();
@@ -488,17 +488,19 @@ const Kota = (() => {
       return;
     }
     kabar("Memuat area…");
-    adegan.load.tilemapTiledJSON(kunci, `assets/maps/${kunci}.tmj`);
-    adegan.load.once(`filecomplete-tilemapJSON-${kunci}`, () => {
-      if (adegan) adegan.scene.restart({peta: kunci, pintu: pintuId, titik});
-    });
-    adegan.load.once("loaderror", f => {
-      if (f && f.key === kunci) {
+    fetch(`assets/maps/${kunci}.tmj`, {headers: {Accept: "application/json"}})
+      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(data => {
+        if (!adegan) return;
+        if (!adegan.cache.tilemap.exists(kunci)) {
+          adegan.cache.tilemap.add(kunci, {format: Phaser.Tilemaps.Formats.TILED_JSON, data});
+        }
+        adegan.scene.restart({peta: kunci, pintu: pintuId, titik});
+      })
+      .catch(() => {
         pindah = false;
         kabar("Area belum bisa dimuat. Coba lagi sebentar.");
-      }
-    });
-    adegan.load.start();
+      });
   }
   // rumah diketuk: penghuninya di dalam (malam) atau sedang di luar (sebut tempatnya sekarang)
   function rumah(p) {

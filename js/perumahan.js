@@ -52,16 +52,19 @@ const Perumahan = (() => {
     hapusGambar(p.kavling);
     if (!k || !adegan) return;
     const g = gambar[p.kavling] = {benda: [], padat: []};
+    const dipanggang = typeof Lukisan !== "undefined" && Lukisan.terdaftar("perumahan");
     if (k.pemilik) {
-      // desain buatan pemilik (sudah disetujui admin) kalau ada dan gambarnya sudah terunduh; selain itu model rumah biasa
+      // desain buatan pemilik (sudah disetujui admin) kalau ada dan gambarnya sudah terunduh; pada peta dipanggang rumah bawaan sudah tergambar 1:1
       const sendiri = k.desain ? Desain.tekstur(adegan, k.kode, k.desain, () => { if (Kota.ruang() === "perumahan") gambarKavling(p); }) : null;
-      const r = sendiri ? adegan.add.image(p.kiri, p.bawah, sendiri).setOrigin(0, 1).setDepth(10 + p.bawah)
-                        : adegan.add.image(p.kiri, p.bawah, "benda", `rumah-${k.rumah || 0}`).setOrigin(0, 1).setDepth(10 + p.bawah);
-      g.benda.push(r);
-      g.padat.push(Kota.padatkan(p.kiri + 4, p.bawah - DINDING + 8, 6 * T - 8, DINDING - 8));
-      if (baru) { r.setAlpha(0).setScale(1, .6).setY(p.bawah); adegan.tweens.add({targets: r, alpha: 1, scaleY: 1, duration: 650, ease: "Back.easeOut"}); }
+      if (sendiri || !dipanggang) {
+        const r = sendiri ? adegan.add.image(p.kiri, p.bawah, sendiri).setOrigin(0, 1).setDepth(10 + p.bawah)
+                          : adegan.add.image(p.kiri, p.bawah, "benda", `rumah-${k.rumah || 0}`).setOrigin(0, 1).setDepth(10 + p.bawah);
+        g.benda.push(r);
+        if (baru) { r.setAlpha(0).setScale(1, .6).setY(p.bawah); adegan.tweens.add({targets: r, alpha: 1, scaleY: 1, duration: 650, ease: "Back.easeOut"}); }
+      }
+      if (!dipanggang) g.padat.push(Kota.padatkan(p.kiri + 4, p.bawah - DINDING + 8, 6 * T - 8, DINDING - 8));
     } else {
-      g.benda.push(adegan.add.image(p.kiri + 4, p.bawah - 2, "benda", "kavling-kosong").setOrigin(0, 1).setDepth(4));
+      if (!dipanggang) g.benda.push(adegan.add.image(p.kiri + 4, p.bawah - 2, "benda", "kavling-kosong").setOrigin(0, 1).setDepth(4));
       const px = p.kiri + 4 * T + 1, pb = p.bawah + 13;          // papan kecil di halaman depan, di kanan jalan setapak
       g.benda.push(adegan.add.image(px, pb, "benda", "papan-kavling").setOrigin(0, 1).setDepth(10 + pb));
       g.padat.push(Kota.padatkan(px + 5, pb - 4, 4, 4));

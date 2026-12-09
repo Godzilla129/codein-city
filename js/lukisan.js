@@ -1,7 +1,7 @@
 /* CodeIn City · "Lukisan Dipanggang" (baked-painting chunk streamer untuk Phaser 3.90.0).
    Memuat kepingan 512x512 WebP lossless (fallback PNG-8) lapis bawah (depth 0.5) & lapis atas
-   (tajuk pohon/atap gedung di depth 5000) secara streaming hanya di sekitar kamera aktif,
-   dan membersihkan tekstur kepingan area lama saat pindah peta agar memori tetap datar. */
+   (tajuk pohon/atap gedung di depth 5000) via native Image() + sc.textures.addImage() sehingga
+   100% bebas bentrok Phaser LoaderPlugin, ramah Service Worker, dan bersih melepas tekstur saat pindah peta. */
 
 const Lukisan = (() => {
   const AREA_BAKE = new Set(["kota", "hutan", "pantai", "perumahan"]);
@@ -15,14 +15,14 @@ const Lukisan = (() => {
     }
   })();
 
-  const manifestCache = new Map();       // area -> Promise<manifest> | manifest
+  const manifestCache = new Map();       // area -> Promise<manifest>
   const manifestData = new Map();        // area -> manifest object
   let adegan = null;
   let areaAktif = null;
   let manifestAktif = null;
-  let aktifObj = new Map();              // texKey -> { img, chunk, lapis }
-  let sedangMuat = new Set();            // texKey sedang diunduh Phaser Loader
-  let antreUlang = false;
+  let generasi = 0;                      // naik tiap ganti area untuk membatalkan onload lama
+  let aktifObj = new Map();              // texKey -> { img, chunk, lapis, area }
+  let sedangMuat = new Set();            // texKey sedang diunduh
   let cekJeda = 0;
   let pernahGerak = false;
 
@@ -75,41 +75,57 @@ const Lukisan = (() => {
   }
 
   function bersih(sc) {
+    generasi++;
     const targetSc = sc || adegan;
     for (const k of [...aktifObj.keys()]) {
       lepasKeping(targetSc, k);
     }
     if (targetSc && targetSc.textures) {
-      // Pastikan tidak ada sisa tekstur kepingan area sebelumnya yang tertinggal di TextureManager
       for (const k of targetSc.textures.getTextureKeys()) {
         if (k.startsWith("luk-")) targetSc.textures.remove(k);
       }
     }
     aktifObj.clear();
     sedangMuat.clear();
-    antreUlang = false;
     areaAktif = null;
     manifestAktif = null;
     pernahGerak = false;
   }
 
+  function unduhKeping(sc, area, lapis, c, gen) {
+    const k = kunciTex(area, lapis, c.id);
+    if (aktifObj.has(k) || sedangMuat.has(k)) return;
+    if (sc.textures.exists(k)) {
+      pasangKeping(sc, area, lapis, c);
+      return;
+    }
+    sedangMuat.add(k);
+    const elImg = new Image();
+    elImg.decoding = "async";
+    elImg.onload = () => {
+      sedangMuat.delete(k);
+      if (gen !== generasi || adegan !== sc || areaAktif !== area || !sc.textures || !sc.add) return;
+      if (!sc.textures.exists(k)) {
+        sc.textures.addImage(k, elImg);
+      }
+      pasangKeping(sc, area, lapis, c);
+    };
+    elImg.onerror = () => {
+      sedangMuat.delete(k);
+    };
+    elImg.src = urlKeping(area, lapis, c.id);
+  }
+
   function muatZona(sc, area, man, minX, minY, maxX, maxY, unloadPad) {
     if (!sc || !man || area !== areaAktif) return;
-    const perlu = [];
+    const gen = generasi;
     for (const [lapis, daftar] of [["bawah", man.bawah], ["atas", man.atas]]) {
       for (const c of daftar) {
         if (!intersect(c, minX, minY, maxX, maxY)) continue;
-        const k = kunciTex(area, lapis, c.id);
-        if (aktifObj.has(k)) continue;
-        if (sc.textures.exists(k)) {
-          pasangKeping(sc, area, lapis, c);
-        } else if (!sedangMuat.has(k)) {
-          perlu.push({lapis, c, k});
-        }
+        unduhKeping(sc, area, lapis, c, gen);
       }
     }
 
-    // Lepas kepingan yang jauh dari layar agar RAM/VRAM tetap datar
     if (unloadPad > 0) {
       const uMinX = minX - unloadPad, uMinY = minY - unloadPad;
       const uMaxX = maxX + unloadPad, uMaxY = maxY + unloadPad;
@@ -119,31 +135,6 @@ const Lukisan = (() => {
         }
       }
     }
-
-    if (!perlu.length) return;
-    if (sc.load.isLoading()) {
-      antreUlang = true;
-      return;
-    }
-    for (const item of perlu) {
-      sedangMuat.add(item.k);
-      sc.load.image(item.k, urlKeping(area, item.lapis, item.c.id));
-      sc.load.once(`filecomplete-image-${item.k}`, () => {
-        sedangMuat.delete(item.k);
-        if (adegan === sc && areaAktif === area) {
-          pasangKeping(sc, area, item.lapis, item.c);
-        } else if (sc.textures && sc.textures.exists(item.k)) {
-          sc.textures.remove(item.k);
-        }
-      });
-    }
-    sc.load.once("complete", () => {
-      if (antreUlang && adegan === sc && areaAktif === area) {
-        antreUlang = false;
-        perbarui(true);
-      }
-    });
-    sc.load.start();
   }
 
   function aktifkan(sc, area, fokusX, fokusY) {
@@ -151,16 +142,18 @@ const Lukisan = (() => {
     adegan = sc;
     if (!terdaftar(area)) return;
     areaAktif = area;
+    const gen = generasi;
     const pasang = man => {
-      if (!man || adegan !== sc || areaAktif !== area) return;
+      if (!man || gen !== generasi || adegan !== sc || areaAktif !== area) return;
       manifestAktif = man;
       const cam = sc.cameras.main;
       const z = cam.zoom || 2;
       const halfW = (sc.scale.width / z) / 2;
       const halfH = (sc.scale.height / z) / 2;
-      const cx = Number.isFinite(fokusX) ? fokusX : (man.spawn ? man.spawn[0] : man.width / 2);
-      const cy = Number.isFinite(fokusY) ? fokusY : (man.spawn ? man.spawn[1] : man.height / 2);
-      // Startup: muat HANYA kepingan yang beririsan langsung dengan viewport awal (hemat kuota startup!)
+      const rawCx = Number.isFinite(fokusX) ? fokusX : (man.spawn ? man.spawn[0] : man.width / 2);
+      const rawCy = Number.isFinite(fokusY) ? fokusY : (man.spawn ? man.spawn[1] : man.height / 2);
+      const cx = Math.min(Math.max(rawCx, halfW), Math.max(halfW, man.width - halfW));
+      const cy = Math.min(Math.max(rawCy, halfH), Math.max(halfH, man.height - halfH));
       muatZona(sc, area, man, cx - halfW - 16, cy - halfH - 16, cx + halfW + 16, cy + halfH + 16, 0);
     };
     if (manifestData.has(area)) {
@@ -195,5 +188,6 @@ const Lukisan = (() => {
     ekstensi: () => EKST,
     manifest: area => manifestData.get(area) || null,
     jumlahAktif: () => aktifObj.size,
+    debug: () => ({areaAktif, hasMan: !!manifestAktif, sedang: [...sedangMuat], aktif: [...aktifObj.keys()], gen: generasi}),
   };
 })();

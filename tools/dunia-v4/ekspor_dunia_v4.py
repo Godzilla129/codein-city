@@ -664,6 +664,7 @@ def build_pusat_kota():
         "gang-barat-2": (560, 656),
         "lapangan-1": (870, 688),
         "lapangan-2": (1110, 688),
+        "gazebo": (1580, 1020),
     }
     for tid, (tx, ty) in tempat_map.items():
         add_titik("tempat", tx, ty, {"id": tid})
@@ -685,15 +686,682 @@ def build_pusat_kota():
     write_thin_tmj("kota", tw, th, tanah, tabrakan, pintu, padat, titik, papan, rute_objs=[])
 
 
+# ===========================================================================
+# AREA 2: HUTAN BENGKULU v4 (132 x 92 tiles = 2112 x 1472 px)
+# ===========================================================================
+def build_hutan():
+    sys.path.insert(0, TOOLS_V4_DIR)
+    import buat_pusat_kota_v4 as pk4
+
+    W, H = 2112, 1472
+    tw, th = W // TILE_PX, H // TILE_PX  # 132 x 92
+    CELL = 8
+    mw, mh = W // CELL, H // CELL  # 264 x 184
+
+    clearings = [
+        (476, 266, 168, 72), (1716, 248, 178, 76), (952, 562, 186, 128),
+        (1008, 948, 116, 86), (430, 718, 164, 96), (438, 1138, 192, 122),
+        (1516, 760, 152, 102), (1494, 1114, 158, 102), (1874, 822, 134, 82),
+        (264, 488, 76, 52),
+    ]
+    ridge_bottom = []
+    for mx in range(mw):
+        tx = mx / mw
+        by = 43 + int(round(
+            4.5 * math.sin(tx * math.pi * 2.6 + 0.4)
+            - 3.8 * math.exp(-((tx - 0.39) / 0.10) ** 2)
+            + 3.6 * math.exp(-((tx - 0.22) / 0.11) ** 2)
+            + 3.4 * math.exp(-((tx - 0.66) / 0.12) ** 2)
+        ))
+        ridge_bottom.append(by)
+    cliff_h = 54
+    mine_back = [25 + int(round(2.0 * math.sin(mx * 0.14))) for mx in range(mw)]
+
+    water = [[False] * mw for _ in range(mh)]
+    pk4.paint_curve_mask(water, [(108, 0), (110, 24), (110, 56)], 5.6)
+    pk4.paint_curve_mask(water, [(144, 0), (141, 24), (138, 56)], 3.8)
+    pk4.stamp_disc(water, 118, 63, 22.0, 12.2)
+    pk4.stamp_disc(water, 134, 60, 12.5, 8.8)
+    pk4.paint_curve_mask(water, [(116, 72), (108, 92), (100, 114), (103, 136), (118, 150), (112, 168), (106, 184)], lambda t: 5.8 if t > 0.72 else 4.9)
+    pk4.paint_curve_mask(water, [(126, 72), (142, 92), (151, 114), (146, 136), (126, 150), (118, 150)], 4.7)
+    pk4.stamp_disc(water, 114, 83, 12.2, 6.4, val=False)
+    pk4.stamp_disc(water, 126, 117, 16.5, 13.5, val=False)
+    pk4.paint_curve_mask(water, [(146, 116), (162, 124), (176, 134), (188, 138)], 2.3)
+    pk4.stamp_disc(water, 190, 140, 10.2, 6.8)
+
+    dirt = [[False] * mw for _ in range(mh)]
+    trails = [
+        ([(264, 104), (242, 104), (222, 102), (204, 96), (186, 94), (164, 94), (140, 96), (116, 98), (90, 96), (72, 92), (56, 90)], 2.8),
+        ([(138, 96), (130, 86), (120, 81), (112, 81)], 2.6),
+        ([(56, 90), (42, 102), (34, 118), (33, 134), (33, 148), (44, 158), (68, 160), (98, 154), (126, 150)], 2.5),
+        ([(33, 133), (42, 133)], 2.4),
+        ([(188, 94), (179, 112), (168, 132), (174, 150), (192, 162), (208, 174), (212, 184)], 2.6),
+        ([(126, 150), (148, 154), (166, 151), (174, 150)], 2.4),
+        ([(34, 118), (54, 117), (78, 117), (96, 117)], 2.3),
+        ([(154, 117), (167, 115), (179, 112)], 2.3),
+        ([(56, 90), (58, 74), (62, 60), (64, 50)], 2.5),
+        ([(64, 48), (64, 34), (60, 32)], 2.8),
+        ([(164, 94), (162, 76), (162, 58), (162, 46)], 2.4),
+        ([(60, 32), (82, 28), (104, 24), (126, 22), (150, 24), (164, 30), (186, 28), (214, 30), (226, 36)], 2.6),
+        ([(226, 36), (226, 48)], 2.5),
+        ([(226, 49), (228, 68), (232, 86), (234, 102)], 2.4),
+        ([(96, 117), (112, 124), (126, 126), (140, 124), (156, 117)], 2.2),
+        # Secret NW stepping-stone trail & Sendang ford connector
+        ([(50, 84), (44, 76), (39, 69), (33, 61)], 2.2),
+        ([(170, 126), (174, 131)], 2.2),
+    ]
+    for pts, rad in trails:
+        pk4.paint_curve_mask(dirt, pts, rad)
+    pk4.stamp_disc(dirt, 189, 95, 8.2, 5.8)
+    pk4.stamp_disc(dirt, 60, 33, 9.8, 5.0)
+    pk4.stamp_disc(dirt, 234, 103, 8.0, 5.4)
+
+    wood_decks = [
+        (820, 166, 940, 206),     # Upper west bridge
+        (1068, 158, 1168, 198),   # Upper east bridge
+        (786, 758, 898, 802),     # Main west bridge
+        (1096, 740, 1208, 784),   # Main east bridge
+        (752, 920, 856, 956),     # Island west bridge
+        (1154, 926, 1258, 962),   # Island east bridge
+        (902, 1178, 1022, 1218),  # South bridge
+        (1654, 258, 1778, 338),   # Gardu Pandang viewing balcony
+        (874, 556, 922, 650),     # Curup Kembar fishing pier
+        (314, 1050, 546, 1084),   # Cagar Rafflesia elevated boardwalk
+        (416, 1078, 464, 1114),   # Boardwalk overlook spur
+        (1358, 1004, 1412, 1064), # Stepping-stone creek ford
+    ]
+    stairs = [
+        (484, ridge_bottom[64] * CELL - 12, 540, ridge_bottom[64] * CELL + cliff_h + 16),
+        (1268, ridge_bottom[162] * CELL - 12, 1324, ridge_bottom[162] * CELL + cliff_h + 16),
+        (1780, ridge_bottom[226] * CELL - 12, 1836, ridge_bottom[226] * CELL + cliff_h + 16),
+    ]
+
+    def clearing_factor(px, py):
+        best = 9.0
+        for cx, cy, rx, ry in clearings:
+            ang = math.atan2(py - cy, px - cx)
+            wob = 1.0 + 0.11 * math.sin(ang * 3.0 + cx * 0.01) + 0.07 * math.cos(ang * 5.0 - cy * 0.01)
+            dn = math.hypot((px - cx) / (rx * wob), (py - cy) / (ry * wob))
+            if dn < best:
+                best = dn
+        return best
+
+    def in_rects(px, py, rects):
+        return any(x0 <= px <= x1 and y0 <= py <= y1 for x0, y0, x1, y1 in rects)
+
+    tanah = [GID_GRASS] * (tw * th)
+    tabrakan = [0] * (tw * th)
+
+    for ty in range(th):
+        cy = ty * TILE_PX + 8
+        my = cy // CELL
+        for tx in range(tw):
+            cx = tx * TILE_PX + 8
+            mx = cx // CELL
+            idx = ty * tw + tx
+
+            on_deck = in_rects(cx, cy, wood_decks)
+            on_stair = in_rects(cx, cy, stairs)
+            is_water = water[my][mx]
+            is_dirt = dirt[my][mx]
+            ye = ridge_bottom[mx] * CELL
+            is_cliff = (ye - 2 <= cy <= ye + cliff_h + 4)
+            is_mine_cliff = (30 <= mx < 90 and mine_back[mx] * CELL - 2 <= cy <= mine_back[mx] * CELL + 50)
+            cf = clearing_factor(cx, cy)
+
+            if on_deck:
+                tanah[idx] = GID_WOOD
+                tabrakan[idx] = 0
+            elif on_stair:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = 0
+            elif is_water:
+                tanah[idx] = GID_WATER
+                tabrakan[idx] = GID_BLOCK
+            elif is_cliff or is_mine_cliff:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = GID_BLOCK
+            elif is_dirt:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = 0
+            elif cf < 0.96:
+                tanah[idx] = GID_GRASS
+                tabrakan[idx] = 0
+            else:
+                # Deep dense rainforest canopy wall -> blocked!
+                tanah[idx] = GID_GRASS
+                tabrakan[idx] = GID_BLOCK
+
+    # Keep Rafflesia blooms protected inside fence (walk on elevated boardwalk only!)
+    for ty in range(69, 77):
+        for tx in range(20, 36):
+            if not in_rects(tx * 16 + 8, ty * 16 + 8, wood_decks):
+                tabrakan[ty * tw + tx] = GID_BLOCK
+
+    # Keep East exit (Pusat Kota) and SE exit (Pantai Panjang) clear!
+    for ty in range(49, 55):
+        for tx in range(tw - 5, tw):
+            tabrakan[ty * tw + tx] = 0
+    for ty in range(th - 5, th):
+        for tx in range(103, 109):
+            tabrakan[ty * tw + tx] = 0
+
+    padat = []
+    oid = 1
+    overhead_rects = [
+        (424, 166, 528, 212),    # Bukit Tambang tunnel upper arch
+        (1824, 152, 1860, 198),  # Relay tower upper mast
+        (952, 836, 1064, 916),   # Sacred giant Beringin Purba crown!
+        (1460, 678, 1516, 706),  # Saung Surya roof
+        (1554, 694, 1608, 718),  # Explorer tent peak
+        (1848, 750, 1902, 776),  # Pos Pemandu roof
+        (1592, 196, 1640, 224),  # NE sakura crowns
+        (1854, 206, 1902, 234),
+    ]
+    for sx0, sy0, sx1, sy1 in [
+        (434, 210, 518, 242),    # Mine tunnel locked barrier
+        (1826, 198, 1858, 226),  # Relay tower base
+        (984, 918, 1032, 954),   # Sacred Beringin trunk
+        (1468, 704, 1510, 728),  # Saung Surya pillars
+        (1558, 718, 1604, 738),  # Explorer tent base
+        (1854, 774, 1898, 800),  # Pos Pemandu base
+        (1524, 744, 1548, 762),  # Campfire ring
+    ]:
+        padat.append(make_obj(oid, "padat", sx0, sy0, sx1 - sx0, sy1 - sy0)); oid += 1
+
+    pintu = []
+    def add_pintu(name, x, y, w, h, props):
+        nonlocal oid
+        pintu.append(make_obj(oid, name, x, y, w, h, props))
+        oid += 1
+
+    # Opsi A World Gateways
+    add_pintu("Pusat Kota", W - 28, 796, 28, 68, {"id": "gerbang-kota", "aksi": "masuk", "tujuan": "kota", "ke": "gerbang-barat", "label_x": W - 64, "label_y": 790})
+    add_pintu("Pantai Panjang", 1656, H - 30, 80, 30, {"id": "gerbang-pantai", "aksi": "masuk", "tujuan": "pantai", "ke": "gerbang-hutan", "label_x": 1696, "label_y": H - 38})
+
+    # Exploration Landmarks & Foraging Spots
+    add_pintu("Bukit Tambang", 448, 246, 56, 24, {"id": "bukit-tambang", "aksi": "panel", "tujuan": "kunci-tambang", "label_x": 476, "label_y": 156})
+    add_pintu("Gardu Pandang Bukit", 1690, 294, 48, 28, {"id": "gardu-pandang", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1716, "label_y": 254})
+    add_pintu("Laguna Curup Kembar", 880, 586, 38, 48, {"id": "curup-kembar", "aksi": "panel", "tujuan": "info-hutan", "label_x": 920, "label_y": 546, "tanpa_label": 1})
+    add_pintu("Pulau Beringin Purba", 980, 962, 56, 24, {"id": "beringin-purba", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1008, "label_y": 844})
+    add_pintu("Altar Lumut Rahasia", 244, 484, 40, 24, {"id": "altar-lumut", "aksi": "panel", "tujuan": "info-hutan", "label_x": 264, "label_y": 456, "tanpa_label": 1})
+    add_pintu("Cagar Rafflesia Arnoldii", 412, 1060, 64, 34, {"id": "rafflesia", "aksi": "panel", "tujuan": "rafflesia", "label_x": 444, "label_y": 1036})
+    add_pintu("Saung Surya & Kemah", 1472, 732, 48, 24, {"id": "saung-surya", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1516, "label_y": 672})
+    add_pintu("Kotak Kirim Hutan", 1426, 766, 28, 24, {"id": "kotak-kirim-hutan", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1440, "label_y": 760, "tanpa_label": 1})
+
+    # 4 Foraging Spots (Tahap 4 server-authoritative daily pungut)
+    add_pintu("Jamur Rimba", 352, 712, 56, 40, {"id": "pungut-jamur", "aksi": "panel", "tujuan": "pungut", "jenis": "jamur", "label_x": 380, "label_y": 700, "tanpa_label": 1})
+    add_pintu("Ranting & Kayu", 488, 684, 56, 40, {"id": "pungut-ranting", "aksi": "panel", "tujuan": "pungut", "jenis": "ranting", "label_x": 516, "label_y": 672, "tanpa_label": 1})
+    add_pintu("Buah & Madu Hutan", 528, 744, 56, 40, {"id": "pungut-buah", "aksi": "panel", "tujuan": "pungut", "jenis": "buah", "label_x": 556, "label_y": 732, "tanpa_label": 1})
+    add_pintu("Herba Liar Sendang", 1416, 1104, 56, 44, {"id": "pungut-herba", "aksi": "panel", "tujuan": "pungut", "jenis": "herba", "label_x": 1444, "label_y": 1090, "tanpa_label": 1})
+
+    titik = []
+    def add_titik(name, x, y, props=None):
+        nonlocal oid
+        titik.append(make_obj(oid, name, x, y, 0, 0, props, point=True))
+        oid += 1
+
+    mulai_pos = (1936, 824)
+    add_titik("mulai", mulai_pos[0], mulai_pos[1])
+    for lx, ly in [
+        (1972, 814), (1830, 814), (1682, 778), (1592, 772), (1436, 752),
+        (1272, 738), (1096, 758), (904, 762), (772, 776), (566, 728),
+        (334, 1046), (546, 1046), (484, 1206), (892, 1188), (1034, 1192),
+        (1408, 1182), (1662, 1396), (1736, 1396), (806, 186), (952, 182),
+        (1182, 178), (538, 286), (1652, 266), (1780, 266),
+    ]:
+        add_titik("lampu", lx + 6, ly - 16)
+    for kx, ky in [
+        (960, 560), (1010, 920), (440, 1120), (1516, 760), (1494, 1110),
+        (430, 720), (264, 488), (1716, 250), (476, 266), (1874, 822),
+        (820, 780), (1180, 760), (960, 1190), (1660, 1280), (620, 940),
+        (1340, 920), (880, 186), (1120, 178),
+    ]:
+        add_titik("kunang", kx, ky)
+    for tid, (tx, ty) in {
+        "pos-pemandu": (1872, 824), "saung-surya": (1516, 760), "curup-kembar": (900, 620),
+        "beringin-purba": (1008, 974), "rafflesia": (436, 1068), "sendang-kancil": (1460, 1120),
+        "gardu-pandang": (1716, 300), "lembah-jamur": (420, 720), "bukit-tambang": (476, 266),
+    }.items():
+        add_titik("tempat", tx, ty, {"id": tid})
+
+    target = load_polos_scene("06-hutan-bengkulu-v4-polos.png")
+    assert target.size == (W, H)
+    export_chunks("hutan", target, overhead_rects, meta_extra={"label": "Hutan Bengkulu", "spawn": list(mulai_pos)})
+
+    bfs_targets = [(o["name"] + ":" + next((p["value"] for p in o.get("properties", []) if p["name"] == "id"), ""), o["x"], o["y"], o["width"], o["height"]) for o in pintu]
+    bfs_verify("hutan", tw, th, tabrakan, mulai_pos, bfs_targets)
+    write_thin_tmj("hutan", tw, th, tanah, tabrakan, pintu, padat, titik, [], [])
+
+
+# ===========================================================================
+# AREA 3: PANTAI PANJANG v4 (132 x 92 tiles = 2112 x 1472 px)
+# ===========================================================================
+def build_pantai():
+    sys.path.insert(0, TOOLS_V4_DIR)
+    import buat_pusat_kota_v4 as pk4
+
+    W, H = 2112, 1472
+    tw, th = W // TILE_PX, H // TILE_PX  # 132 x 92
+    CELL = 8
+    mw, mh = W // CELL, H // CELL  # 264 x 184
+
+    grass_south = []
+    for mx in range(mw):
+        tx = mx / mw
+        gy = 60 + int(round(
+            6.5 * math.sin(tx * math.pi * 2.4 + 0.3)
+            + 7.0 * math.exp(-((tx - 0.14) / 0.14) ** 2)
+            + 5.0 * math.exp(-((tx - 0.48) / 0.15) ** 2)
+            + 36.0 * math.exp(-((tx - 0.90) / 0.12) ** 2)
+        ))
+        grass_south.append(gy)
+
+    shore_y = []
+    for mx in range(mw):
+        tx = mx / mw
+        sy = 109 + int(round(
+            7.5 * math.sin(tx * math.pi * 2.8 - 0.5)
+            - 10.5 * math.exp(-((tx - 0.24) / 0.14) ** 2)
+            - 5.5 * math.exp(-((tx - 0.66) / 0.15) ** 2)
+            + 12.0 * math.exp(-((tx - 0.90) / 0.10) ** 2)
+        ))
+        shore_y.append(max(grass_south[mx] + 10, sy))
+
+    shallow = [[False] * mw for _ in range(mh)]
+    sand = [[False] * mw for _ in range(mh)]
+    for mx in range(mw):
+        gs, sy = grass_south[mx], shore_y[mx]
+        for my in range(mh):
+            if my >= gs - 1:
+                sand[my][mx] = True
+            if my >= sy:
+                shallow[my][mx] = True
+    pk4.stamp_disc(shallow, 34, 145, 11.5, 6.8, val=False)
+
+    cape_mask = [[False] * mw for _ in range(mh)]
+    pk4.stamp_disc(cape_mask, 235, 104, 21.0, 16.0)
+
+    dirt = [[False] * mw for _ in range(mh)]
+    pk4.paint_curve_mask(dirt, [(126, 0), (126, 22), (124, 42), (124, 58)], 4.6)
+    pk4.paint_curve_mask(dirt, [(210, 0), (206, 18), (196, 36), (186, 52)], 3.2)
+    pk4.paint_curve_mask(dirt, [(28, 56), (54, 62), (82, 58), (108, 56), (138, 56), (168, 54), (198, 56), (220, 68), (232, 86)], 3.8)
+    pk4.paint_curve_mask(dirt, [(54, 62), (50, 42), (62, 28), (88, 28), (124, 34)], 2.8)
+
+    cobble = [[False] * mw for _ in range(mh)]
+    pk4.stamp_disc(cobble, 124, 61, 18.5, 11.2)
+    pk4.stamp_disc(cobble, 186, 57, 14.5, 8.8)
+    pk4.stamp_disc(cobble, 235, 98, 12.2, 8.5)
+    pk4.stamp_disc(cobble, 76, 61, 11.8, 7.2)
+
+    wood_decks = [
+        (956, 564, 1028, 1200),   # Grand Central Boardwalk + Dermaga Panjang Utama stem
+        (856, 1150, 1128, 1220),  # Dermaga Panjang Utama T-head
+        (426, 634, 488, 876),     # Western Fishermen's Quay stem
+        (382, 836, 618, 898),     # Western Fishermen's Quay head
+        (1486, 666, 1548, 978),   # East TPI Jetty stem
+        (1444, 936, 1614, 994),   # East TPI Jetty head
+    ]
+    glades = [
+        (574, 218, 106, 56), (330, 444, 134, 82), (612, 434, 152, 86),
+        (992, 464, 178, 96), (1486, 404, 164, 86), (1880, 748, 132, 98),
+        (1716, 492, 88, 66), (1204, 468, 96, 58), (802, 468, 86, 54),
+    ]
+
+    def in_rects(px, py, rects):
+        return any(x0 <= px <= x1 and y0 <= py <= y1 for x0, y0, x1, y1 in rects)
+
+    tanah = [GID_GRASS] * (tw * th)
+    tabrakan = [0] * (tw * th)
+
+    for ty in range(th):
+        cy = ty * TILE_PX + 8
+        my = cy // CELL
+        for tx in range(tw):
+            cx = tx * TILE_PX + 8
+            mx = cx // CELL
+            idx = ty * tw + tx
+
+            on_deck = in_rects(cx, cy, wood_decks)
+            is_water = shallow[my][mx]
+            is_road = dirt[my][mx] or cobble[my][mx]
+            is_sand = sand[my][mx] and not cape_mask[my][mx]
+            in_glade = any(math.hypot((cx - gx) / grx, (cy - gy) / gry) < 1.02 for gx, gy, grx, gry in glades)
+
+            if on_deck:
+                tanah[idx] = GID_WOOD
+                tabrakan[idx] = 0
+            elif is_water:
+                tanah[idx] = GID_WATER
+                tabrakan[idx] = GID_BLOCK
+            elif is_road:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = 0
+            elif is_sand:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = 0
+            elif in_glade or cape_mask[my][mx]:
+                tanah[idx] = GID_GRASS
+                tabrakan[idx] = 0
+            else:
+                # Dense northern Hutan Cemara Laut belt
+                tanah[idx] = GID_GRASS
+                tabrakan[idx] = GID_BLOCK
+
+    # Keep North entry (Pusat Kota) and NE entry (Desa Warga) clear!
+    for ty in range(0, 6):
+        for tx in range(60, 66):
+            tabrakan[ty * tw + tx] = 0
+        for tx in range(102, 108):
+            tabrakan[ty * tw + tx] = 0
+
+    padat = []
+    oid = 1
+    overhead_rects = [
+        (276, 392, 372, 434),    # Kios Umpan roof
+        (548, 376, 664, 422),    # Toko Pancing roof
+        (1412, 336, 1560, 384),  # Bengkel Joran & TPI roof
+        (1846, 636, 1914, 764),  # Mercusuar Surya tower shaft & lantern!
+        (953, 946, 1031, 974),   # Dermaga Panjang Utama shade pergola!
+        (1072, 534, 1126, 562),  # Saung Pantai Timur roof
+        (856, 542, 910, 570),    # Saung Pantai Barat roof
+    ]
+    for sx0, sy0, sx1, sy1 in [
+        (284, 434, 364, 476),    # Kios Umpan body
+        (556, 422, 656, 474),    # Toko Pancing body
+        (1420, 384, 1552, 440),  # TPI body
+        (1856, 764, 1904, 792),  # Mercusuar base
+        (1078, 560, 1120, 582),  # Saung Timur base
+        (862, 568, 904, 590),    # Saung Barat base
+        (1234, 718, 1260, 738),  # Beach campfire
+        (214, 692, 282, 722),    # Beached Jukung west
+        (1602, 804, 1670, 834),  # Beached Jukung east
+    ]:
+        padat.append(make_obj(oid, "padat", sx0, sy0, sx1 - sx0, sy1 - sy0)); oid += 1
+
+    pintu = []
+    def add_pintu(name, x, y, w, h, props):
+        nonlocal oid
+        pintu.append(make_obj(oid, name, x, y, w, h, props))
+        oid += 1
+
+    # Opsi A World Gateways (North -> Pusat Kota, NE -> Desa Warga, West coastal trailhead -> Hutan Bengkulu)
+    add_pintu("Pusat Kota", 968, 0, 76, 28, {"id": "gerbang-kota", "aksi": "masuk", "tujuan": "kota", "ke": "gerbang-selatan", "label_x": 1006, "label_y": 34})
+    add_pintu("Desa Warga", 1644, 0, 68, 28, {"id": "gerbang-desa", "aksi": "masuk", "tujuan": "perumahan", "ke": "gerbang-pantai", "label_x": 1678, "label_y": 34})
+    add_pintu("Hutan Bengkulu", 208, 430, 44, 36, {"id": "gerbang-hutan", "aksi": "masuk", "tujuan": "hutan", "ke": "gerbang-pantai", "label_x": 230, "label_y": 420})
+
+    # 3 Fishing Shops + Mercusuar + Piers + Kotak Kirim + 2 Beach Foraging Spots
+    add_pintu("Kios Umpan Bu Mina", 300, 476, 44, 20, {"id": "toko-umpan", "aksi": "panel", "tujuan": "toko-pantai", "jenis": "umpan", "label_x": 324, "label_y": 384})
+    add_pintu("Toko Pancing Pak Ikan", 584, 474, 44, 20, {"id": "toko-pancing", "aksi": "panel", "tujuan": "toko-pantai", "jenis": "pancing", "label_x": 606, "label_y": 368})
+    add_pintu("Bengkel Joran & TPI", 1464, 442, 48, 20, {"id": "toko-tpi", "aksi": "panel", "tujuan": "toko-pantai", "jenis": "tpi", "label_x": 1486, "label_y": 328})
+    add_pintu("Kotak Kirim Pantai", 1568, 424, 28, 26, {"id": "kotak-kirim-pantai", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1582, "label_y": 416, "tanpa_label": 1})
+    add_pintu("Mercusuar Surya", 1858, 792, 44, 22, {"id": "mercusuar", "aksi": "panel", "tujuan": "info-pantai", "label_x": 1880, "label_y": 626})
+    add_pintu("Dermaga Panjang Utama", 968, 1170, 48, 34, {"id": "dermaga-utama", "aksi": "panel", "tujuan": "dermaga", "label_x": 992, "label_y": 1142, "tanpa_label": 1})
+    add_pintu("Dermaga Nelayan Barat", 460, 856, 48, 28, {"id": "dermaga-barat", "aksi": "panel", "tujuan": "dermaga", "label_x": 484, "label_y": 830, "tanpa_label": 1})
+    add_pintu("Dermaga TPI", 1502, 954, 48, 28, {"id": "dermaga-tpi", "aksi": "panel", "tujuan": "dermaga", "label_x": 1526, "label_y": 928, "tanpa_label": 1})
+
+    # Beach Foraging (kerang & kelapa)
+    add_pintu("Kerang Pantai", 844, 816, 56, 36, {"id": "pungut-kerang", "aksi": "panel", "tujuan": "pungut", "jenis": "kerang", "label_x": 872, "label_y": 804, "tanpa_label": 1})
+    add_pintu("Kelapa Pesisir", 1310, 600, 56, 36, {"id": "pungut-kelapa", "aksi": "panel", "tujuan": "pungut", "jenis": "kelapa", "label_x": 1338, "label_y": 588, "tanpa_label": 1})
+
+    titik = []
+    def add_titik(name, x, y, props=None):
+        nonlocal oid
+        titik.append(make_obj(oid, name, x, y, 0, 0, props, point=True))
+        oid += 1
+
+    mulai_pos = (992, 492)
+    add_titik("mulai", mulai_pos[0], mulai_pos[1])
+    # Lighthouse rotating beam anchor (used by Tahap 4 night spotlight!)
+    add_titik("mercusuar-sorot", 1880, 668)
+    for lx, ly in [
+        (954, 116), (1036, 116), (954, 266), (1036, 266), (948, 412), (1040, 412),
+        (874, 488), (1112, 488), (722, 476), (602, 492), (496, 486), (376, 496),
+        (1292, 466), (1388, 456), (1564, 458), (1682, 476), (1792, 594), (1814, 728),
+        (956, 658), (1026, 658), (956, 818), (1026, 818), (956, 1076), (1026, 1076),
+        (868, 1160), (1114, 1160), (430, 748), (484, 748), (1490, 788), (1544, 788),
+    ]:
+        add_titik("lampu", lx + 6, ly - 16)
+    for kx, ky in [(574, 218), (330, 444), (1716, 492), (1880, 748), (1248, 720), (880, 560), (1100, 560)]:
+        add_titik("kunang", kx, ky)
+    for tid, (tx, ty) in {
+        "pelataran-pantai": (992, 492), "toko-pancing": (606, 488), "kios-umpan": (324, 488),
+        "tpi-pantai": (1486, 456), "dermaga-utama": (992, 1184), "api-unggun": (1248, 746),
+        "mercusuar": (1880, 804), "piknik-cemara": (574, 226),
+    }.items():
+        add_titik("tempat", tx, ty, {"id": tid})
+
+    target = load_polos_scene("10-pantai-panjang-v4-polos.png")
+    assert target.size == (W, H)
+    export_chunks("pantai", target, overhead_rects, meta_extra={"label": "Pantai Panjang", "spawn": list(mulai_pos)})
+
+    bfs_targets = [(o["name"] + ":" + next((p["value"] for p in o.get("properties", []) if p["name"] == "id"), ""), o["x"], o["y"], o["width"], o["height"]) for o in pintu]
+    bfs_verify("pantai", tw, th, tabrakan, mulai_pos, bfs_targets)
+    write_thin_tmj("pantai", tw, th, tanah, tabrakan, pintu, padat, titik, [], [])
+
+
+# ===========================================================================
+# AREA 4: DESA WARGA / PERUMAHAN v4 (152 x 106 tiles = 2432 x 1696 px)
+# ===========================================================================
+def build_perumahan():
+    sys.path.insert(0, TOOLS_V4_DIR)
+    import buat_pusat_kota_v4 as pk4
+    import buat_desa_warga_v4 as dw4
+
+    W, H = 2432, 1696
+    tw, th = W // TILE_PX, H // TILE_PX  # 152 x 106
+    CELL = 8
+    mw, mh = W // CELL, H // CELL  # 304 x 212
+
+    ridge_y = []
+    for mx in range(mw):
+        tx = mx / mw
+        by = 19 + int(round(3.6 * math.sin(tx * math.pi * 3.0 + 0.5) + 3.0 * math.exp(-((tx - 0.42) / 0.12) ** 2)))
+        ridge_y.append(by)
+    cliff_h = 34
+
+    water = [[False] * mw for _ in range(mh)]
+    pk4.paint_curve_mask(water, [(126, 0), (126, 28), (118, 48), (102, 66), (86, 86), (82, 112), (96, 134), (124, 146), (144, 162), (148, 186), (142, 212)], lambda t: 4.8 if t < 0.2 else 5.2)
+    pk4.paint_curve_mask(water, [(118, 48), (146, 56), (176, 60), (208, 72), (234, 90), (248, 112)], 4.1)
+    pk4.paint_curve_mask(water, [(246, 128), (228, 148), (200, 158), (168, 162), (144, 162)], 3.8)
+    pk4.stamp_disc(water, 126, 29, 9.5, 5.5)
+    pk4.stamp_disc(water, 250, 116, 21.0, 15.0)
+    pk4.stamp_disc(water, 260, 122, 13.0, 10.5)
+
+    dirt = [[False] * mw for _ in range(mh)]
+    for pts, rad in [
+        ([(0, 102), (34, 102), (66, 100), (96, 98), (124, 94), (156, 90), (188, 94), (216, 104), (228, 114)], 3.2),
+        ([(118, 94), (116, 126), (118, 154), (122, 178), (122, 212)], 2.9),
+        ([(52, 100), (46, 72), (56, 48), (92, 42), (136, 42), (178, 43), (222, 44), (262, 52), (272, 84)], 2.2),
+        ([(188, 94), (192, 70), (198, 44)], 2.2),
+        ([(52, 100), (44, 132), (48, 164), (74, 180), (104, 184), (122, 182)], 2.3),
+        ([(188, 94), (186, 126), (186, 152), (192, 178), (228, 184), (258, 172), (270, 146)], 2.2),
+        ([(122, 178), (156, 180), (192, 178)], 2.2),
+        ([(116, 134), (146, 138), (186, 136)], 2.1),
+    ]:
+        pk4.paint_curve_mask(dirt, pts, rad)
+
+    cobble = [[False] * mw for _ in range(mh)]
+    pk4.stamp_disc(cobble, 118, 94, 16.5, 10.5)
+    pk4.stamp_disc(cobble, 162, 88, 10.5, 6.2)
+    pk4.stamp_disc(cobble, 152, 138, 10.2, 6.0)
+
+    wood_decks = [
+        (912, 314, 1024, 358),    # North loop bridge
+        (608, 770, 728, 822),     # Main West-East avenue bridge
+        (1532, 462, 1576, 566),   # NE lane bridge -> Blok Utara
+        (916, 1106, 964, 1222),   # Central-South road bridge -> Blok Selatan & Pantai
+        (1468, 1228, 1512, 1332), # SE hamlet bridge over lake outlet
+        (1116, 1416, 1228, 1460), # Far south meadow cross bridge
+        (1816, 890, 1908, 934),   # Danau Teratai Timur boat dock
+    ]
+
+    def in_rects(px, py, rects):
+        return any(x0 <= px <= x1 and y0 <= py <= y1 for x0, y0, x1, y1 in rects)
+
+    tanah = [GID_GRASS] * (tw * th)
+    tabrakan = [0] * (tw * th)
+
+    for ty in range(th):
+        cy = ty * TILE_PX + 8
+        my = cy // CELL
+        for tx in range(tw):
+            cx = tx * TILE_PX + 8
+            mx = cx // CELL
+            idx = ty * tw + tx
+
+            on_deck = in_rects(cx, cy, wood_decks)
+            is_water = water[my][mx]
+            is_road = dirt[my][mx] or cobble[my][mx]
+            is_cliff = (cy <= ridge_y[mx] * CELL + cliff_h + 2)
+
+            if on_deck:
+                tanah[idx] = GID_WOOD
+                tabrakan[idx] = 0
+            elif is_water:
+                tanah[idx] = GID_WATER
+                tabrakan[idx] = GID_BLOCK
+            elif is_cliff:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = GID_BLOCK
+            elif is_road:
+                tanah[idx] = GID_STONE
+                tabrakan[idx] = 0
+            else:
+                tanah[idx] = GID_GRASS
+                tabrakan[idx] = 0
+
+    # Block outer perimeter forest border while keeping West (Pusat Kota) & South (Pantai) gates open!
+    for ty in range(th):
+        for tx in range(tw):
+            idx = ty * tw + tx
+            if tabrakan[idx] == 0 and (tx <= 2 or tx >= tw - 3 or ty >= th - 3):
+                if not ((tx <= 5 and 48 <= ty <= 54) or (58 <= tx <= 65 and ty >= th - 6)):
+                    tabrakan[idx] = GID_BLOCK
+
+    padat = []
+    oid = 1
+    overhead_rects = [
+        (870, 616, 990, 668),     # Pendopo Balai Desa roof
+        (1078, 594, 1186, 640),   # Warung Bu Sari roof
+        (1260, 588, 1370, 634),   # Kedai Kopi roof
+        (1152, 1018, 1274, 1066), # Koperasi Tani roof
+        (1382, 1318, 1486, 1370), # Lumbung Tani roof
+        (1656, 260, 1712, 286),   # Pondok Tani Utara roof
+        (926, 1604, 1026, 1644),  # Southern coastal archway lintel!
+    ]
+    for sx0, sy0, sx1, sy1 in [
+        (878, 668, 982, 706),     # Balai Desa base
+        (1086, 640, 1178, 682),   # Warung base
+        (1268, 634, 1362, 676),   # Kedai base
+        (1160, 1066, 1266, 1110), # Koperasi base
+        (1390, 1370, 1478, 1412), # Lumbung base
+        (1662, 286, 1706, 308),   # Pondok Tani Utara base
+        (928, 1646, 942, 1666),   # South arch pillar L
+        (1010, 1646, 1024, 1666), # South arch pillar R
+    ]:
+        padat.append(make_obj(oid, "padat", sx0, sy0, sx1 - sx0, sy1 - sy0)); oid += 1
+
+    pintu = []
+    def add_pintu(name, x, y, w, h, props):
+        nonlocal oid
+        pintu.append(make_obj(oid, name, x, y, w, h, props))
+        oid += 1
+
+    # Opsi A World Gateways (West -> Pusat Kota, South -> Pantai Panjang)
+    add_pintu("Ke CodeIn City", 0, 792, 28, 56, {"id": "gerbang-kota", "aksi": "keluar", "tujuan": "kota", "ke": "gerbang-timur", "label_x": 64, "label_y": 788})
+    add_pintu("Pantai Panjang", 944, H - 30, 68, 30, {"id": "gerbang-pantai", "aksi": "masuk", "tujuan": "pantai", "ke": "gerbang-desa", "label_x": 976, "label_y": H - 40})
+
+    # Village center landmarks & shops
+    add_pintu("Pendopo Balai Desa", 906, 708, 48, 22, {"id": "balai-desa", "aksi": "panel", "tujuan": "info-desa", "label_x": 930, "label_y": 608})
+    add_pintu("Papan Perumahan", 1010, 696, 52, 22, {"id": "info-perumahan", "aksi": "panel", "tujuan": "info", "label_x": 1036, "label_y": 652, "tanpa_label": 1})
+    add_pintu("Warung Bu Sari", 1112, 684, 42, 20, {"id": "warung-sari", "aksi": "panel", "tujuan": "toko-desa", "jenis": "warung", "label_x": 1132, "label_y": 588})
+    add_pintu("Kedai Kopi Pak Budi", 1294, 678, 42, 20, {"id": "kedai-budi", "aksi": "panel", "tujuan": "toko-desa", "jenis": "kedai", "label_x": 1315, "label_y": 582})
+    add_pintu("Koperasi Tani", 1192, 1112, 44, 20, {"id": "koperasi-tani", "aksi": "panel", "tujuan": "toko-desa", "jenis": "koperasi", "label_x": 1213, "label_y": 1010})
+    add_pintu("Lumbung Tani & Kandang", 1410, 1414, 48, 22, {"id": "lumbung-tani", "aksi": "panel", "tujuan": "kandang", "label_x": 1434, "label_y": 1310})
+    add_pintu("Kandang Ayam Selatan", 1672, 1326, 44, 26, {"id": "kandang-selatan", "aksi": "panel", "tujuan": "kandang", "label_x": 1694, "label_y": 1294, "tanpa_label": 1})
+    add_pintu("Kandang Ayam Utara", 1966, 284, 44, 26, {"id": "kandang-utara", "aksi": "panel", "tujuan": "kandang", "label_x": 1988, "label_y": 252, "tanpa_label": 1})
+    add_pintu("Kotak Kirim Koperasi", 1282, 1084, 28, 24, {"id": "kotak-kirim-kop", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1296, "label_y": 1078, "tanpa_label": 1})
+    add_pintu("Kotak Kirim Lumbung", 1490, 1422, 28, 24, {"id": "kotak-kirim-lumbung", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1504, "label_y": 1416, "tanpa_label": 1})
+    add_pintu("Kotak Kirim Utara", 1668, 320, 28, 24, {"id": "kotak-kirim-utara", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1682, "label_y": 314, "tanpa_label": 1})
+    add_pintu("Zona Ladang Blok Utara", 1712, 240, 336, 208, {"id": "ladang-utara", "aksi": "panel", "tujuan": "ladang", "blok": "utara", "label_x": 1868, "label_y": 234})
+    add_pintu("Zona Ladang Blok Selatan", 1504, 1280, 448, 240, {"id": "ladang-selatan", "aksi": "panel", "tujuan": "ladang", "blok": "selatan", "label_x": 1732, "label_y": 1272})
+    add_pintu("Dermaga Danau Teratai", 1840, 896, 56, 32, {"id": "dermaga-teratai", "aksi": "panel", "tujuan": "dermaga", "label_x": 1868, "label_y": 884, "tanpa_label": 1})
+
+    # ALL 24 SCATTERED COMMUNITY HOMES (A01-A24) at EXACT v4 coordinates!
+    homes = [
+        ("A01", 238, 232, 0, False), ("A02", 482, 208, 2, False), ("A03", 706, 198, 5, False),
+        ("A04", 168, 456, 1, False), ("A05", 514, 486, 4, False), ("A06", 252, 666, 3, False),
+        ("A07", 1118, 198, 5, False), ("A08", 1324, 206, 0, False), ("A09", 1506, 204, 2, False),
+        ("A10", 2168, 224, 3, False), ("A11", 2218, 468, 1, False), ("A12", 1666, 616, 4, True),
+        ("A13", 1916, 566, 5, True), ("A14", 2224, 678, 0, False), ("A15", 2218, 1084, 5, True),
+        ("A16", 172, 932, 2, False), ("A17", 464, 926, 3, True), ("A18", 224, 1184, 4, False),
+        ("A19", 522, 1172, 0, False), ("A20", 336, 1468, 1, False), ("A21", 676, 1476, 2, False),
+        ("A22", 1602, 1058, 4, True), ("A23", 1998, 1474, 3, True), ("A24", 2168, 1326, 1, False),
+    ]
+    for code, hx, hy, var, stilt in homes:
+        sp = dw4.make_house_variant(var, stilt=stilt, solar=False)
+        sw, sh = sp.size
+        roof_cut = min(40, int(sh * 0.40))
+        overhead_rects.append((hx, hy, hx + sw, hy + roof_cut - 2))
+        padat.append(make_obj(oid, f"padat-{code}", hx + 6, hy + roof_cut, sw - 12, sh - roof_cut - 4)); oid += 1
+        add_pintu(
+            f"Kavling {code}", hx + sw // 2 - 18, hy + sh, 36, 20,
+            {"id": f"kav-{code}", "aksi": "panel", "tujuan": "kavling",
+             "label_x": hx + sw // 2, "label_y": hy - 6, "kavling": code, "kiri": hx, "bawah": hy + sh},
+        )
+
+    titik = []
+    def add_titik(name, x, y, props=None):
+        nonlocal oid
+        titik.append(make_obj(oid, name, x, y, 0, 0, props, point=True))
+        oid += 1
+
+    mulai_pos = (944, 752)
+    add_titik("mulai", mulai_pos[0], mulai_pos[1])
+    for lx, ly in [
+        (168, 796), (376, 792), (566, 784), (748, 774), (866, 728), (1036, 724),
+        (1148, 714), (1338, 712), (1488, 738), (1668, 808), (1804, 886),
+        (1088, 816), (1252, 808), (1416, 816), (1088, 1022), (1416, 1022),
+        (908, 908), (976, 1044), (912, 1272), (968, 1468), (924, 1588), (1026, 1588),
+        (1126, 1104), (1298, 1104), (1486, 1116), (1492, 1418), (1712, 1416),
+    ]:
+        add_titik("lampu", lx + 6, ly - 16)
+    for kx, ky in [
+        (408, 396), (878, 492), (1328, 498), (1958, 1168), (1278, 1592),
+        (384, 1326), (1820, 880), (940, 750), (1732, 1360), (1868, 340),
+    ]:
+        add_titik("kunang", kx, ky)
+    for tid, (tx, ty) in {
+        "balai-desa": (944, 752), "warung-sari": (1132, 704), "kedai-budi": (1315, 700),
+        "koperasi-tani": (1213, 1134), "lapangan-desa": (1252, 916), "lumbung-tani": (1434, 1434),
+        "ladang-utara": (1820, 340), "ladang-selatan": (1660, 1380), "danau-teratai": (1850, 912),
+    }.items():
+        add_titik("tempat", tx, ty, {"id": tid})
+
+    target = load_polos_scene("14-desa-warga-v4-polos.png")
+    assert target.size == (W, H)
+    export_chunks("perumahan", target, overhead_rects, meta_extra={"label": "Desa Warga", "spawn": list(mulai_pos)})
+
+    bfs_targets = [(o["name"] + ":" + next((p["value"] for p in o.get("properties", []) if p["name"] == "id"), ""), o["x"], o["y"], o["width"], o["height"]) for o in pintu]
+    bfs_verify("perumahan", tw, th, tabrakan, mulai_pos, bfs_targets)
+    write_thin_tmj("perumahan", tw, th, tanah, tabrakan, pintu, padat, titik, [], [])
+
+
 def main():
-    args = sys.argv[1:] or ["kota"]
+    args = sys.argv[1:] or ["all"]
     if "all" in args:
-        args = ["kota"]
+        args = ["kota", "hutan", "pantai", "perumahan"]
+    builders = {
+        "kota": build_pusat_kota,
+        "hutan": build_hutan,
+        "pantai": build_pantai,
+        "perumahan": build_perumahan,
+    }
     for a in args:
-        if a == "kota":
-            build_pusat_kota()
-        else:
-            raise SystemExit(f"Area belum didaftarkan di tahap ini: {a}")
+        if a not in builders:
+            raise SystemExit(f"Area tidak dikenal: {a}")
+        builders[a]()
 
 
 if __name__ == "__main__":

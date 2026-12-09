@@ -171,6 +171,7 @@ const Ramai = (() => {
   return {
     fokus: () => { if (tersambung) $("obrol-isi").focus(); },
     orang: () => [...lain.values()].filter(o => o.s).map(o => o.s),
+    semua: () => [...lain.entries()].map(([id, o]) => ({id, nama: o.n, k: o.k, ruang: o.r, x: o.s ? o.s.x : o.tx, y: o.s ? o.s.y : o.ty})),
     tersambung: () => tersambung, jumlah: () => jumlah, segarkanTampil: tampil,
     alasan,
   };
