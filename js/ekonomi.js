@@ -52,8 +52,10 @@ const Ekonomi = (() => {
     li.append(gambar, el("span", null, `${b.nama} × ${b.jumlah}` + (half ? ` (${half}× 50%)` : "")), el("span", "redup", nilai));
     return li;
   }
-  const KATA = {ikan: {barang: "ikan", cara: "Mancing dulu di kolam Taman Kota atau danau Perumahan CodeIn, nanti kubeli."},
-                panen: {barang: "hasil kebun", cara: "Tanam sayur dan buah di kebun halaman rumahmu di Perumahan CodeIn, nanti panennya kubeli."}};
+  const KATA = {ikan: {barang: "ikan", cara: "Mancing dulu di sungai, kolam, atau Pantai Panjang, nanti kubeli."},
+                panen: {barang: "hasil kebun", cara: "Tanam sayur dan buah di kebun rumah, Kebun Kota, atau Ladang Desa, nanti panennya kubeli."},
+                pungut: {barang: "hasil pungut alam", cara: "Pungut jamur, buah hutan, herba, kerang, atau kelapa di Hutan & Pantai, nanti kubeli."},
+                ternak: {barang: "telur ayam", cara: "Pelihara ayam di Lumbung Tani Desa Warga untuk mendapatkan telur segar."}};
   async function juara() {
     try {
       const r = await fetch(API + "/api/mancing/juara", {headers: {Accept: "application/json"}});
@@ -71,7 +73,7 @@ const Ekonomi = (() => {
 
   /* ---------- tas: inventaris, misi harian & pekan warga, lencana bertingkat, rekor & turnamen ---------- */
   const TAB = [["semua", "Semua"], ["ikan", "Ikan"], ["panen", "Kebun"], ["perabot", "Perabot"], ["misi", "Misi"], ["lencana", "Lencana"], ["rekor", "Rekor"]];
-  const JUAL_KE = {ikan: "Pak Ikan", panen: "Bu Sayur"};
+  const JUAL_KE = {ikan: "Pak Ikan", panen: "Bu Sayur", pungut: "Bu Sayur", ternak: "Bu Sayur"};
   const IKON_LENCANA = {
     "penghuni-subdomain": "assets/sprites/lencana/badge-proyek.png",
     "kreator-baliho": "assets/sprites/lencana/badge-proyek.png",

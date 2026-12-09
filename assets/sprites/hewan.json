@@ -1,7 +1,7 @@
 {
   "ukuran": 16,
   "lebar": 32,
-  "tinggi": 48,
+  "tinggi": 240,
   "hewan": {
     "kucing": {
       "frameStart": 0,
@@ -17,6 +17,66 @@
       "frameStart": 4,
       "frames": 2,
       "y": 32
+    },
+    "anjing-2": {
+      "frameStart": 6,
+      "frames": 2,
+      "y": 48
+    },
+    "ayam-putih": {
+      "frameStart": 8,
+      "frames": 2,
+      "y": 64
+    },
+    "ayam-coklat": {
+      "frameStart": 10,
+      "frames": 2,
+      "y": 80
+    },
+    "ayam-hitam": {
+      "frameStart": 12,
+      "frames": 2,
+      "y": 96
+    },
+    "katak": {
+      "frameStart": 14,
+      "frames": 2,
+      "y": 112
+    },
+    "ikan-merah": {
+      "frameStart": 16,
+      "frames": 2,
+      "y": 128
+    },
+    "ikan-kuning": {
+      "frameStart": 18,
+      "frames": 2,
+      "y": 144
+    },
+    "burung": {
+      "frameStart": 20,
+      "frames": 2,
+      "y": 160
+    },
+    "kupu-kupu": {
+      "frameStart": 22,
+      "frames": 2,
+      "y": 176
+    },
+    "kancil": {
+      "frameStart": 24,
+      "frames": 2,
+      "y": 192
+    },
+    "kepiting": {
+      "frameStart": 26,
+      "frames": 2,
+      "y": 208
+    },
+    "burung-laut": {
+      "frameStart": 28,
+      "frames": 2,
+      "y": 224
     }
   }
 }

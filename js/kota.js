@@ -24,7 +24,7 @@ const Kota = (() => {
   const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let adegan = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
-  let pintu = [], papan = [], dekat = null, tempel = [], lapisanMalam = null, cahaya = [], kunang = [], faseKini = null, balonSaya = null;
+  let pintu = [], papan = [], dekat = null, tempel = [], lapisanMalam = null, cahaya = [], kunang = [], sorotMercusuar = null, faseKini = null, balonSaya = null;
   let langkahJeda = 0, langkahGiliran = 0;
   const tekan = new Set();          // tombol keyboard yang sedang ditekan
   const saatSiapList = [], tiapBingkaiList = [];      // dipanggil berkas lain (lalulintas.js, ramai.js)
@@ -73,6 +73,7 @@ const Kota = (() => {
     lapisanMalam.setFillStyle(f.warna, f.alfa);
     cahaya.forEach(c => c.setVisible(lampu).setAlpha(f.lampu ? .55 : .28));      // siang yang mendung: cahaya lampu lebih lembut
     kunang.forEach(k => k.setVisible(f.nama === "Malam" && cuacaKini.kunang));
+    if (sorotMercusuar) sorotMercusuar.setVisible(lampu);
   }
   function aturCuaca(c) { cuacaKini = {...cuacaKini, ...c}; terapkanWaktu(); }
   // nama di atas kepala naik sedikit saat warga berpayung, supaya tidak menimpa payungnya
@@ -171,7 +172,7 @@ const Kota = (() => {
     create() {
       // sisa peta sebelumnya (label HTML, papan, tombol aksi) dibuang dulu
       tempel.forEach(t => t.elemen.remove()); tempel = []; Papan.bersih();
-      dekat = null; $("aksi").hidden = true; lapisanMalam = null; cahaya = []; kunang = []; faseKini = null; balonSaya = null;
+      dekat = null; $("aksi").hidden = true; lapisanMalam = null; cahaya = []; kunang = []; sorotMercusuar = null; faseKini = null; balonSaya = null;
       adegan = this; ruang = this.kunciPeta; pindah = false;
       const dalam = !LUAR.includes(ruang);
       document.body.dataset.ruang = ruang;
@@ -343,6 +344,24 @@ const Kota = (() => {
           }
           kunang.push(k);
         }
+        // Sorot mercusuar berputar di Pantai Panjang pada malam hari / cuaca gelap
+        if (ruang === "pantai") {
+          const merc = titik.find(o => o.name === "tempat" && prop(o).id === "mercusuar");
+          if (merc) {
+            if (!this.textures.exists("sorot-mercusuar")) {
+              const kv = this.textures.createCanvas("sorot-mercusuar", 220, 120), c = kv.getContext();
+              const g = c.createRadialGradient(0, 60, 6, 0, 60, 218);
+              g.addColorStop(0, "rgba(255,244,186,0.72)");
+              g.addColorStop(0.5, "rgba(255,224,132,0.28)");
+              g.addColorStop(1, "rgba(255,212,110,0)");
+              c.fillStyle = g;
+              c.beginPath(); c.moveTo(0, 60); c.lineTo(220, 8); c.lineTo(220, 112); c.closePath(); c.fill();
+              kv.refresh();
+            }
+            sorotMercusuar = this.add.image(merc.x + 8, merc.y - 44, "sorot-mercusuar")
+              .setOrigin(0, 0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(7002).setRotation(2.55).setVisible(false);
+          }
+        }
       }
       terapkanWaktu();
       this.time.addEvent({delay: 20000, loop: true, callback: terapkanWaktu});
@@ -402,6 +421,7 @@ const Kota = (() => {
         }
       } else { pemain.anims.stop(); pemain.setFrame(frame(k, arah, 0)); langkahJeda = 0; }
       pemain.setDepth(10 + pemain.y);
+      if (sorotMercusuar && sorotMercusuar.visible && !tenang) sorotMercusuar.rotation += dt * 0.00045;
       if (typeof Lukisan !== "undefined") Lukisan.perbarui(false, dt);
 
       cariTerdekat();
@@ -443,7 +463,18 @@ const Kota = (() => {
             "kunci-rumah": () => Perumahan.teksKunci(), "komputer-proyek": () => "Buka Komputer Proyek",
             menara: () => "Lihat jam dan server", album: () => "Buka katalog album", foto: () => "Lihat foto",
             "ruang-album": () => "Masuk ruang album",
-            "galeri-investasi": () => "Lihat Galeri Investasi"}[p.tujuan];
+            "galeri-investasi": () => "Lihat Galeri Investasi",
+            pungut: () => `Pungut ${p.nama}`,
+            rafflesia: () => "Dokumentasikan Rafflesia",
+            "kotak-kirim": () => "Buka Kotak Kirim",
+            ladang: () => `Kelola ${p.nama}`,
+            kandang: () => "Kelola Kandang Ayam",
+            "toko-alat-rak": () => "Buka Rak Toko Alat (24 Jam)",
+            "toko-pantai": () => `Kunjungi ${p.nama}`,
+            "toko-desa": () => `Kunjungi ${p.nama}`,
+            "mesin-arcade": () => `Main ${p.nama}`,
+            "papan-arcade": () => "Lihat Papan Skor Arcade",
+            "tiket-arcade": () => "Tukar Tiket Arcade"}[p.tujuan];
     return (teks && teks()) || (p.id === "papan" ? "Baca pengumuman" : `Lihat ${p.nama}`);
   }
   function cariTerdekat() {
@@ -540,6 +571,21 @@ const Kota = (() => {
       else if (p.tujuan === "redaksi") Redaksi.buka(p.penghuni);
       else if (p.tujuan === "menara") Menara.buka();
       else if (p.tujuan === "album") Komunitas.album();
+      else if (p.tujuan === "pungut" && typeof Sosial !== "undefined") Sosial.bukaPungut(p);
+      else if (p.tujuan === "rafflesia" && typeof Sosial !== "undefined") Sosial.bukaRafflesia();
+      else if (p.tujuan === "kotak-kirim" && typeof Ladang !== "undefined") Ladang.bukaKotakKirim();
+      else if (p.tujuan === "ladang" && typeof Ladang !== "undefined") Ladang.buka(p);
+      else if (p.tujuan === "kandang" && typeof Ladang !== "undefined") Ladang.bukaKandang();
+      else if (p.tujuan === "toko-alat-rak" && typeof TokoAlat !== "undefined") TokoAlat.buka();
+      else if (p.tujuan === "mesin-arcade" && typeof Arcade !== "undefined") Arcade.bukaMesin(p.id);
+      else if (p.tujuan === "papan-arcade" && typeof Arcade !== "undefined") Arcade.bukaPapan();
+      else if (p.tujuan === "tiket-arcade" && typeof Arcade !== "undefined") Arcade.bukaTokoTiket();
+      else if (p.tujuan === "toko-pantai") {
+        Panel.buka(p.nama, [el("p", null, "Kios perlengkapan pancing dan tangkapan segar Pantai Panjang. Lempar kail dari dermaga kayu di selatan, lalu jual ikanmu ke Pak Ikan atau Kotak Kirim Pantai!")], [{teks: "Tutup"}]);
+      }
+      else if (p.tujuan === "toko-desa") {
+        Panel.buka(p.nama, [el("p", null, `${p.nama} melayani warga Desa Warga. Istirahat sejenak, ngobrol dengan tetangga, lalu lanjutkan mengolah Zona Ladang Buka-Sendiri atau Lumbung Tani!`)], [{teks: "Tutup"}]);
+      }
       else Panel.gedung(KOTA.panel[p.id] ? p.id : p.tujuan, p.nama);
       return;
     }

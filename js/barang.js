@@ -64,6 +64,36 @@ const Barang = (() => {
       ".obbbkbbbbkbbbo.", ".obbbbbbkbbbbbo.", "..obkbbbbbbkbo..", "..obbbbbkbbbbo..",
       "...obbkbbbkbo...", "...osssssssso...", "....offfffffo...", ".....ooooooo....",
       "................", "................", "................", "................"],
+    jamur: [
+      "................", "................", ".....oooooo.....", "...oobbsbbboo...",
+      "..obbsbbbbsbbo..", "..obbbbbbbbbbo..", "..oooooooooooo..", ".....oddddo.....",
+      ".....oddddo.....", ".....oddddo.....", ".....oddddo.....", "......oooo......",
+      "................", "................", "................", "................"],
+    buah: [
+      "................", ".......ff.......", "......ffff......", "....ooffffoo....",
+      "...obbsbbbbbo...", "..obbsbbbbbbbo..", "..obbbbbbbbbbo..", "..obbbbbbbbbbo..",
+      "...obbbbbbbbo...", "....oobbbboo....", "......oooo......", "................",
+      "................", "................", "................", "................"],
+    ranting: [
+      "................", "................", "...........oo...", "..........obbo..",
+      "....oo...obbbo..", "...obbo.obbbo...", "....oobobbbo....", ".....obbbbo.....",
+      "....obbbo.......", "...obbbo........", "..obbbo.........", "..obbo..........",
+      "...oo...........", "................", "................", "................"],
+    kerang: [
+      "................", "................", ".....oooooo.....", "...oobfdbfboo...",
+      "..obbfdbfdbbbo..", "..obbfdbfdbbbo..", "...obfdbfdbbo...", "....obddddbo....",
+      ".....oobboo.....", "......oooo......", "................", "................",
+      "................", "................", "................", "................"],
+    telur: [
+      "................", "................", "......oooo......", ".....osbbbo.....",
+      "....osbbbbbo....", "....osbbbbbo....", "...obbbbbbbbo...", "...obbbbbbbbo...",
+      "...obddddddbo...", "....obddddbo....", ".....oooooo.....", "................",
+      "................", "................", "................", "................"],
+    batu: [
+      "................", "................", "................", ".....oooooo.....",
+      "...oobbsbbboo...", "..obbsbbbbbbbo..", "..obbbbbddddbo..", "..obddddddddbo..",
+      "...oooooooooo...", "................", "................", "................",
+      "................", "................", "................", "................"],
   };
   // [pola, badan, perut, sirip]
   const WARNA = {
@@ -87,6 +117,21 @@ const Barang = (() => {
     tomat:    ["tomat", "#E04A3A", "#E04A3A", "#3E8E3A"],
     jagung:   ["jagung", "#F2C94C", "#D9A21E", "#5FAE4E"],
     semangka: ["semangka", "#E8504A", "#E8504A", "#3E8E3A"],
+    melon_emas: ["buah", "#F0B941", "#FCE39A", "#4C9A46"],
+    nanas:      ["jagung", "#E59D2E", "#F5CE63", "#388E3C"],
+    ubi_ungu:   ["buah", "#8A4BA8", "#C89AE0", "#4A8A40"],
+    stroberi:   ["tomat", "#E33B52", "#F78998", "#3D9140"],
+    // barang pungut, ternak, & bahan ladang
+    jamur_hutan:    ["jamur", "#C9523B", "#EFE3CC", "#F5EFE2"],
+    buah_hutan:     ["buah", "#E8A22E", "#F7D36E", "#4A8F42"],
+    herba_liar:     ["kangkung", "#45A36A", "#9EE0B5", "#276B45"],
+    ranting_kering: ["ranting", "#8A5B36", "#B88454", "#633D22"],
+    kerang_pantai:  ["kerang", "#F0C8B6", "#FFF2EC", "#D48872"],
+    kelapa_muda:    ["buah", "#5FA84B", "#A7D98B", "#3B702E"],
+    rumput_segar:   ["kangkung", "#64B84A", "#B5E69A", "#3B7A2C"],
+    batu_kecil:     ["batu", "#8C939B", "#5E656D", "#C4CBD2"],
+    telur:          ["telur", "#F5E9D3", "#DEC9A4", "#FFFFFF"],
+    pakan_ayam:     ["batu", "#D6A349", "#A8792A", "#F2D28B"],
   };
   const tembolok = {};
 
