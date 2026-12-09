@@ -144,7 +144,12 @@ const Judul = (() => {
     $("judul").hidden = true; $("hud").hidden = false;
     if (typeof Ekonomi !== "undefined") Ekonomi.bukaTab("lencana");
   };
-  $("btn-tempat").onclick = () => { if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35); $("btn-tempat").blur(); Panel.tempat(); };
+  $("btn-tempat").onclick = () => {
+    if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35);
+    $("btn-tempat").blur();
+    if (typeof PetaMini !== "undefined" && PetaMini.buka) PetaMini.buka();
+    else Panel.tempat();
+  };
 
   return {tampil, masuk};
 })();

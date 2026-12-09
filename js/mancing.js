@@ -28,7 +28,7 @@ const Mancing = (() => {
   // petak air di depan pemain (yang bisa dipancing). Mengembalikan [tx, ty] tile atau null.
   function airDepan(x, y, arah) {
     const sc = Kota.adegan(), peta = sc && sc.peta;
-    if (!peta || !["kota", "perumahan"].includes(Kota.ruang())) return null;
+    if (!peta || !Kota.luar()) return null;
     const [dx, dy] = ARAH[arah] || [0, 1];
     const air = (tx, ty) => { const t = peta.getTileAt(tx, ty, false, "tanah"); return !!(t && t.properties && t.properties.air); };
     for (const jauh of [12, 20]) {

@@ -34,9 +34,10 @@ const TurRani = (() => {
   function keDermagaDanMancing() {
     const k = pastikanKartu();
     const cobaTitik = [
-      [82 * T + 8, 33 * T + 8, "kanan"],
-      [80 * T + 8, 33 * T + 8, "kanan"],
-      [40 * T + 8, 31 * T + 8, "kanan"],
+      [1212, 1024, "atas"],
+      [1198, 1024, "kiri"],
+      [1378, 756, "kiri"],
+      [992, 956, "bawah"],
     ];
     const mulaiDiKota = () => {
       let tile = null;
@@ -101,9 +102,9 @@ const TurRani = (() => {
       aksi: () => keDermagaDanMancing(),
     },
     {
-      judul: "Perumahan CodeIn",
-      teks: "Di selatan ada Perumahan CodeIn! Sebagai tamu, kamu tetap boleh masuk dan mengintip rumah warga yang pintunya terbuka (mode lihat saja).",
-      aksiLabel: "Ke Perumahan",
+      judul: "Desa Warga (Perumahan)",
+      teks: "Di timur ada Desa Warga! Sebagai tamu, kamu tetap boleh masuk dan mengintip rumah warga yang pintunya terbuka (mode lihat saja).",
+      aksiLabel: "Ke Desa Warga",
       aksi: () => kePerumahanIntip(),
     },
     {

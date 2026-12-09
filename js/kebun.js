@@ -41,8 +41,9 @@ const Kebun = (() => {
     const peta = adegan && adegan.peta;
     if (!peta) return [];
     const x0 = Math.round(p.kiri / T), ty = Math.round(p.bawah / T), hasil = [];
+    const adaHiasan = !!peta.getLayer("hiasan");
     for (const dx of [0, 1, 4, 5]) {
-      const h = peta.getTileAt(x0 + dx, ty, false, "hiasan");
+      const h = adaHiasan ? peta.getTileAt(x0 + dx, ty, false, "hiasan") : null;
       if (h && h.index > 0) continue;              // kotak surat
       hasil.push({petak: hasil.length, tx: x0 + dx, ty});
       if (hasil.length === PETAK) break;

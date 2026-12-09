@@ -1,19 +1,24 @@
-/* CodeIn City · warga dan rutinitas hariannya.
-   Jadwal ada di KOTA.warga (config.js), dibagi empat waktu WIB (KOTA.waktu): pagi, siang, sore, malam.
-   Saat waktu berganti, setiap warga berjalan ke tempat barunya lewat jalan batu dan jalan setapak (pencarian jalur A*),
-   lalu jalan-jalan kecil di sekitar tempat itu dengan jeda istirahat. Malam hari sebagian besar pulang ke rumahnya
-   di kampung selatan dan menghilang ke dalam rumah. Warga di dalam gedung (Markas, Galeri) berjaga di satu titik. */
+/* CodeIn City · warga, jadwal WIB lintas-area, berteduh saat hujan, dialog kondisional, & satwa 4 area (Dunia v4).
+   Jadwal ada di KOTA.warga (config.js), dibagi empat waktu WIB (KOTA.waktu): pagi, siang, sore, malam (+ sub-jendela `setelah`).
+   Pathfinding A* membaca layer `tabrakan` (fallback `rintangan`) + seluruh kotak `padat` pada SEMUA peta luar
+   (kota, perumahan, hutan, pantai), sehingga 0 NPC dan 0 hewan menembus tabrakan. */
 
 const Warga = (() => {
-  const T = KOTA.ubin, JARAK_SAPA = 22;
+  const T = KOTA.ubin, JARAK_SAPA = 24;
   const ARAH4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const NAMA_RUANG = {
+    kota: "Pusat Kota", perumahan: "Desa Warga", hutan: "Hutan Bengkulu", pantai: "Pantai Panjang",
+    toko: "Toko Mbak Tika", toko_alat: "Toko Alat", markas: "Markas CodeIn", galeri: "Galeri Showcase", arcade: "Game Center",
+  };
 
-  let daftar = [], hewanList = [], hewanPeta = {kucing: [0, 1], "kucing-hitam": [2, 3], anjing: [4, 5]}, adegan = null, ruang = "kota", grid = null, komp = null, W = 0, H = 0, waktuKini = null, cekWaktu = 0;
+  let daftar = [], hewanList = [], hewanPeta = {kucing: [0, 1], "kucing-hitam": [2, 3], anjing: [4, 5]};
+  let adegan = null, ruang = "kota", grid = null, airGrid = null, komp = null, W = 0, H = 0;
+  let waktuKini = null, jamKini = 0, basahKini = false, cekWaktu = 0;
   let rumah = {};          // nama penghuni -> tile di depan pintu rumahnya
-  let tempat = {};         // id titik "tempat" di peta kota -> tile; jadwal di config.js menyebut tempat dengan id-nya
-  let tamu = [];           // warga tambahan dari berkas lain (redaktur CodeIn News yang sedang keliling kota), lihat aturTamu
+  let tempat = {};         // id titik "tempat" di peta -> tile
+  let tamu = [];           // warga tambahan (redaktur CodeIn News yang sedang keliling kota)
 
-  // Baca metadata hewan.json secara defensif (mendukung berbagai bentuk JSON sederhana)
+  // Baca metadata hewan.json (15 jenis satwa CC0 + piksel internal)
   fetch("assets/sprites/hewan.json", {headers: {Accept: "application/json"}})
     .then(r => r.ok ? r.json() : null)
     .then(d => {
@@ -25,20 +30,21 @@ const Warga = (() => {
         else if (v && typeof v.frameStart === "number") hewanPeta[k] = [v.frameStart, v.frameStart + 1];
         else if (v && typeof v.start === "number") hewanPeta[k] = [v.start, v.start + 1];
       }
+      if (adegan && Kota.luar() && !hewanList.length) buatHewanKota();
     }).catch(() => {});
 
-  const tengah = (x, y) => [x * T + 8, y * T + 12];                       // titik kaki di tengah tile
+  const tengah = (x, y) => [x * T + 8, y * T + 12];
   const tileDari = s => [Math.floor(s.x / T), Math.floor(s.y / T)];
   const arahDari = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "kiri" : "kanan") : (dy < 0 ? "atas" : "bawah");
   const acak = (a, b) => a + Math.random() * (b - a);
-  // titik jadwal: [x, y] langsung, atau id tempat di peta ("depan-papan"). null kalau id tidak ada di peta.
-  const titik = v => typeof v === "string" ? tempat[v] || null : v || null;
+  const titik = v => typeof v === "string" ? tempat[v] || null : (Array.isArray(v) ? v : null);
+  const sedangBasah = () => typeof Cuaca !== "undefined" && typeof Cuaca.basah === "function" && Cuaca.basah();
 
-  /* ---------- peta biaya untuk pencarian jalur: jalan murah, rumput agak mahal, lajur delman mahal ----------
-     Rumput dikenali dari properti ubin "rumput" (tools/buat_peta.py). Lajur delman dan sepeda = petak di sepanjang layer "rute":
-     warga boleh menyeberang, tetapi tidak berjalan memanjang di tengah jalan. */
+  /* ---------- peta biaya & tabrakan untuk SEMUA peta luar (tabrakan/rintangan + padat + airGrid) ---------- */
   function bangunGrid(peta) {
-    W = peta.width; H = peta.height; grid = new Float32Array(W * H);
+    W = peta.width; H = peta.height;
+    grid = new Float32Array(W * H);
+    airGrid = new Uint8Array(W * H);
     const lajur = new Set(), rute = peta.getObjectLayer("rute");
     for (const o of rute ? rute.objects : []) {
       const pts = (o.polyline || []).map(q => [o.x + q.x, o.y + q.y]);
@@ -46,19 +52,38 @@ const Warga = (() => {
         const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
         if (y0 === y1) {
           const r = Math.floor((y0 - 1) / T);
-          for (let x = Math.max(0, Math.floor(Math.min(x0, x1) / T)); x <= Math.min(W - 1, Math.floor(Math.max(x0, x1) / T)); x++) { lajur.add(r * W + x); lajur.add((r - 1) * W + x); }
+          for (let x = Math.max(0, Math.floor(Math.min(x0, x1) / T)); x <= Math.min(W - 1, Math.floor(Math.max(x0, x1) / T)); x++) {
+            lajur.add(r * W + x); lajur.add((r - 1) * W + x);
+          }
         } else {
           const c = Math.floor(x0 / T);
-          for (let y = Math.max(0, Math.floor(Math.min(y0, y1) / T)); y <= Math.min(H - 1, Math.floor(Math.max(y0, y1) / T)); y++) lajur.add(y * W + c);
+          for (let y = Math.max(0, Math.floor(Math.min(y0, y1) / T)); y <= Math.min(H - 1, Math.floor(Math.max(y0, y1) / T)); y++) {
+            lajur.add(y * W + c);
+          }
         }
       }
     }
+    const namaBlok = peta.getLayer("tabrakan") ? "tabrakan" : (peta.getLayer("rintangan") ? "rintangan" : null);
+    const adaTanah = !!peta.getLayer("tanah");
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const keras = peta.getTileAt(x, y, true, "rintangan"), dasar = peta.getTileAt(x, y, true, "tanah");
+      const keras = namaBlok ? peta.getTileAt(x, y, true, namaBlok) : null;
+      const dasar = adaTanah ? peta.getTileAt(x, y, true, "tanah") : null;
+      if (dasar && ((dasar.properties && dasar.properties.air) || dasar.index === 562)) {
+        airGrid[y * W + x] = 1;
+      }
       if (keras && keras.index > 0) { grid[y * W + x] = 0; continue; }
-      grid[y * W + x] = lajur.has(y * W + x) ? 5 : dasar && dasar.properties && dasar.properties.rumput ? 2 : 1;
+      grid[y * W + x] = lajur.has(y * W + x) ? 5 : (dasar && dasar.properties && dasar.properties.rumput) ? 2 : 1;
     }
-    // nomor wilayah: petak yang saling tersambung punya nomor sama (untuk tahu tujuan mana yang bisa dicapai)
+    // Cap semua kotak objek layer `padat` sebagai 0 (tak boleh dilalui NPC maupun hewan darat)
+    const padatLap = peta.getObjectLayer("padat");
+    for (const o of padatLap ? padatLap.objects : []) {
+      const x0 = Math.max(0, Math.floor(o.x / T));
+      const y0 = Math.max(0, Math.floor(o.y / T));
+      const x1 = Math.min(W - 1, Math.floor(Math.max(o.x, o.x + o.width - 1) / T));
+      const y1 = Math.min(H - 1, Math.floor(Math.max(o.y, o.y + o.height - 1) / T));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y * W + x] = 0;
+    }
+    // Komponen terhubung (connected components)
     komp = new Int32Array(W * H).fill(-1);
     for (let i = 0, n = 0; i < W * H; i++) if (grid[i] && komp[i] < 0) {
       const tumpuk = [i]; komp[i] = n;
@@ -72,10 +97,11 @@ const Warga = (() => {
       n++;
     }
   }
-  const biaya = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : grid[y * W + x];
+  const biaya = (x, y) => (!grid || x < 0 || y < 0 || x >= W || y >= H) ? 0 : grid[y * W + x];
+  const adalahAir = (x, y) => !!(airGrid && x >= 0 && y >= 0 && x < W && y < H && airGrid[y * W + x]);
 
-  // petak terdekat dari p yang bisa diinjak dan masuk wilayah nomor k (k < 0: wilayah mana saja). null kalau tidak ada.
-  function terdekat([x0, y0], k, maks = 8) {
+  function terdekat([x0, y0], k, maks = 10) {
+    if (!grid) return [x0, y0];
     const cocok = (x, y) => biaya(x, y) && (k < 0 || komp[y * W + x] === k);
     if (cocok(x0, y0)) return [x0, y0];
     for (let r = 1; r <= maks; r++) {
@@ -89,37 +115,56 @@ const Warga = (() => {
     }
     return null;
   }
-  // A* empat arah. Mengembalikan daftar tile [x, y] dari sesudah titik awal sampai tujuan, atau null.
-  // Tujuan yang terhalang (lampu, bangku, air) atau tidak tersambung diganti petak terdekat yang bisa dicapai.
+
+  function airTerdekat([x0, y0], maks = 14) {
+    if (!airGrid) return null;
+    if (adalahAir(x0, y0)) return [x0, y0];
+    for (let r = 1; r <= maks; r++) {
+      let hasil = null, jarak = Infinity;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !adalahAir(x0 + dx, y0 + dy)) continue;
+        const j = Math.abs(dx) + Math.abs(dy);
+        if (j < jarak) { jarak = j; hasil = [x0 + dx, y0 + dy]; }
+      }
+      if (hasil) return hasil;
+    }
+    return null;
+  }
+
   function jalur(a, b) {
     if (!grid) return null;
     if (a[0] === b[0] && a[1] === b[1]) return [];
-    const awal = terdekat(a, -1, 2);
+    const awal = terdekat(a, -1, 4);
     if (!awal) return null;
-    b = terdekat(b, komp[awal[1] * W + awal[0]]);
+    b = terdekat(b, komp[awal[1] * W + awal[0]], 12);
     if (!b) return null;
-    const kunci = (x, y) => y * W + x, mulai = kunci(a[0], a[1]), akhir = kunci(b[0], b[1]);
+    const kunci = (x, y) => y * W + x, mulai = kunci(awal[0], awal[1]), akhir = kunci(b[0], b[1]);
     if (mulai === akhir) return [];
     const g = new Map([[mulai, 0]]), asal = new Map(), antre = [[0, mulai]];
-    const masuk = item => {            // antrean berprioritas (heap biner kecil)
+    const masuk = item => {
       antre.push(item);
-      for (let i = antre.length - 1; i > 0;) { const p = (i - 1) >> 1; if (antre[p][0] <= antre[i][0]) break; [antre[p], antre[i]] = [antre[i], antre[p]]; i = p; }
+      for (let i = antre.length - 1; i > 0;) {
+        const p = (i - 1) >> 1;
+        if (antre[p][0] <= antre[i][0]) break;
+        [antre[p], antre[i]] = [antre[i], antre[p]]; i = p;
+      }
     };
     const keluar = () => {
       const atas = antre[0], akhirItem = antre.pop();
       if (antre.length) {
         antre[0] = akhirItem;
-        for (let i = 0; ;) {
+        for (let i = 0;;) {
           const l = 2 * i + 1, r = l + 1; let m = i;
           if (l < antre.length && antre[l][0] < antre[m][0]) m = l;
           if (r < antre.length && antre[r][0] < antre[m][0]) m = r;
-          if (m === i) break; [antre[m], antre[i]] = [antre[i], antre[m]]; i = m;
+          if (m === i) break;
+          [antre[m], antre[i]] = [antre[i], antre[m]]; i = m;
         }
       }
       return atas;
     };
     let langkah = 0;
-    while (antre.length && langkah++ < 20000) {
+    while (antre.length && langkah++ < 22000) {
       const [, c] = keluar();
       if (c === akhir) {
         const hasil = [];
@@ -140,87 +185,150 @@ const Warga = (() => {
     return null;
   }
 
-  /* ---------- waktu dan jadwal ---------- */
-  function jadwalKini(w) { return w.def.jadwal ? w.def.jadwal[waktuKini] || null : null; }
-  // tile tujuan jalan-jalan kecil: acak di sekitar titik jadwal, hanya di tempat yang enak diinjak (bukan lajur delman)
-  function tileSekitar([x0, y0], r) {
-    for (let i = 0; i < 12; i++) {
-      const x = x0 + Math.round(acak(-r, r)), y = y0 + Math.round(acak(-r, r)), k = biaya(x, y);
-      if (k && k <= 2) return [x, y];
+  /* ---------- waktu, jadwal lintas-area, & berteduh saat hujan ---------- */
+  function jadwalAktif(def, kunciWaktu = waktuKini, jam = jamKini) {
+    if (!def.jadwal) return null;
+    const base = def.jadwal[kunciWaktu] || null;
+    if (!base) return null;
+    if (base.setelah && (jam >= base.setelah.jam || jam < 6)) {
+      return {...base, ...base.setelah};
     }
-    return [x0, y0];
+    return base;
   }
-  function sembunyi(w, ya) { w.diRumah = ya; w.s.setVisible(!ya); w.label.elemen.hidden = ya; if (ya && w.hapusBalon) w.hapusBalon(); }
+  function ruangJadwal(def, j) {
+    if (j && j.ruang) return j.ruang;
+    if (def.ruang) return def.ruang;
+    return (j && j.pulang) ? "perumahan" : "kota";
+  }
+  function jadwalKini(w) { return jadwalAktif(w.def); }
 
-  // tempatkan warga langsung di tempat jadwalnya (saat peta dimuat), tanpa berjalan dari jauh
+  function tileSekitar([x0, y0], r) {
+    const pusat = terdekat([x0, y0], -1, 10) || [x0, y0];
+    if (!r) return pusat;
+    const kPusat = grid ? komp[pusat[1] * W + pusat[0]] : -1;
+    for (let i = 0; i < 16; i++) {
+      const x = pusat[0] + Math.round(acak(-r, r)), y = pusat[1] + Math.round(acak(-r, r));
+      const k = biaya(x, y);
+      if (k && k <= 2 && (kPusat < 0 || komp[y * W + x] === kPusat)) return [x, y];
+    }
+    return pusat;
+  }
+
+  function sembunyi(w, ya) {
+    w.diRumah = ya; w.s.setVisible(!ya); w.label.elemen.hidden = ya;
+    if (ya && w.hapusBalon) w.hapusBalon();
+  }
+
+  function targetJadwal(w, j) {
+    if (!j) return titik(w.def.di);
+    if (j.pulang) return rumah[w.def.nama] || null;
+    if (basahKini && j.teduh && titik(j.teduh)) {
+      w.berteduh = true;
+      return tileSekitar(titik(j.teduh), 1);
+    }
+    w.berteduh = false;
+    if (j.rute) {
+      const t = titik(j.rute[w.titikRute % j.rute.length]);
+      w.titikRute++;
+      return t ? terdekat(t, -1, 10) : null;
+    }
+    const base = titik(j.di);
+    return base ? tileSekitar(base, j.r || 0) : null;
+  }
+
   function tempatkan(w) {
     const j = jadwalKini(w);
-    w.jalur = []; w.titikRute = 0; w.tunggu = acak(300, 2500);
-    if (!j) { const [x, y] = tengah(...titik(w.def.di)); w.s.setPosition(x, y); sembunyi(w, false); return; }
-    if (j.pulang) { const r = rumah[w.def.nama]; if (r) { const [x, y] = tengah(...r); w.s.setPosition(x, y); } sembunyi(w, true); return; }
-    const t = (j.rute ? titik(j.rute[0]) : titik(j.di) && tileSekitar(titik(j.di), j.r || 0)) || [0, 0], [x, y] = tengah(...t);
+    w.jalur = []; w.titikRute = 0; w.tunggu = acak(300, 2500); w.berteduh = false;
+    if (!j) {
+      const pt = titik(w.def.di) || [0, 0];
+      const aman = grid ? (terdekat(pt, -1, 10) || pt) : pt;
+      const [x, y] = tengah(...aman);
+      w.s.setPosition(x, y); sembunyi(w, false); return;
+    }
+    if (j.pulang || ruangJadwal(w.def, j) !== ruang) {
+      const r = rumah[w.def.nama];
+      if (r) { const [x, y] = tengah(...r); w.s.setPosition(x, y); }
+      sembunyi(w, true); return;
+    }
+    const t = targetJadwal(w, j);
+    if (!t) { sembunyi(w, true); return; }
+    const aman = grid ? (terdekat(t, -1, 10) || t) : t;
+    const [x, y] = tengah(...aman);
     w.s.setPosition(x, y); sembunyi(w, false);
   }
-  // waktu berganti: keluar rumah dulu kalau perlu, lalu berjalan ke tempat jadwal yang baru
+
   function gantiJadwal(w) {
     const j = jadwalKini(w);
     if (!j) return;
-    w.giliran = 0; w.titikRute = 0; w.tunggu = acak(0, 4000);      // tidak semua warga berangkat di detik yang sama
-    if (w.diRumah && !j.pulang) {
-      const r = rumah[w.def.nama];
-      if (r) { const [x, y] = tengah(...r); w.s.setPosition(x, y); }
-      sembunyi(w, false);
+    w.giliran = 0; w.titikRute = 0; w.tunggu = acak(0, 2500);
+    const cocokRuang = ruangJadwal(w.def, j) === ruang && !j.pulang;
+    if (!cocokRuang) { sembunyi(w, true); w.jalur = []; return; }
+    if (w.diRumah) {
+      tempatkan(w);
+      return;
     }
-    w.jalur = null;            // null = hitung jalur ke tempat baru begitu jeda selesai
+    w.jalur = null;
   }
+
   function tujuanBerikut(w) {
     const j = jadwalKini(w);
-    if (!j) return null;
-    if (j.pulang) return rumah[w.def.nama] || null;
-    if (j.rute) { const t = titik(j.rute[w.titikRute % j.rute.length]); w.titikRute++; return t; }
-    return titik(j.di) && tileSekitar(titik(j.di), j.r || 0);
+    if (!j || j.pulang || ruangJadwal(w.def, j) !== ruang) return null;
+    return targetJadwal(w, j);
   }
 
   /* ---------- tiap bingkai ---------- */
   function gerak(dt) {
     const pos = Kota.posisi(), pf = Kota.profil();
     if (!pos) return;
-    // pedagang pasar: namanya baru muncul kalau pemain mendekat, supaya pasar yang ramai tidak penuh tulisan
-    for (const w of daftar) if (w.def.pedagang && !w.diRumah) w.label.elemen.hidden = Math.abs(w.s.x - pos.x) > 72 || Math.abs(w.s.y - pos.y) > 56;
+    for (const w of daftar) {
+      if (w.def.pedagang && !w.diRumah) {
+        w.label.elemen.hidden = Math.abs(w.s.x - pos.x) > 76 || Math.abs(w.s.y - pos.y) > 60;
+      }
+    }
     if ((cekWaktu -= dt) <= 0) {
       cekWaktu = 1000;
-      const baru = Kota.waktu().kunci;
-      if (baru !== waktuKini) { waktuKini = baru; daftar.forEach(gantiJadwal); }
+      const baru = Kota.waktu().kunci, jamBaru = Math.floor(Kota.jam()), basahBaru = sedangBasah();
+      if (baru !== waktuKini || jamBaru !== jamKini || basahBaru !== basahKini) {
+        const gantiJam = baru !== waktuKini || jamBaru !== jamKini;
+        waktuKini = baru; jamKini = jamBaru; basahKini = basahBaru;
+        if (gantiJam) segarkanDaftar();
+        else daftar.forEach(gantiJadwal);
+        perbaruiVisibilitasHewan();
+      }
     }
     for (const w of daftar) {
       const s = w.s;
       s.setDepth(10 + s.y);
       if (w.diRumah) continue;
       const j = jadwalKini(w);
-      // pemain mendekat: berhenti dan menghadap pemain
       if (pf && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < JARAK_SAPA) {
         w.arah = arahDari(pos.x - s.x, pos.y - s.y);
         s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); continue;
       }
-      if (!j) { s.setFrame(Kota.frame(w.def.karakter, w.def.hadap || "bawah", 0)); continue; }      // penjaga dalam gedung
+      if (!j || (!j.rute && !j.r && !w.berteduh && (!w.jalur || !w.jalur.length))) {
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, (j && j.hadap) || w.def.hadap || "bawah", 0)); continue;
+      }
       if (w.tunggu > 0) {
         w.tunggu -= dt;
-        // sesekali menoleh saat istirahat
-        if (!w.toleh && w.tunggu < w.tungguAwal / 2) { w.toleh = true; if (Math.random() < .5) w.arah = ["bawah", "kiri", "kanan", "atas"][Math.floor(Math.random() * 4)]; }
+        if (!w.toleh && w.tunggu < w.tungguAwal / 2) {
+          w.toleh = true;
+          if (Math.random() < .5) w.arah = ["bawah", "kiri", "kanan", "atas"][Math.floor(Math.random() * 4)];
+        }
         s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); continue;
       }
       if (!w.jalur || !w.jalur.length) {
-        if (w.jalur && w.sampai) {           // baru sampai: masuk rumah, atau istirahat beberapa detik
+        if (w.jalur && w.sampai) {
           w.sampai = false;
           if (j.pulang) { sembunyi(w, true); continue; }
-          w.tunggu = w.tungguAwal = j.rute ? acak(400, 1600) : acak(2000, 6500); w.toleh = false; w.jalur = []; continue;
+          w.tunggu = w.tungguAwal = j.rute ? acak(400, 1600) : acak(2200, 6500); w.toleh = false; w.jalur = []; continue;
         }
         const tujuan = tujuanBerikut(w), dari = tileDari(s);
         w.jalur = tujuan ? jalur(dari, tujuan) : [];
-        if (w.jalur === null) {               // tidak ada jalan (mestinya tidak terjadi)
+        if (w.jalur === null) {
           w.jalur = [];
-          // pindah diam-diam hanya kalau warga ini sedang tidak terlihat; kalau terlihat, diam dulu lalu coba tujuan lain
-          if (!Kota.terlihat(s.x, s.y) && !Kota.terlihat(...tengah(...tujuan))) { const [x, y] = tengah(...tujuan); s.setPosition(x, y); }
+          if (tujuan && !Kota.terlihat(s.x, s.y) && !Kota.terlihat(...tengah(...tujuan))) {
+            const [x, y] = tengah(...tujuan); s.setPosition(x, y);
+          }
         }
         w.sampai = true;
         if (!w.jalur.length) { w.tunggu = w.tungguAwal = acak(1500, 4000); w.toleh = false; }
@@ -235,14 +343,55 @@ const Warga = (() => {
         s.anims.play(`${w.animPrefix}-${w.def.karakter}-${w.arah}`, true);
       }
     }
-    gerakHewan(dt);
+    gerakHewan(dt, pos);
   }
 
-  function gerakHewan(dt) {
+  /* ---------- satwa liar & peliharaan: langkah 1-tile kardinal bebas-tabrakan ---------- */
+  function hewanTampil(def) {
+    if (def.cerahSiang && (waktuKini === "malam" || basahKini)) return false;
+    if (def.siangSaja && waktuKini === "malam") return false;
+    return true;
+  }
+  function perbaruiVisibilitasHewan() {
+    for (const h of hewanList) {
+      if (h.s && h.s.active) h.s.setVisible(hewanTampil(h.def));
+    }
+  }
+  function pilihTetanggaHewan(h, pos) {
+    const [cx, cy] = tileDari(h.s);
+    const [ax, ay] = h.asalTile;
+    const rad = h.def.r || 2;
+    const calon = [];
+    for (const [dx, dy] of ARAH4) {
+      const nx = cx + dx, ny = cy + dy;
+      if (Math.abs(nx - ax) > rad || Math.abs(ny - ay) > rad) continue;
+      if (h.def.air) {
+        if (adalahAir(nx, ny)) calon.push([nx, ny]);
+      } else {
+        const k = biaya(nx, ny);
+        if (k && k <= 2) calon.push([nx, ny]);
+      }
+    }
+    if (!calon.length) return null;
+    // Kancil pemalu: pilih tetangga yang menjauh dari pemain bila pemain terlalu dekat (< 36 px)
+    if (h.def.pemalu && pos && Phaser.Math.Distance.Between(h.s.x, h.s.y, pos.x, pos.y) < 36) {
+      calon.sort((a, b) => {
+        const [axp, ayp] = tengah(...a), [bxp, byp] = tengah(...b);
+        return Math.hypot(bxp - pos.x, byp - pos.y) - Math.hypot(axp - pos.x, ayp - pos.y);
+      });
+      return calon[0];
+    }
+    return calon[Math.floor(Math.random() * calon.length)];
+  }
+  function gerakHewan(dt, pos) {
     for (const h of hewanList) {
       const s = h.s;
-      if (!s || !s.active) continue;
-      s.setDepth(10 + s.y);
+      if (!s || !s.active || !s.visible) continue;
+      s.setDepth(h.def.air ? 2 : 10 + s.y);
+      if (!Kota.terlihat(s.x, s.y)) continue;   // hemat CPU: lewati animasi di luar layar
+      if (h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 36) {
+        h.tunggu = 0;
+      }
       if (h.tunggu > 0) {
         h.tunggu -= dt;
         h.animT += dt;
@@ -250,17 +399,17 @@ const Warga = (() => {
         continue;
       }
       if (!h.target) {
-        const asal = titik(h.def.di) || tileDari(s);
-        const [tx, ty] = tileSekitar(asal, h.def.r || 2);
-        const [px, py] = tengah(tx, ty);
-        h.target = [px, py];
+        const nextTile = pilihTetanggaHewan(h, pos);
+        if (!nextTile) { h.tunggu = 2500; continue; }
+        h.target = tengah(nextTile[0], nextTile[1]);
       }
       const dx = h.target[0] - s.x, dy = h.target[1] - s.y, sisa = Math.hypot(dx, dy);
-      const langkah = (h.def.laju || 12) * dt / 1000;
+      const laju = (h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 44) ? 26 : (h.def.laju || 12);
+      const langkah = laju * dt / 1000;
       if (sisa <= langkah) {
         s.setPosition(h.target[0], h.target[1]);
         h.target = null;
-        h.tunggu = acak(1800, 4500);
+        h.tunggu = acak(1200, 3600);
       } else {
         s.x += dx / sisa * langkah; s.y += dy / sisa * langkah;
         if (Math.abs(dx) > 0.2) s.setFlipX(dx < 0);
@@ -271,67 +420,97 @@ const Warga = (() => {
   }
 
   function buatHewanKota() {
+    hewanList.forEach(h => { try { h.s.destroy(); } catch (e) {} });
     hewanList = [];
-    if (ruang !== "kota" || !adegan || !adegan.textures.exists("hewan") || !Array.isArray(KOTA.hewan)) return;
+    if (!Kota.luar() || !adegan || !adegan.textures.exists("hewan") || !Array.isArray(KOTA.hewan)) return;
     const tex = adegan.textures.get("hewan");
     const total = Math.max(0, (tex ? tex.frameTotal - 1 : 0));
     if (total < 2) return;
     for (const def of KOTA.hewan) {
+      if ((def.ruang || "kota") !== ruang) continue;
       const asal = titik(def.di);
       if (!asal) continue;
       const frames = hewanPeta[def.jenis] || [0, 1];
       if (frames[0] >= total || frames[1] >= total) continue;
-      const [tx, ty] = tileSekitar(asal, def.r || 1);
-      const [x, y] = tengah(tx, ty);
-      const s = adegan.add.sprite(x, y, "hewan", frames[0]).setOrigin(.5, .85).setDepth(10 + y);
-      hewanList.push({def, s, frames, fIdx: 0, animT: 0, tunggu: acak(500, 2500), target: null});
+      const startTile = def.air ? airTerdekat(asal, 14) : terdekat(asal, -1, 10);
+      if (!startTile) continue;
+      const [x, y] = tengah(startTile[0], startTile[1]);
+      const s = adegan.add.sprite(x, y, "hewan", frames[0])
+        .setOrigin(.5, .85)
+        .setDepth(def.air ? 2 : 10 + y)
+        .setVisible(hewanTampil(def));
+      if (def.air) s.setAlpha(0.82);
+      hewanList.push({def, s, frames, asalTile: startTile, fIdx: 0, animT: 0, tunggu: acak(400, 2200), target: null});
     }
   }
 
-  /* ---------- peta dimuat ---------- */
+  /* ---------- peta dimuat & penyegaran jadwal ---------- */
+  function bersihkanDaftar() {
+    for (const w of daftar) {
+      try { Kota.lepaskan(w.label); } catch (e) {}
+      try { w.s.destroy(); } catch (e) {}
+      if (w.hapusBalon) w.hapusBalon();
+    }
+    daftar = [];
+  }
+  function segarkanDaftar() {
+    if (!adegan) return;
+    bersihkanDaftar();
+    for (const def of KOTA.warga) {
+      const j = jadwalAktif(def);
+      const cocok = j ? (ruangJadwal(def, j) === ruang && !j.pulang) : ((def.ruang || "kota") === ruang);
+      if (cocok) daftar.push(buatWarga(def));
+    }
+    if (ruang === "kota") {
+      tamu.forEach(def => daftar.push(buatWarga(def, true)));
+    }
+  }
+
   Kota.saatSiap(({adegan: sc, ruang: r, peta}) => {
-    adegan = sc; ruang = r; waktuKini = Kota.waktu().kunci; cekWaktu = 1000;
-    grid = null; rumah = {}; tempat = {}; hewanList = [];
+    adegan = sc; ruang = r;
+    waktuKini = Kota.waktu().kunci;
+    jamKini = Math.floor(Kota.jam());
+    basahKini = sedangBasah();
+    cekWaktu = 1000;
+    grid = null; airGrid = null; rumah = {}; tempat = {}; daftar = []; hewanList = [];
     const lap = peta.getObjectLayer("titik");
     for (const o of lap ? lap.objects : []) {
       const id = o.name === "tempat" && (o.properties || []).find(q => q.name === "id");
       if (id) tempat[id.value] = [Math.floor(o.x / T), Math.floor(o.y / T)];
     }
-    if (r === "kota") {
+    if (Kota.luar()) {
       bangunGrid(peta);
       for (const p of Kota.pintu()) if (p.tujuan === "rumah") {
         const t = [Math.floor((p.x + p.w / 2) / T), Math.floor(p.y / T)];
-        for (const w of KOTA.warga) if (p.penghuni.includes(w.nama)) rumah[w.nama] = t;
+        for (const w of KOTA.warga) if (p.penghuni && p.penghuni.includes(w.nama)) rumah[w.nama] = t;
       }
     }
-    daftar = KOTA.warga.filter(d => (d.ruang || "kota") === r).map(def => buatWarga(def));
-    if (r === "kota") {
-      tamu.forEach(def => daftar.push(buatWarga(def, true)));
-      buatHewanKota();
-    }
+    segarkanDaftar();
+    if (Kota.luar()) buatHewanKota();
   });
+
   function buatWarga(def, keluarDariPintu) {
-    // angkat = digambar beberapa piksel lebih tinggi (pedagang yang berdiri di balik meja lapak, supaya kepala dan bahunya terlihat)
     const angkat = def.angkat || 0;
     const pakaiTambahan = !!(def.tambahan && adegan.textures.exists("orang-tambahan"));
     const kunciTex = pakaiTambahan ? "orang-tambahan" : "orang";
     const animPrefix = pakaiTambahan ? "jalan-t" : "jalan";
     const s = adegan.add.sprite(0, 0, kunciTex, Kota.frame(def.karakter, def.hadap || "bawah", 0)).setOrigin(.5, .8 + angkat / 16);
     const label = Kota.tempelkan(el("div", "nama" + (def.redaksi ? " redaktur" : ""), def.label || def.nama), () => [s.x, s.y - 14 - angkat - Kota.angkatNama()]);
-    const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, hapusBalon: null};
+    const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, berteduh: false, hapusBalon: null};
     tempatkan(w);
-    if (keluarDariPintu && def.dari) {         // baru keluar kantor: muncul di depan pintunya lalu berjalan ke rutenya
-      const [x, y] = tengah(...(titik(def.dari) || [0, 0])); s.setPosition(x, y); w.jalur = null; w.tunggu = 0;
+    if (keluarDariPintu && def.dari) {
+      const pt = titik(def.dari) || [0, 0];
+      const aman = grid ? (terdekat(pt, -1, 10) || pt) : pt;
+      const [x, y] = tengah(...aman); s.setPosition(x, y); w.jalur = null; w.tunggu = 0;
     }
     return w;
   }
-  // Warga tambahan yang berganti-ganti (redaktur yang keluar kantor untuk keliling kota). defs = daftar def lengkap
-  // seperti KOTA.warga, ditambah: redaksi (nama redaktur, disapa = dialog redaksi), dari (tile tempat muncul).
+
   function aturTamu(defs) {
     const lama = new Set(tamu.map(d => d.nama)), baru = new Set(defs.map(d => d.nama));
     tamu = defs;
     if (ruang !== "kota" || !adegan) return;
-    for (const w of daftar.filter(w => w.def.redaksi && !baru.has(w.def.nama))) {     // kembali ke kantor
+    for (const w of daftar.filter(w => w.def.redaksi && !baru.has(w.def.nama))) {
       Kota.lepaskan(w.label); w.s.destroy(); if (w.hapusBalon) w.hapusBalon();
     }
     daftar = daftar.filter(w => !w.def.redaksi || baru.has(w.def.nama));
@@ -339,10 +518,25 @@ const Warga = (() => {
   }
   Kota.tiapBingkai(gerak);
 
-  /* ---------- disapa pemain ---------- */
+  /* ---------- disapa pemain (dialog kondisional cuaca/musim/waktu/hati) ---------- */
   function isiUcapan(t) {
     if (t.includes("{kabar}")) { const k = Papan.kabarTeratas(); if (!k) return null; t = t.replace("{kabar}", k); }
     return t.replace("{pengumuman}", (KOTA.panel.papan.daftar || [""])[0]);
+  }
+  function ucapanKondisional(w, j) {
+    const m = typeof Sosial !== "undefined" ? Sosial.musim() : {kode: "kemarau", nama: "Musim Kemarau"};
+    if (basahKini && w.berteduh) {
+      return `Bengkulu sedang hujan! Aku berteduh sebentar di sini—untungnya ladang di Desa Warga otomatis tersiram air hujan.`;
+    }
+    const base = ((j && j.ucapan) || []).map(isiUcapan).filter(Boolean);
+    const teksDasar = base.length ? base[w.giliran++ % base.length] : `Halo! Selamat menikmati ${m.nama} di CodeIn City.`;
+    if (basahKini && Kota.luar()) {
+      return `${teksDasar} (Hujan Bengkulu turun—tanaman ladang ikut tersiram alami!)`;
+    }
+    if (m.festival) {
+      return `Selamat Hari Festival Akhir Siklus! ${teksDasar}`;
+    }
+    return teksDasar;
   }
   function resepsionis(w) {
     const p = KOTA.panel.papan.daftar || [], kunci = Kota.waktu().kunci;
@@ -365,19 +559,11 @@ const Warga = (() => {
       ...(typeof TurRani !== "undefined" ? [{teks: "Tur keliling kota", aksi: () => TurRani.mulai(true)}] : []),
       {teks: "Tutup"}]);
   }
-  // pemandu orientasi Kak Rani: kenalkan tempat-tempat kota dan antar ke sana (pindah ke depan pintunya)
   const ANTAR = [["Galeri Komunitas", "galeri-komunitas"], ["Menara Jam", "menara-jam"], ["Pasar CodeIn", "pasar"],
-                 ["Markas CodeIn", "markas"], ["Perumahan", "gerbang-selatan"]];
+                 ["Markas CodeIn", "markas"], ["Desa Warga", "gerbang-timur"]];
   function pemandu() {
     const sapaan = {pagi: "Selamat pagi!", siang: "Selamat siang!", sore: "Selamat sore!", malam: "Selamat malam!"}[Kota.waktu().kunci] || "Halo!";
     const isi = [el("p", null, `${sapaan} Aku Rani, pemandu CodeIn City. Mau ke mana? Aku antar sampai depan pintunya.`)];
-    const ul = el("ul");
-    ul.append(el("li", null, "Galeri Komunitas: foto kegiatan CodeIn, di seberang jembatan batu."),
-      el("li", null, "Menara Jam Server: jam kota sekaligus lampu kesehatan server, di alun-alun."),
-      el("li", null, "Pasar CodeIn: jual ikan ke Pak Ikan dan hasil kebun ke Bu Sayur. Mancing bisa di dermaga sungai atau kolam taman."),
-      el("li", null, "Markas CodeIn: tempat mendaftar hosting, baliho, dan acara."),
-      el("li", null, "Perumahan CodeIn: rumah warga, lewat Gerbang Selatan."));
-    isi.push(ul);
     Panel.buka("Kak Rani · Pemandu Kota", isi, [
       ...ANTAR.map(([teks, pintu], i) => ({teks, utama: i === 0, aksi: () => Kota.keTempat("kota", pintu)})),
       {teks: "Tutup"}]);
@@ -386,30 +572,62 @@ const Warga = (() => {
     if (typeof Suara !== "undefined") Suara.putar("dialog-blip", 0.38);
     if (w.def.peran === "pemandu") { pemandu(); return; }
     if (w.def.peran === "resepsionis") { resepsionis(w); return; }
-    if (w.def.peran === "satpam") { Perumahan.satpam(); return; }
-    if (w.def.peran === "kasir") { Toko.kasir(); return; }
     if (w.def.redaksi) { Redaksi.buka(w.def.redaksi); return; }
     if (w.def.buka) { Papan.tangani({id: w.def.buka, tujuan: ""}); return; }
-    const j = jadwalKini(w), daftarUcapan = ((j && j.ucapan) || []).map(isiUcapan).filter(Boolean);
-    if (w.def.beli) { Ekonomi.pedagang(w.def, daftarUcapan[w.giliran++ % (daftarUcapan.length || 1)]); return; }      // pedagang yang membeli hasil tangkapan
-    if (!daftarUcapan.length) return;
+    if (w.def.peran === "arcade") {
+      if (typeof Arcade !== "undefined" && Arcade.bukaTokoTiket) { Arcade.bukaTokoTiket(); return; }
+      Panel.buka("Mas Raka · Game Center", [el("p", null, "Halo! Mainkan 3 mesin arcade di sini untuk kumpulkan koin (maks 15/hari) dan Tiket Arcade!")], [{teks: "Tutup"}]);
+      return;
+    }
+
+    const j = jadwalKini(w);
+    const ucapan = ucapanKondisional(w, j);
+
+    // 5 NPC Ekonomi/Desa dengan sistem Hati 0-3 (Mbak Tika, Mbak Dewi, Pak Ikan, Bu Sayur, Pak Darto)
+    if (w.def.npcId && typeof Sosial !== "undefined") {
+      const tombol = [];
+      if (w.def.peran === "kasir") tombol.push({teks: "🛋️ Buka Toko Perabot", utama: true, aksi: () => Toko.kasir()});
+      else if (w.def.peran === "toko_alat") tombol.push({teks: "⛏️ Buka Toko Alat", utama: true, aksi: () => typeof TokoAlat !== "undefined" ? TokoAlat.buka() : Kota.kabar("Toko Alat sedang disiapkan.")});
+      else if (w.def.peran === "satpam") tombol.push({teks: "🏡 Layanan Desa Warga", utama: true, aksi: () => Perumahan.satpam()});
+      else if (w.def.beli) tombol.push({teks: w.def.beli === "ikan" ? "🐟 Jual Ikan" : "🧺 Jual Hasil Panen", utama: true, aksi: () => Ekonomi.pedagang(w.def, ucapan)});
+      Sosial.bukaNpc(w.def.npcId, w.def.nama, ucapan, tombol);
+      return;
+    }
+
+    if (w.def.peran === "satpam") { Perumahan.satpam(); return; }
+    if (w.def.peran === "kasir") { Toko.kasir(); return; }
+    if (w.def.beli) { Ekonomi.pedagang(w.def, ucapan); return; }
     if (w.hapusBalon) w.hapusBalon();
-    w.hapusBalon = Kota.balon(w.s, daftarUcapan[w.giliran++ % daftarUcapan.length]);
+    w.hapusBalon = Kota.balon(w.s, ucapan);
   }
 
   return {
-    // warga terlihat terdekat dari titik (x, y), dalam jarak sapa
     terdekat: (x, y) => daftar.find(w => !w.diRumah && Phaser.Math.Distance.Between(w.s.x, w.s.y, x, y) < JARAK_SAPA) || null,
     sapa, aturTamu,
     sapaNama: nama => { const w = daftar.find(w => w.def.nama === nama); if (w) sapa(w); },
     sprites: () => daftar.filter(w => !w.diRumah).map(w => w.s),
-    // di mana seorang warga sekarang: {diRumah, ket}. Dipakai saat rumah diketuk dan di depan toko.
+    // Read-only inspection untuk QA & audit tabrakan (Tahap 4)
+    daftar: () => daftar.map(w => ({
+      nama: w.def.nama, npcId: w.def.npcId || null, ruang, x: Math.round(w.s.x), y: Math.round(w.s.y),
+      tx: Math.floor(w.s.x / T), ty: Math.floor(w.s.y / T), diRumah: w.diRumah, berteduh: !!w.berteduh,
+    })),
+    hewan: () => hewanList.filter(h => h.s && h.s.active && h.s.visible).map(h => ({
+      jenis: h.def.jenis, ruang, air: !!h.def.air, x: Math.round(h.s.x), y: Math.round(h.s.y),
+      tx: Math.floor(h.s.x / T), ty: Math.floor(h.s.y / T),
+    })),
     dimana(nama) {
       const def = KOTA.warga.find(d => d.nama === nama);
       if (!def) return null;
-      if (!def.jadwal) return {diRumah: false, ket: def.ket || ""};
-      const j = def.jadwal[Kota.waktu().kunci] || {}, w = daftar.find(w => w.def === def);
-      return {diRumah: w ? w.diRumah : !!j.pulang, pulang: !!j.pulang, ket: j.ket || ""};
+      const j = jadwalAktif(def, Kota.waktu().kunci, Math.floor(Kota.jam()));
+      if (!j) return {diRumah: false, ruang: def.ruang || "kota", ket: def.ket || ""};
+      const rTujuan = ruangJadwal(def, j);
+      const w = daftar.find(x => x.def === def);
+      return {
+        diRumah: w ? w.diRumah : !!j.pulang,
+        pulang: !!j.pulang,
+        ruang: rTujuan,
+        ket: j.ket ? `${j.ket} (${NAMA_RUANG[rTujuan] || rTujuan})` : "",
+      };
     },
   };
 })();

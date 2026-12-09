@@ -13,3 +13,6 @@ if (Gerbang.lewati) {
 if (typeof Acara !== "undefined" && Acara.cekHadir) {
   Akun.tunggu().then(() => Acara.cekHadir(true));
 }
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}

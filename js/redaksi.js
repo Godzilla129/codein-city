@@ -64,13 +64,13 @@ const Redaksi = (() => {
   async function muat() {
     const [kab, meta, sehat, buku, warta] = await Promise.allSettled([ambil("/api/clusters?hours=24"),
       Object.keys(data.galOf).length ? Promise.resolve(null) : ambil("/api/meta"), ambil("/api/health"), ambil("/api/books?limit=12"), ambil("/api/kota/warta")]);
-    data.online = kab.status === "fulfilled";
+    data.online = kab.status === "fulfilled" && Array.isArray(kab.value);
     if (data.online) data.kabar = kab.value;
     if (meta.status === "fulfilled" && meta.value && meta.value.galaxies) {
       for (const [g, cats] of Object.entries(meta.value.galaxies)) cats.forEach(c => { data.galOf[c] = g; });
     }
     data.sehat = sehat.status === "fulfilled" ? sehat.value : null;
-    if (buku.status === "fulfilled") data.buku = buku.value;
+    if (buku.status === "fulfilled" && Array.isArray(buku.value)) data.buku = buku.value;
     if (warta.status === "fulfilled" && warta.value && Array.isArray(warta.value.butir)) data.warta = warta.value;
     data.dimuat = true;
     if (adegan && Kota.ruang() === "redaksi") agen.forEach(perbaruiKeadaan);
