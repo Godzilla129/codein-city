@@ -276,9 +276,9 @@ const Kota = (() => {
         tempelkan(Papan.buat(b), () => [b.x + b.w / 2, b.y + b.h]);
       }
 
-      // papan nama gedung
+      // papan nama gedung (zona ladang memakai papan pemilik dinamis dari js/ladang.js)
       for (const p of pintu) {
-        if (p.tanpaLabel) continue;
+        if (p.tanpaLabel || p.tujuan === "ladang") continue;
         const kunci = p.tujuan === "kunci";
         const d = el("div", "papan" + (kunci ? " kunci" : "") + (p.aksi === "pindah" || p.aksi === "masuk" ? " utama" : "")
           + (p.tujuan === "rumah" || p.tujuan === "kavling" ? " rumah" : "") + (p.tujuan === "proyek" ? " proyek" : ""), (kunci ? "🔒 " : "") + p.nama);
@@ -481,21 +481,29 @@ const Kota = (() => {
     let baru = null;
     if (profil && !pindah && !ditahan()) {
       const fx = pemain.x, fy = pemain.body.bottom - 2;
-      // zona yang bertumpuk (pintu rumah dan petak kebun di sebelahnya): pilih yang tengahnya paling dekat dengan kaki pemain
-      let p = null, jarak = Infinity;
+      // zona yang bertumpuk (pintu rumah dan petak kebun di sebelahnya): pilih yang tengahnya paling dekat dengan kaki pemain.
+      // Kotak area luas tujuan="ladang" ditaruh sebagai cadangan di belakang sorotan petak ladang dunia (js/ladang.js).
+      let p = null, jarak = Infinity, pLadang = null, jarakLadang = Infinity;
       for (const q of pintu) {
         if (!(fx >= q.x && fx <= q.x + q.w && fy >= q.y - 2 && fy <= q.y + q.h + 2)) continue;
         const j = Math.abs(fx - (q.x + q.w / 2));
-        if (j < jarak) { jarak = j; p = q; }
+        if (q.tujuan === "ladang") {
+          if (j < jarakLadang) { jarakLadang = j; pLadang = q; }
+        } else if (j < jarak) { jarak = j; p = q; }
       }
       if (p) baru = {kunci: "p:" + p.id, pintu: p, teks: teksAksi(p)};
       else {
-        const w = Warga.terdekat(pemain.x, pemain.y);
-        if (w) baru = {kunci: "w:" + w.def.nama, warga: w, teks: `Sapa ${w.def.nama}`};
-        else if (Mancing.bisa()) baru = {kunci: "m:" + arah, mancing: true, teks: "Mancing"};
-        else if (ruang === "redaksi") {
-          const a = Redaksi.terdekat(pemain.x, pemain.y);
-          if (a) baru = {kunci: "r:" + a.def.nama, redaksi: a.def.nama, teks: `Sapa ${a.def.nama}`};
+        const lt = ruang === "perumahan" && typeof Ladang !== "undefined" && Ladang.targetAksi();
+        if (lt) baru = {kunci: lt.kunci, ladangAksi: lt.jalankan, teks: lt.teks};
+        else {
+          const w = Warga.terdekat(pemain.x, pemain.y);
+          if (w) baru = {kunci: "w:" + w.def.nama, warga: w, teks: `Sapa ${w.def.nama}`};
+          else if (Mancing.bisa()) baru = {kunci: "m:" + arah, mancing: true, teks: "Mancing"};
+          else if (ruang === "redaksi") {
+            const a = Redaksi.terdekat(pemain.x, pemain.y);
+            if (a) baru = {kunci: "r:" + a.def.nama, redaksi: a.def.nama, teks: `Sapa ${a.def.nama}`};
+          }
+          if (!baru && pLadang) baru = {kunci: "p:" + pLadang.id, pintu: pLadang, teks: "📋 Kelola cepat " + pLadang.nama};
         }
       }
     }
@@ -506,7 +514,8 @@ const Kota = (() => {
   }
   function aksi() {
     if (!dekat || pindah || Panel.terbuka()) return false;
-    if (dekat.mancing) Mancing.mulai(); else if (dekat.warga) Warga.sapa(dekat.warga); else if (dekat.redaksi) Redaksi.buka(dekat.redaksi); else lewat(dekat.pintu);
+    if (dekat.ladangAksi) dekat.ladangAksi();
+    else if (dekat.mancing) Mancing.mulai(); else if (dekat.warga) Warga.sapa(dekat.warga); else if (dekat.redaksi) Redaksi.buka(dekat.redaksi); else lewat(dekat.pintu);
     return true;
   }
   // Ganti peta seketika jika sudah ada di cache, atau lazy-load .tmj via fetch() (ramah Service Worker & bebas konflik LoaderPlugin).
@@ -640,6 +649,13 @@ const Kota = (() => {
       }
       if (typeof Ramai !== "undefined" && Ramai.tersambung()) { Ramai.fokus(); e.preventDefault(); return; }
     }
+    if (ruang === "perumahan" && typeof Ladang !== "undefined" && Ladang.diDekatLadang()) {
+      const idx = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7"].indexOf(e.code);
+      if (idx >= 0) {
+        Ladang.pilihAlat(["sabit", "kapak", "palu", "cangkul", "bibit", "siram", "panen"][idx], idx === 4);
+        e.preventDefault(); return;
+      }
+    }
     tekan.add(e.code);
     if (e.code.startsWith("Arrow")) e.preventDefault();
   });
@@ -660,7 +676,8 @@ const Kota = (() => {
     if (b) { Kendali.lepas(); Papan.buka(b); return; }
     const kena = r => e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
     const p = pintu.find(p => (p.aksi === "pindah" || p.aksi === "masuk") && p.labelEl && !p.labelEl.hidden && kena(p.labelEl.getBoundingClientRect()));
-    if (p) { Kendali.lepas(); lewat(p); }
+    if (p) { Kendali.lepas(); lewat(p); return; }
+    if (ruang === "perumahan" && typeof Ladang !== "undefined" && Ladang.klikDunia(t.x, t.y)) { Kendali.lepas(); }
   });
 
   /* ---------- dipakai berkas lain ---------- */
