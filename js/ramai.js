@@ -7,7 +7,8 @@
 const Ramai = (() => {
   // ?live=ws://127.0.0.1:8790 hanya berlaku saat kota dibuka dari komputer sendiri (untuk uji coba)
   const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const ALAMAT = (lokal && new URLSearchParams(location.search).get("live")) || KOTA.live;
+  const q = new URLSearchParams(location.search);
+  const ALAMAT = (lokal && q.has("live")) ? q.get("live") : KOTA.live;
   const ARAH = Kota.ARAH, MAKS_BARIS = 40;
 
   let ws = null, tersambung = false, jeda = 2000, kunciProfil = "", idSaya = 0, jumlah = 0, adegan = null;
@@ -57,6 +58,7 @@ const Ramai = (() => {
       else {
         const o = lain.get(m.id);
         baris(String(m.n || "?").slice(0, 16), teks);
+        if (typeof Suara !== "undefined") Suara.putar("notif-chat", 0.38);
         if (o && o.s) { if (o.hapusBalon) o.hapusBalon(); o.hapusBalon = Kota.balon(o.s, teks, 6000); }
       }
     } else if (m.t === "tolak") baris(null, String(m.s || "Pesan tidak terkirim.").slice(0, 200));
@@ -117,9 +119,11 @@ const Ramai = (() => {
 
   /* ---------- tampilan: jumlah orang dan obrolan ---------- */
   function tampil() {
+    const mengintip = typeof Gerbang !== "undefined" && Gerbang.mengintip();
     $("ramai").hidden = !tersambung;
-    $("obrol").hidden = !tersambung;
-    $("petunjuk-obrol").hidden = !tersambung;          // petunjuk "Obrol: Enter" hanya muncul kalau obrolan memang bisa dipakai
+    $("obrol").hidden = !(tersambung || mengintip);
+    const po = $("petunjuk-obrol");
+    if (po) po.hidden = !tersambung;          // petunjuk "Obrol: Enter" hanya muncul kalau obrolan memang bisa dipakai
     $("ramai-teks").textContent = jumlah > 1 ? `${jumlah} orang di kota` : "Kamu sendirian di kota";
   }
   // nama = null untuk kabar dari kota (masuk, pergi, pesan ditolak)
@@ -138,15 +142,36 @@ const Ramai = (() => {
     if (teks && tersambung) kirim({t: "obrol", s: teks.slice(0, 120)});
     isi.value = ""; isi.blur();                               // kembali ke permainan setelah mengirim
   });
+  const presetEl = $("obrol-preset");
+  if (presetEl) {
+    presetEl.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-preset]");
+      if (!btn) return;
+      btn.blur();
+      const teks = btn.dataset.preset;
+      if (!teks) return;
+      if (typeof Gerbang !== "undefined" && Gerbang.mengintip() && !Akun.sudahWarga()) {
+        Akun.pastikan("Ngobrol bareng warga di kota", () => {});
+        return;
+      }
+      if (tersambung) {
+        if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35);
+        kirim({t: "obrol", s: teks.slice(0, 120)});
+      } else {
+        Kota.kabar(alasan());
+      }
+    });
+  }
   $("obrol-isi").addEventListener("keydown", e => { if (e.key === "Escape") { e.target.blur(); e.stopPropagation(); } });
   $("obrol-isi").addEventListener("focus", () => { const log = $("obrol-log"); log.scrollTop = log.scrollHeight; });
+
+  const alasan = () => !ALAMAT ? "Obrolan tidak tersedia di kota ini."
+    : "Obrolan lagi menyambung ke server. Kamu tetap bisa keliling kota dulu.";
 
   return {
     fokus: () => { if (tersambung) $("obrol-isi").focus(); },
     orang: () => [...lain.values()].filter(o => o.s).map(o => o.s),
-    tersambung: () => tersambung, jumlah: () => jumlah,
-    // kalimat untuk pengunjung yang menekan Enter saat obrolan tidak bisa dipakai
-    alasan: () => !ALAMAT ? "Obrolan tidak tersedia di kota ini."
-      : "Obrolan belum tersambung ke server. Kota tetap bisa dijelajahi, coba lagi sebentar.",
+    tersambung: () => tersambung, jumlah: () => jumlah, segarkanTampil: tampil,
+    alasan,
   };
 })();

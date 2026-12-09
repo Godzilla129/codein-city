@@ -32,10 +32,10 @@
 <header id="hud" hidden>
   <div class="merek"><b><img class="logo-kecil" src="assets/logo/codein-logo.png" alt="" width="235" height="212">CodeIn City</b><span id="jam"></span><span id="ramai" hidden><i class="titik"></i><span id="ramai-teks"></span></span></div>
   <div class="tombol-hud">
-    <button type="button" class="tbl" id="btn-musik" aria-pressed="true"><span>Musik</span></button>
-    <button type="button" class="tbl" id="btn-tas" hidden><span aria-hidden="true">🎒</span> <span id="hud-koin"></span><span class="sr"> koin, buka tas</span></button>
-    <button type="button" class="tbl" id="btn-tempat"><span aria-hidden="true">📍</span><span class="teks"> Tempat</span></button>
-    <button type="button" class="tbl" id="btn-profil" title="Ganti karakter atau nama"><span class="muka" id="hud-muka"></span><span id="hud-nama"></span></button>
+    <button type="button" class="tbl" id="btn-musik" aria-pressed="true"><span class="ikon-px" data-ikon="ikon-musik" data-cadangan="♪" aria-hidden="true"></span><span class="teks-musik">Musik</span></button>
+    <button type="button" class="tbl" id="btn-tas" hidden><span class="ikon-px" data-ikon="ikon-tas" data-cadangan="Tas" aria-hidden="true"></span><span id="hud-koin"></span><span class="sr"> koin, buka tas</span></button>
+    <button type="button" class="tbl" id="btn-tempat"><span class="ikon-px" data-ikon="ikon-tempat" data-cadangan="" aria-hidden="true"></span><span class="teks">Tempat</span></button>
+    <button type="button" class="tbl" id="btn-profil" title="Ganti karakter atau nama"><span class="muka" id="hud-muka"></span><span id="hud-nama"></span><span class="teks-profil">Profil</span></button>
   </div>
 </header>
 
@@ -68,12 +68,27 @@
 </div>
 <div id="obrol" hidden>
   <ol id="obrol-log" aria-live="polite" aria-label="Obrolan kota"></ol>
+  <div id="obrol-preset" role="group" aria-label="Salam cepat">
+    <button type="button" class="tbl obrol-cepat" data-preset="👋 Halo!">👋 Halo!</button>
+    <button type="button" class="tbl obrol-cepat" data-preset="☕ Ngopi!">☕ Ngopi!</button>
+    <button type="button" class="tbl obrol-cepat" data-preset="👏 Mantap!">👏 Mantap!</button>
+  </div>
   <form id="obrol-form" autocomplete="off">
     <label class="sr" for="obrol-isi">Tulis pesan untuk pengunjung lain</label>
     <input id="obrol-isi" type="text" maxlength="120" placeholder="Tulis pesan, lalu Enter" enterkeyhint="send" spellcheck="false">
     <button type="submit" class="tbl">Kirim</button>
   </form>
 </div>
+
+<!-- Tur Orientasi Kak Rani (js/tur.js) -->
+<aside id="tur-rani" class="kotak tur-rani" hidden aria-label="Tur orientasi Kak Rani">
+  <div class="tur-kepala">
+    <span class="muka" aria-hidden="true"></span>
+    <div><b id="tur-langkah">1/5 · Menara Jam Server</b></div>
+  </div>
+  <p id="tur-teks"></p>
+  <div class="baris-tombol" id="tur-aksi"></div>
+</aside>
 
 <!-- Dialog isi gedung -->
 <div class="tirai" id="panel" hidden>
@@ -123,6 +138,10 @@
           <p class="kecil">Foto kegiatan terbaru</p>
           <div class="foto-baris" id="gerbang-foto-baris"></div>
         </div>
+        <div class="gerbang-warta" id="gerbang-warta" hidden>
+          <p class="kecil">Warta Kota kemarin</p>
+          <ul class="warta-butir" id="gerbang-warta-daftar"></ul>
+        </div>
       </aside>
     </div>
   </section>
@@ -131,16 +150,32 @@
     <h1 id="tentang-judul">Apa itu CodeIn?</h1>
     <p class="lead">CodeIn adalah komunitas teknologi dari Bengkulu untuk siapa saja yang mau belajar dan berkembang bareng, dari jaringan komputer sampai pemrograman. Mottonya: Get in, Learn and Grow with CodeIn.</p>
     <h2>Yang kami lakukan</h2>
-    <ul>
-      <li><b>Sharing session dan workshop</b> yang dibawakan anggota, misalnya Sharing Santai Network. Pendaftarannya lewat Papan Pengumuman di kota.</li>
-      <li><b>Proyek anggota</b> dipamerkan di Galeri Showcase dan bisa di-hosting di subdomain codeinhub.my.id.</li>
-      <li><b>CodeIn News</b>: rangkuman kabar teknologi dan ekonomi, bisa dibaca siapa saja.</li>
-      <li><b>Galeri Investasi</b> bersama GIBEI, segera hadir.</li>
-    </ul>
+    <div class="kenali-lencana" aria-label="Kegiatan utama CodeIn">
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-sharing.png" alt="Lencana Sharing Session" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Sharing session &amp; workshop</b><span>Belajar bareng jaringan, coding, dan proyek anggota.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-proyek.png" alt="Lencana Proyek Anggota" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Hosting &amp; Galeri Proyek</b><span>Situs anggota tayang di subdomain codeinhub.my.id dan baliho kota.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-news.png" alt="Lencana CodeIn News" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>CodeIn News</b><span>Rangkuman kabar teknologi dan ekonomi tiap hari.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-investasi.png" alt="Lencana Galeri Investasi" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Galeri Investasi</b><span>Edukasi pasar modal bersama GIBEI FT.</span></div>
+      </div>
+    </div>
+    <div class="kenali-baliho" aria-label="Contoh baliho komunitas">
+      <img src="assets/sprites/baliho/baliho-codein-komunitas.png" alt="Baliho CodeIn Komunitas" width="80" height="64" loading="lazy" onerror="this.hidden=true">
+      <img src="assets/sprites/baliho/baliho-kirim-proyek.png" alt="Baliho Kirim Proyek CodeIn" width="80" height="64" loading="lazy" onerror="this.hidden=true">
+    </div>
     <h2>CodeIn City</h2>
-    <p>Kota virtual tempat anggota punya rumah dan kebun, mancing, ikut acara, melihat proyek anggota lain, dan ngobrol. Cuacanya mengikuti cuaca asli Kota Bengkulu (data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>).</p>
+    <p>Kota virtual tempat anggota punya rumah dan kebun, mancing, ikut acara, melihat proyek anggota lain, dan ngobrol. Cuacanya mengikuti cuaca asli Kota Bengkulu (data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>).</p>
     <h2>Gabung</h2>
-    <p>Masuk kota dengan akun Google untuk jadi warga, lalu ikuti kabar komunitas di Instagram <a href="https://www.instagram.com/codein_community/" target="_blank" rel="noopener">@codein_community</a>. Kabar teknologi ada di <a href="https://news.codeinhub.my.id/" target="_blank" rel="noopener">CodeIn News</a>.</p>
+    <p>Masuk kota dengan akun Google untuk jadi warga, lalu ikuti kabar komunitas di Instagram <a href="https://www.instagram.com/codein_community/" target="_blank" rel="noopener noreferrer">@codein_community</a>. Kabar teknologi ada di <a href="https://news.codeinhub.my.id/" target="_blank" rel="noopener noreferrer">CodeIn News</a>.</p>
     <div class="baris-tombol">
       <button type="button" class="tbl utama besar" id="btn-masuk-kota-2">Masuk Kota</button>
       <button type="button" class="tbl besar" id="btn-kembali-gerbang">Kembali</button>
@@ -168,6 +203,7 @@
       <p id="akun-teks"></p>
       <p class="pesan" id="akun-pesan" role="status"></p>
       <button type="button" class="tbl" id="btn-akun"></button>
+      <button type="button" class="tbl" id="btn-profil-lencana" hidden style="margin-top:8px">Lencana &amp; Misi Warga</button>
     </div>
   </form>
 </div>
@@ -181,6 +217,7 @@
 <script src="js/config.js"></script>
 <script src="js/profil.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/suara.js"></script>
 <script src="js/akun.js"></script>
 <script src="js/acara.js"></script>
 <script src="js/papan.js"></script>
@@ -208,6 +245,8 @@
 <script src="js/menara.js"></script>
 <script src="js/komunitas.js"></script>
 <script src="js/sponsor.js"></script>
+<script src="js/gi.js"></script>
+<script src="js/tur.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

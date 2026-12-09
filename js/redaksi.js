@@ -38,7 +38,12 @@ const Redaksi = (() => {
     Rina: {rute: ["depan-papan", "taman-kolam", "gazebo", "pasar-1", "depan-news"], ket: "keliling kota: Papan Pengumuman, kolam taman, gazebo, Pasar CodeIn"},
   };
 
-  const data = {kabar: [], galOf: {}, sehat: null, buku: [], online: true, dimuat: false};
+  const TIPS_STATIS = {
+    Rina: "Tips Rina: Bedakan status Terkonfirmasi (multi-media) dengan Belum dicek sebelum ikut menyebarkan kabar.",
+    Tekno: "Tips Tekno: Pasang timeout, rate limit, dan cadangan database sebelum layanan dibuka ke publik.",
+    Eko: "Tips Eko: Kenali istilah dasar pasar modal & prinsip 2L OJK di papan Galeri Investasi GI FT di seberang sungai!",
+  };
+  const data = {kabar: [], galOf: {}, sehat: null, buku: [], warta: null, online: true, dimuat: false};
   let adegan = null, grid = null, W = 0, H = 0, agen = [], layar = null, kopi = null, jedaMuat = 0, waktuLayar = 0;
 
   const tengah = ([x, y]) => [x * T + 8, y * T + 12];
@@ -57,8 +62,8 @@ const Redaksi = (() => {
     return r.json();
   }
   async function muat() {
-    const [kab, meta, sehat, buku] = await Promise.allSettled([ambil("/api/clusters?hours=24"),
-      Object.keys(data.galOf).length ? Promise.resolve(null) : ambil("/api/meta"), ambil("/api/health"), ambil("/api/books?limit=12")]);
+    const [kab, meta, sehat, buku, warta] = await Promise.allSettled([ambil("/api/clusters?hours=24"),
+      Object.keys(data.galOf).length ? Promise.resolve(null) : ambil("/api/meta"), ambil("/api/health"), ambil("/api/books?limit=12"), ambil("/api/kota/warta")]);
     data.online = kab.status === "fulfilled";
     if (data.online) data.kabar = kab.value;
     if (meta.status === "fulfilled" && meta.value && meta.value.galaxies) {
@@ -66,6 +71,7 @@ const Redaksi = (() => {
     }
     data.sehat = sehat.status === "fulfilled" ? sehat.value : null;
     if (buku.status === "fulfilled") data.buku = buku.value;
+    if (warta.status === "fulfilled" && warta.value && Array.isArray(warta.value.butir)) data.warta = warta.value;
     data.dimuat = true;
     if (adegan && Kota.ruang() === "redaksi") agen.forEach(perbaruiKeadaan);
     perbaruiTamu();
@@ -221,11 +227,23 @@ const Redaksi = (() => {
 
   /* ---------- disapa pemain ---------- */
   function buka(nama) {
+    if (typeof Suara !== "undefined") Suara.putar("dialog-blip", 0.38);
     const a = agen.find(x => x.def.nama === nama);
     const def = a ? a.def : AGEN.find(x => x.nama === nama);
     if (!def) return;
     const kd = a && a.keadaan ? a.keadaan : keadaan(def), k = kerja(def.gal), info = KEADAAN[kd.kunci];
     const isi = [el("p", null, `“${info.ucap(def.gal)}”`), el("p", "redup", `${info.ikon} ${info.label}. ${kd.alasan}`)];
+    if (TIPS_STATIS[def.nama]) isi.push(el("p", "catatan-tamu", TIPS_STATIS[def.nama]));
+    if (data.warta && Array.isArray(data.warta.butir) && data.warta.butir.length) {
+      isi.push(el("p", "kecil", `Warta Kota (${data.warta.kemarin || "kemarin"})`));
+      const ulW = el("ul", "warta-butir");
+      data.warta.butir.slice(0, 3).forEach(b => {
+        const li = el("li");
+        li.append(el("b", null, (b.judul || "Kabar") + ": "), document.createTextNode(b.teks || ""));
+        ulW.append(li);
+      });
+      isi.push(ulW);
+    }
     if (data.online && data.dimuat) {
       isi.push(el("p", null, `Dalam 24 jam terakhir ${def.nama} mengolah ${k.berita} berita jadi ${k.kl.length} kabar, ${k.yakin} sudah terkonfirmasi lebih dari satu media.`));
       if (k.urut.length) {
@@ -233,7 +251,7 @@ const Redaksi = (() => {
         const ul = el("ul");
         k.urut.slice(0, 3).forEach(c => {
           const li = el("li"), tautan = el("a", null, c.title);
-          tautan.href = `${API}/kabar/${c.id}`; tautan.target = "_blank"; tautan.rel = "noopener";
+          tautan.href = `${API}/kabar/${c.id}`; tautan.target = "_blank"; tautan.rel = "noopener noreferrer";
           li.append(tautan); ul.append(li);
         });
         isi.push(ul);

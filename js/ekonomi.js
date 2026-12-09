@@ -30,16 +30,26 @@ const Ekonomi = (() => {
   function tambah(b) {
     if (!data) return;
     const ada = data.tas.find(x => x.barang === b.kode);
-    if (ada) ada.jumlah++;
-    else data.tas.push({barang: b.kode, nama: b.nama, jenis: "ikan", jumlah: 1, harga: b.harga, langka: b.langka});
+    if (ada) {
+      ada.jumlah++;
+      if (b.setengah) ada.jumlah_setengah = (ada.jumlah_setengah || 0) + 1;
+    } else {
+      data.tas.push({barang: b.kode, nama: b.nama, jenis: "ikan", jumlah: 1, jumlah_setengah: b.setengah ? 1 : 0, harga: b.harga, langka: b.langka});
+    }
   }
 
   const koin = n => `${n.toLocaleString("id-ID")} koin`;
+  function nilaiBarang(b) {
+    if (!b.harga) return 0;
+    const half = Math.min(b.jumlah, b.jumlah_setengah || 0), full = Math.max(0, b.jumlah - half);
+    return full * b.harga + half * Math.max(1, Math.floor(b.harga / 2));
+  }
   function barisBarang(b) {
     const li = el("li", "barang");
     const gambar = b.jenis === "perabot" ? Tata.ikon(b.barang, 32) : Barang.ikon(b.barang);
-    const nilai = b.jenis === "perabot" ? "perabot" : b.harga ? koin(b.harga * b.jumlah) : "tidak laku";
-    li.append(gambar, el("span", null, `${b.nama} × ${b.jumlah}`), el("span", "redup", nilai));
+    const nilai = b.jenis === "perabot" ? "perabot" : b.harga ? koin(nilaiBarang(b)) : "tidak laku";
+    const half = Math.min(b.jumlah, b.jumlah_setengah || 0);
+    li.append(gambar, el("span", null, `${b.nama} × ${b.jumlah}` + (half ? ` (${half}× 50%)` : "")), el("span", "redup", nilai));
     return li;
   }
   const KATA = {ikan: {barang: "ikan", cara: "Mancing dulu di kolam Taman Kota atau danau Perumahan CodeIn, nanti kubeli."},
@@ -59,12 +69,17 @@ const Ekonomi = (() => {
     return isi;
   }
 
-  /* ---------- tas: inventaris bergaya game ----------
-     Grid slot berisi ikon dan jumlah, bingkai berwarna menurut kelangkaan, tab kategori, dan rincian barang yang dipilih.
-     Tombol I membuka tas (warga). Di grid, panah = pindah slot, Enter = lihat rincian. */
-  const TAB = [["semua", "Semua"], ["ikan", "Ikan"], ["panen", "Kebun"], ["perabot", "Perabot"], ["juara", "Juara"]];
+  /* ---------- tas: inventaris, misi harian & pekan warga, lencana bertingkat, rekor & turnamen ---------- */
+  const TAB = [["semua", "Semua"], ["ikan", "Ikan"], ["panen", "Kebun"], ["perabot", "Perabot"], ["misi", "Misi"], ["lencana", "Lencana"], ["rekor", "Rekor"]];
   const JUAL_KE = {ikan: "Pak Ikan", panen: "Bu Sayur"};
+  const IKON_LENCANA = {
+    "penghuni-subdomain": "assets/sprites/lencana/badge-proyek.png",
+    "kreator-baliho": "assets/sprites/lencana/badge-proyek.png",
+    "melek-pasar-modal": "assets/sprites/lencana/badge-investasi.png",
+    "hadir-acara": "assets/sprites/lencana/badge-sharing.png",
+  };
   let tabKini = "semua", pilihKini = null;
+  let misiKini = null, profilKini = null, rekorKini = null, turnamenKini = null, juaraKini = null;
   const ikonBarang = (b, besar) => b.jenis === "perabot" ? Tata.ikon(b.barang, besar ? 56 : 36) : Barang.ikon(b.barang, besar ? "ikon-barang besar" : "ikon-barang");
   const kelangkaan = b => b.jenis === "ikan" ? b.langka : "umum";
 
@@ -77,10 +92,12 @@ const Ekonomi = (() => {
     kotak.append(kepala, el("p", null, `Dimiliki × ${b.jumlah}`));
     const tombol = [];
     if (b.jenis === "perabot") {
-      kotak.append(el("p", "redup", "Perabot dipasang lewat Tata rumah di dalam rumahmu. Jumlah ini termasuk yang sudah terpasang."));
-      if (Kota.ruang() === "rumah" && Perumahan.pemilikKini()) tombol.push(["🛋️ Tata rumah", () => { Panel.tutup(); Tata.mulai(); }]);
+      kotak.append(el("p", "redup", "Perabot dipasang lewat Tata rumah di dalam rumahmu. Perabot bawaan starter rumah bersifat permanen (tidak bisa dijual)."));
+      if (Kota.ruang() === "rumah" && Perumahan.pemilikKini()) tombol.push(["Tata rumah", () => { Panel.tutup(); Tata.mulai(); }]);
     } else {
-      kotak.append(el("p", null, b.harga ? `Harga jual ${koin(b.harga)} · semuanya ${koin(b.harga * b.jumlah)}` : "Tidak laku dijual. Tapi kalau dibawa ke pasar, pedagangnya mau membuangkan."));
+      const half = Math.min(b.jumlah, b.jumlah_setengah || 0);
+      const total = nilaiBarang(b);
+      kotak.append(el("p", null, b.harga ? `Harga normal ${koin(b.harga)} · total jual ${koin(total)}` + (half ? ` (${half}× tangkapan 11–20 bernilai 50%)` : "") : "Tidak laku dijual. Tapi kalau dibawa ke pasar, pedagangnya mau membuangkan."));
       kotak.append(el("p", "redup", `Dijual ke ${JUAL_KE[b.jenis]} di Pasar CodeIn, timur Taman Kota.`));
       tombol.push(["Ke Pasar CodeIn", () => { Panel.tutup(); Kota.keTempat("kota", "toko"); Kota.kabar(`${JUAL_KE[b.jenis]} ada di lapak pasar, sebelah kanan toko ini.`); }]);
     }
@@ -117,36 +134,189 @@ const Ekonomi = (() => {
     });
     return [g, fokus];
   }
-  let juaraKini = null;
+  function isiMisi() {
+    if (!misiKini) return [el("p", "redup", "Memuat misi harian & Pekan Warga…")];
+    const out = [el("h3", null, `Misi Harian (${misiKini.tanggal || "Hari ini"})`)];
+    const ul = el("ul", "misi-daftar");
+    for (const m of misiKini.harian || []) {
+      const li = el("li", "misi-kartu");
+      const teks = el("div", "misi-meta");
+      teks.append(el("b", null, m.judul), el("span", "redup", `Progres ${m.progres}/${m.target} · +${m.koin} koin`));
+      li.append(teks);
+      if (m.diklaim) {
+        li.append(el("span", "lencana-langka sedang", "Diklaim"));
+      } else if (m.selesai) {
+        const b = el("button", "tbl utama", `Klaim +${m.koin}`); b.type = "button";
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            const h = await Akun.kirim("/api/misi/klaim", {kode: m.kode});
+            if (typeof Suara !== "undefined") Suara.putar("hadiah", 0.6);
+            if (data && typeof h.koin === "number") { data.koin = h.koin; tampil(); }
+            m.diklaim = true;
+            Kota.kabar(`+${h.koin_dapat || m.koin} koin dari misi harian!`);
+            gambarTas();
+          } catch (e) { b.disabled = false; Kota.kabar(e.message || "Belum bisa klaim."); }
+        };
+        li.append(b);
+      } else {
+        li.append(el("span", "redup", "Berjalan"));
+      }
+      ul.append(li);
+    }
+    out.push(ul);
+    const pw = misiKini.pekan_warga;
+    if (pw) {
+      out.push(el("h3", null, `Pekan Warga (${pw.minggu_iso || "Minggu ini"})`));
+      const kartu = el("div", "misi-kartu pekan");
+      const meta = el("div", "misi-meta");
+      meta.append(
+        el("b", null, `Aktif ${pw.jumlah_hari}/${pw.target} hari (+${pw.koin} koin)`),
+        el("span", "redup", "Cukup aktif 4 dari 7 hari minggu ini — hari bolong TIDAK me-reset progres!")
+      );
+      kartu.append(meta);
+      if (pw.diklaim) kartu.append(el("span", "lencana-langka sedang", "Diklaim"));
+      else if (pw.bisa_klaim) {
+        const b = el("button", "tbl utama", `Klaim +${pw.koin}`); b.type = "button";
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            const h = await Akun.kirim("/api/misi/pekan-klaim", {});
+            if (typeof Suara !== "undefined") Suara.putar("hadiah", 0.6);
+            if (data && typeof h.koin === "number") { data.koin = h.koin; tampil(); }
+            pw.diklaim = true;
+            Kota.kabar(`+${h.koin_dapat || pw.koin} koin Pekan Warga!`);
+            gambarTas();
+          } catch (e) { b.disabled = false; Kota.kabar(e.message || "Belum bisa klaim."); }
+        };
+        kartu.append(b);
+      } else {
+        kartu.append(el("span", "redup", `Kurang ${Math.max(0, pw.target - pw.jumlah_hari)} hari`));
+      }
+      out.push(kartu);
+    }
+    return out;
+  }
+
+  function isiLencana() {
+    if (!profilKini) return [el("p", "redup", "Memuat lencana pencapaian…")];
+    const daftar = Array.isArray(profilKini.lencana) ? profilKini.lencana : [];
+    const out = [el("p", "redup", "Lencana Pencapaian bertingkat (Perunggu / Perak / Emas) — tanpa XP atau level.")];
+    if (!daftar.length) {
+      out.push(el("p", null, "Belum ada lencana. Mancing, berkebun, ikut acara, atau kirim karya untuk meraih lencana pertamamu!"));
+      return out;
+    }
+    const ul = el("ul", "lencana-daftar");
+    for (const l of daftar) {
+      const li = el("li", "lencana-baris");
+      const src = IKON_LENCANA[l.kode];
+      if (src) {
+        const im = el("img"); im.src = src; im.alt = ""; im.width = 40; im.height = 40; im.onerror = () => im.remove();
+        li.append(im);
+      } else {
+        li.append(el("span", `lencana-tingkat t-${l.tingkat || 1}`, l.tingkat_label || `T${l.tingkat || 1}`));
+      }
+      const meta = el("div", "lencana-meta");
+      meta.append(
+        el("b", null, `${l.nama || l.kode} (${l.tingkat_label || "Perunggu"})`),
+        el("span", "redup", l.deskripsi || "")
+      );
+      li.append(meta);
+      ul.append(li);
+    }
+    out.push(ul);
+    return out;
+  }
+
+  function isiRekor() {
+    const out = [];
+    if (turnamenKini) {
+      out.push(el("h3", null, "Turnamen Mancing Jumat (20.00–20.30 WIB)"));
+      const box = el("div", "rincian-barang");
+      box.append(
+        el("p", null, turnamenKini.aktif ? "Sedang berlangsung sekarang!" : "Jadwal otomatis setiap Jumat pukul 20.00–20.30 WIB."),
+        el("p", "redup", `Kas Markas: ${(turnamenKini.kas_markas || 0).toLocaleString("id-ID")} koin · Pot hadiah: ${(turnamenKini.hadiah_pot || 0).toLocaleString("id-ID")} koin (20% × (saldo − 200)).`)
+      );
+      if (turnamenKini.rekor_pribadi_mode) {
+        box.append(el("p", "catatan-tamu", "Peserta < 2: mode Rekor Pribadi aktif (0 koin keluar dari Kas Markas)."));
+      }
+      if (Array.isArray(turnamenKini.papan) && turnamenKini.papan.length) {
+        const ol = el("ol", "juara");
+        for (const p of turnamenKini.papan.slice(0, 5)) ol.append(el("li", null, `${p.nama}: ${p.nama_ikan || p.ikan} (${p.berat_gram} g)`));
+        box.append(ol);
+      }
+      out.push(box);
+    }
+    const pribadi = (rekorKini && rekorKini.pribadi) || (profilKini && profilKini.rekor_ikan) || [];
+    out.push(el("h3", null, "Rekor Ikan Pribadiku"));
+    if (!pribadi.length) out.push(el("p", "redup", "Belum ada catatan rekor ikan pribadi."));
+    else {
+      const ul = el("ul", "tas");
+      for (const r of pribadi) {
+        const li = el("li", "barang");
+        li.append(Barang.ikon(r.ikan), el("span", null, r.nama_ikan || r.ikan), el("span", "redup", `${r.berat_gram} g · ${r.panjang_cm} cm`));
+        ul.append(li);
+      }
+      out.push(ul);
+    }
+    const kota = (rekorKini && (rekorKini.terbesar || rekorKini.per_spesies)) || [];
+    out.push(el("h3", null, "Rekor Terbesar Kota"));
+    if (!kota.length) out.push(el("p", "redup", "Belum ada catatan rekor kota."));
+    else {
+      const ul = el("ul", "tas");
+      for (const r of kota.slice(0, 10)) {
+        const li = el("li", "barang");
+        li.append(Barang.ikon(r.ikan), el("span", null, `${r.nama_ikan || r.ikan} · ${r.nama_warga}`), el("span", "redup", `${r.berat_gram} g · ${r.panjang_cm} cm`));
+        ul.append(li);
+      }
+      out.push(ul);
+    }
+    out.push(el("h3", null, "Juara Mancing Hari Ini"));
+    out.push(...isiJuara(juaraKini));
+    return out;
+  }
+
   function gambarTas(fokusSlot) {
     const tab = el("div", "tab-tas"); tab.setAttribute("role", "tablist"); tab.setAttribute("aria-label", "Kategori tas");
     let fokus = null;
     for (const [k, label] of TAB) {
-      const n = k === "semua" ? data.tas.length : k === "juara" ? 0 : data.tas.filter(b => b.jenis === k).length;
+      const n = k === "semua" ? data.tas.length : ["misi", "lencana", "rekor"].includes(k) ? 0 : data.tas.filter(b => b.jenis === k).length;
       const t = el("button", "tab", label); t.type = "button"; if (n) t.title = `${n} jenis barang`; t.setAttribute("role", "tab"); t.setAttribute("aria-selected", String(k === tabKini));
       t.onclick = () => { tabKini = k; gambarTas(); };
       if (k === tabKini && fokusSlot === undefined) fokus = t;
       tab.append(t);
     }
     const kepala = el("div", "kepala-tas");
-    kepala.append(el("span", "koin-besar", `🪙 ${koin(data.koin)}`));
+    const koinEl = el("span", "koin-besar");
+    koinEl.append(Ikon.el("ikon-koin", "Koin"), document.createTextNode(" " + koin(data.koin)));
+    kepala.append(koinEl);
     const isi = [kepala, tab];
-    if (tabKini === "juara") isi.push(...isiJuara(juaraKini));
+    if (tabKini === "misi") isi.push(...isiMisi());
+    else if (tabKini === "lencana") isi.push(...isiLencana());
+    else if (tabKini === "rekor") isi.push(...isiRekor());
     else {
       const barang = data.tas.filter(b => tabKini === "semua" || b.jenis === tabKini);
       if (!barang.find(b => b.barang === pilihKini)) pilihKini = barang.length ? barang[0].barang : null;
       const [g, f] = grid(barang);
       isi.push(g, rincian(barang.find(b => b.barang === pilihKini)));
       if (!barang.length) isi.push(el("p", "redup", tabKini === "perabot" ? "Perabot dibeli di Toko Mbak Tika." :
-        tabKini === "panen" ? "Tanam bibit di kebun halaman rumahmu di Perumahan CodeIn." : "Cari tepi kolam di Taman Kota atau danau di Perumahan CodeIn, lalu tekan Mancing."));
+        tabKini === "panen" ? "Tanam bibit di kebun halaman rumahmu di Perumahan CodeIn." : "Cari dermaga sungai di kota atau danau di Perumahan CodeIn, lalu tekan Mancing."));
       if (fokusSlot !== undefined) fokus = f;
     }
-    Panel.buka("Tas", isi, [{teks: "Tutup"}], fokus || undefined);
+    Panel.buka("Tas & Pencapaian", isi, [{teks: "Tutup"}], fokus || undefined);
   }
-  async function tas() {
+  async function tas(tabAwal) {
+    if (tabAwal) tabKini = tabAwal;
     await muat();
-    if (!data) { Akun.pastikan("Tas dan koin", tas); return; }
-    juaraKini = await juara();
+    if (!data) { Akun.pastikan("Tas dan koin", () => tas(tabAwal)); return; }
+    const [j, m, pr, rk, tr] = await Promise.all([
+      juara(),
+      Akun.ambil("/api/misi").catch(() => null),
+      Akun.ambil("/api/profil").catch(() => null),
+      Mancing.infoRekor().catch(() => null),
+      Mancing.infoTurnamen().catch(() => null),
+    ]);
+    juaraKini = j; misiKini = m; profilKini = pr; rekorKini = rk; turnamenKini = tr;
     gambarTas();
   }
 
@@ -164,7 +334,7 @@ const Ekonomi = (() => {
       Panel.buka(def.nama, [salam, el("p", null, `Kamu belum bawa ${KATA[def.beli].barang}. ${KATA[def.beli].cara}`)], [{teks: "Siap"}]);
       return;
     }
-    const total = barang.reduce((n, b) => n + b.harga * b.jumlah, 0), ul = el("ul", "tas");
+    const total = barang.reduce((n, b) => n + nilaiBarang(b), 0), ul = el("ul", "tas");
     barang.forEach(b => ul.append(barisBarang(b)));
     Panel.buka(def.nama, [salam, el("p", null, def.beli === "ikan" ? "Coba kulihat tangkapanmu…" : "Coba kulihat hasil kebunmu…"), ul, el("p", null, `Semuanya kubeli ${koin(total)}.`)], [
       {teks: `Jual semua (${koin(total)})`, utama: true, aksi: () => jual(def)}, {teks: "Nanti dulu"}]);
@@ -174,6 +344,7 @@ const Ekonomi = (() => {
       const h = await Akun.kirim("/api/pasar/jual", {jenis: def.beli});
       if (data) { data.koin = h.koin; data.tas = data.tas.filter(b => b.jenis !== def.beli); }
       tampil();
+      if (h.dapat && typeof Suara !== "undefined") Suara.putar("toko-koin", 0.55);
       Panel.buka(def.nama, [el("p", null, h.dapat ? `Terima kasih! Ini ${koin(h.dapat)} untukmu.` : "Isinya sampah semua, hehe. Kubuang saja, ya."),
         el("p", "koin-besar", `Koinmu sekarang ${koin(h.koin)}`)], [{teks: "Siap"}]);
     } catch (e) { Kota.kabar("Belum terjual: " + e.message); }
@@ -189,5 +360,5 @@ const Ekonomi = (() => {
   });
   Akun.saatBerubah(k => { if (k !== "memuat") muat(); });
 
-  return {muat, tambah, tas, pedagang, koin: () => data && data.koin};
+  return {muat, tambah, tas, bukaTab: t => tas(t), pedagang, koin: () => data && data.koin};
 })();

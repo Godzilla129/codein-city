@@ -111,11 +111,16 @@ const Sponsor = (() => {
     lukis(performance.now()); kanvas.refresh();
   });
   Kota.tiapBingkai(dt => {
-    if (!papan.length || !ctx) return;
+    if (!papan.length || !ctx || Kota.ruang() !== "kota") return;
     jeda -= dt;
     if (jeda > 0) return;
     jeda = 50;
-    lukis(performance.now()); kanvas.refresh();
+    const terlihat = papan.some(p => p.layar && p.layar.active && (Kota.terlihat(p.layar.x + 12, p.layar.y + 4) || Kota.terlihat(p.layar.x + W - 12, p.layar.y + 4)));
+    if (!terlihat) return;
+    if (!tenang) {
+      lukis(performance.now());
+      kanvas.refresh();
+    }
     const malam = Kota.fase() === "Malam" || Kota.fase() === "Senja";
     papan.forEach(p => p.pendar.setAlpha(malam ? .45 : 0));
   });

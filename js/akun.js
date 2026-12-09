@@ -104,21 +104,24 @@ const Akun = (() => {
     if (sudahWarga()) { lanjut(); return; }
     if (keadaan === "memuat") { tunggu().then(() => pastikan(fitur, lanjut)); return; }
     if (keadaan === "mati") {
-      Panel.buka("Khusus warga", [el("p", null, `${fitur} hanya untuk warga CodeIn City yang sudah masuk dengan akun Google. Login warga sedang disiapkan; coba lagi nanti, ya.`)], [{teks: "Tutup"}]);
+      Panel.buka("Khusus warga", [
+        el("p", null, `${fitur} tersedia untuk warga CodeIn City yang sudah masuk dengan akun Google.`),
+        el("p", "redup", "Login warga sedang disiapkan, kamu tetap bisa jalan-jalan dan mengintip kota dulu, ya.")
+      ], [{teks: "Tutup"}]);
       return;
     }
     if (keadaan === "warga" && warga.perluNama) { Judul.tampil(Profil.muat(), "Pilih nama wargamu dulu. " + (pesan || "")); return; }
     const ket = el("p", "pesan"); ket.setAttribute("role", "status");
     if (pesan) ket.textContent = pesan;
-    const isi = [el("p", null, `${fitur} khusus warga CodeIn City. Masuk dengan akun Google untuk jadi warga; gratis, cukup sekali.`),
-      el("p", "redup", "Tanpa login kamu hanya bisa mengintip kota. Email akunmu hanya terlihat oleh admin CodeIn."), ket];
-    Panel.buka("Masuk sebagai warga", isi, [{teks: "Masuk dengan Google", utama: true, aksi: async () => {
+    const isi = [el("p", null, `Yuk gabung jadi warga dulu untuk ${fitur.toLowerCase()}! Masuknya gratis pakai akun Google dan cukup sekali.`),
+      el("p", "redup", "Kalau belum mau masuk sekarang, kamu tetap bisa jalan-jalan, baca papan, dan intip rumah warga yang terbuka. Email akunmu hanya terlihat oleh admin CodeIn."), ket];
+    Panel.buka("Gabung jadi warga, yuk", isi, [{teks: "Masuk dengan Google", utama: true, aksi: async () => {
       Kota.kabar("Membuka jendela login Google…");
       const salah = await masuk();
       if (sudahWarga()) { Kota.kabar(`Selamat datang, warga ${warga.nama}.`); lanjut(); }
       else if (keadaan === "warga" && warga.perluNama) Judul.tampil(Profil.muat(), "Pilih nama wargamu dulu. " + (pesan || ""));
       else if (salah) { pesan = salah; pastikan(fitur, lanjut); }
-    }}, {teks: "Nanti saja"}]);
+    }}, {teks: "Nanti dulu"}]);
   }
 
   // permintaan ke CodeIn News atas nama warga (dipakai formulir hosting dan baliho)

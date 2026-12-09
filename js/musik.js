@@ -1,7 +1,7 @@
 /* CodeIn City · musik latar.
    Lagu mengikuti tempat dan waktu: kota dan Perumahan siang atau malam, di dalam gedung dan rumah, dan Galeri.
    Musik baru diputar setelah pengunjung menekan tombol atau layar (aturan browser), lalu lagu berganti pelan-pelan.
-   Tombol ♪ di bilah atas menyalakan dan mematikannya; pilihannya diingat di browser pengunjung.
+   Tombol Musik di bilah atas menyalakan dan mematikannya (berikut efek suara); pilihannya diingat di browser pengunjung.
    Semua lagu CC0, "High Quality 16-bit RPG Music" karya Hydrogene (lihat README). */
 
 const Musik = (() => {
@@ -29,12 +29,13 @@ const Musik = (() => {
     let gain = null;
     if (ctx) {
       gain = ctx.createGain(); gain.gain.value = 0;
-      ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+      try { ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination); }
+      catch (e) { gain = null; audio.volume = 0; }
     } else audio.volume = 0;
     return (pemutar[nama] = {audio, gain});
   }
   function atur(p, ke) {
-    if (p.gain) {
+    if (p.gain && ctx) {
       const t = ctx.currentTime;
       p.gain.gain.cancelScheduledValues(t); p.gain.gain.setValueAtTime(p.gain.gain.value, t); p.gain.gain.linearRampToValueAtTime(ke, t + PUDAR);
     } else p.audio.volume = ke;
@@ -57,26 +58,31 @@ const Musik = (() => {
     if (mau !== kini) putar(mau);
   }
 
-  // dinyalakan oleh tekanan pertama pengunjung (tombol Mulai jelajah, ketukan, atau tombol keyboard)
+  // dinyalakan oleh tekanan pertama pengunjung (menggunakan satu AudioContext bersama Suara)
   function bangun() {
     if (siap) return;
     siap = true;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    try { if (AC) ctx = new AC(); } catch (e) { ctx = null; }
-    if (ctx && ctx.state === "suspended") ctx.resume();
+    ctx = typeof Suara !== "undefined" ? Suara.ctx() : null;
     segarkan();
   }
-  ["pointerdown", "keydown"].forEach(n => addEventListener(n, bangun, {capture: true, passive: true}));
+  if (typeof Suara !== "undefined" && Suara.saatBangun) Suara.saatBangun(bangun);
+  else ["pointerdown", "keydown"].forEach(n => addEventListener(n, bangun, {capture: true, passive: true}));
 
   function tampilkan() {
     tombol.setAttribute("aria-pressed", String(nyala));
-    tombol.title = nyala ? "Matikan musik" : "Nyalakan musik";
-    tombol.querySelector("span").textContent = nyala ? "Musik" : "Musik mati";
+    tombol.title = nyala ? "Matikan musik dan suara" : "Nyalakan musik dan suara";
+    const teks = tombol.querySelector(".teks-musik") || tombol.querySelector("span:last-child");
+    if (teks) teks.textContent = nyala ? "Musik" : "Musik mati";
+    const ik = tombol.querySelector(".ikon-px");
+    if (ik && typeof Ikon !== "undefined") Ikon.set(ik, nyala ? "ikon-musik" : "ikon-musik-mati", nyala ? "♪" : "🔇");
   }
   tombol.onclick = () => {
     nyala = !nyala;
     try { localStorage.setItem(KUNCI, nyala ? "1" : "0"); } catch (e) { /* tidak apa-apa */ }
-    tampilkan(); bangun(); segarkan(); tombol.blur();
+    if (typeof Suara !== "undefined") Suara.bangun();
+    tampilkan(); bangun(); segarkan();
+    if (nyala && typeof Suara !== "undefined") Suara.putar("ui-klik", 0.4);
+    tombol.blur();
   };
   tampilkan();
 
@@ -84,5 +90,5 @@ const Musik = (() => {
   Kota.saatSiap(() => setTimeout(segarkan, 50));     // ganti peta: lagu ikut ganti
   setInterval(segarkan, 15000);                      // siang berganti malam
 
-  return {nyala: () => nyala, lagu: () => kini};
+  return {nyala: () => nyala, lagu: () => kini, tampilkan};
 })();

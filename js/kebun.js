@@ -146,6 +146,7 @@ const Kebun = (() => {
       const h = await Akun.kirim("/api/kebun/tanam", {petak: p.petak, tanaman: b.tanaman});
       const k = kav(p); k.kebun = (k.kebun || []).filter(x => x.petak !== p.petak).concat([{petak: p.petak, tanaman: b.tanaman, ditanam: h.ditanam, siap: h.siap}]);
       Panel.tutup(); gambarSemua(); Ekonomi.muat();
+      if (typeof Suara !== "undefined") Suara.putar("kebun-tanam", 0.5);
       Kota.ucap(`Menanam ${b.nama.toLowerCase()}!`);
     } catch (e) { pilihBibit(p, "Belum tertanam: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message)); }
   }
@@ -154,6 +155,7 @@ const Kebun = (() => {
       const h = await Akun.kirim("/api/kebun/panen", {petak: p.petak});
       const k = kav(p); k.kebun = (k.kebun || []).filter(x => x.petak !== p.petak);
       gambarSemua(); Ekonomi.muat();
+      if (typeof Suara !== "undefined") Suara.putar("kebun-panen", 0.55);
       Kota.ucap(`Panen ${h.panen.nama.toLowerCase()}!`);
       Kota.kabar(`${h.panen.nama} masuk tas. Jual ke Bu Sayur di Pasar CodeIn: ${h.panen.harga} koin.`);
     } catch (e) { Kota.kabar("Belum bisa panen: " + e.message); Perumahan.muat().then(gambarSemua).catch(() => {}); }

@@ -8,10 +8,24 @@ const Warga = (() => {
   const T = KOTA.ubin, JARAK_SAPA = 22;
   const ARAH4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-  let daftar = [], adegan = null, ruang = "kota", grid = null, komp = null, W = 0, H = 0, waktuKini = null, cekWaktu = 0;
+  let daftar = [], hewanList = [], hewanPeta = {kucing: [0, 1], "kucing-hitam": [2, 3], anjing: [4, 5]}, adegan = null, ruang = "kota", grid = null, komp = null, W = 0, H = 0, waktuKini = null, cekWaktu = 0;
   let rumah = {};          // nama penghuni -> tile di depan pintu rumahnya
   let tempat = {};         // id titik "tempat" di peta kota -> tile; jadwal di config.js menyebut tempat dengan id-nya
   let tamu = [];           // warga tambahan dari berkas lain (redaktur CodeIn News yang sedang keliling kota), lihat aturTamu
+
+  // Baca metadata hewan.json secara defensif (mendukung berbagai bentuk JSON sederhana)
+  fetch("assets/sprites/hewan.json", {headers: {Accept: "application/json"}})
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (!d) return;
+      const sumber = d.hewan || d.sprites || d.jenis || d;
+      for (const [k, v] of Object.entries(sumber)) {
+        if (Array.isArray(v) && v.length >= 2) hewanPeta[k] = v.slice(0, 2).map(Number);
+        else if (v && Array.isArray(v.frames) && v.frames.length >= 2) hewanPeta[k] = v.frames.slice(0, 2).map(Number);
+        else if (v && typeof v.frameStart === "number") hewanPeta[k] = [v.frameStart, v.frameStart + 1];
+        else if (v && typeof v.start === "number") hewanPeta[k] = [v.start, v.start + 1];
+      }
+    }).catch(() => {});
 
   const tengah = (x, y) => [x * T + 8, y * T + 12];                       // titik kaki di tengah tile
   const tileDari = s => [Math.floor(s.x / T), Math.floor(s.y / T)];
@@ -218,15 +232,66 @@ const Warga = (() => {
       else {
         s.x += dx / sisa * langkah; s.y += dy / sisa * langkah;
         w.arah = arahDari(dx, dy);
-        s.anims.play(`jalan-${w.def.karakter}-${w.arah}`, true);
+        s.anims.play(`${w.animPrefix}-${w.def.karakter}-${w.arah}`, true);
       }
+    }
+    gerakHewan(dt);
+  }
+
+  function gerakHewan(dt) {
+    for (const h of hewanList) {
+      const s = h.s;
+      if (!s || !s.active) continue;
+      s.setDepth(10 + s.y);
+      if (h.tunggu > 0) {
+        h.tunggu -= dt;
+        h.animT += dt;
+        if (h.animT > 550) { h.animT = 0; h.fIdx = h.fIdx ? 0 : 1; s.setFrame(h.frames[h.fIdx]); }
+        continue;
+      }
+      if (!h.target) {
+        const asal = titik(h.def.di) || tileDari(s);
+        const [tx, ty] = tileSekitar(asal, h.def.r || 2);
+        const [px, py] = tengah(tx, ty);
+        h.target = [px, py];
+      }
+      const dx = h.target[0] - s.x, dy = h.target[1] - s.y, sisa = Math.hypot(dx, dy);
+      const langkah = (h.def.laju || 12) * dt / 1000;
+      if (sisa <= langkah) {
+        s.setPosition(h.target[0], h.target[1]);
+        h.target = null;
+        h.tunggu = acak(1800, 4500);
+      } else {
+        s.x += dx / sisa * langkah; s.y += dy / sisa * langkah;
+        if (Math.abs(dx) > 0.2) s.setFlipX(dx < 0);
+        h.animT += dt;
+        if (h.animT > 240) { h.animT = 0; h.fIdx = h.fIdx ? 0 : 1; s.setFrame(h.frames[h.fIdx]); }
+      }
+    }
+  }
+
+  function buatHewanKota() {
+    hewanList = [];
+    if (ruang !== "kota" || !adegan || !adegan.textures.exists("hewan") || !Array.isArray(KOTA.hewan)) return;
+    const tex = adegan.textures.get("hewan");
+    const total = Math.max(0, (tex ? tex.frameTotal - 1 : 0));
+    if (total < 2) return;
+    for (const def of KOTA.hewan) {
+      const asal = titik(def.di);
+      if (!asal) continue;
+      const frames = hewanPeta[def.jenis] || [0, 1];
+      if (frames[0] >= total || frames[1] >= total) continue;
+      const [tx, ty] = tileSekitar(asal, def.r || 1);
+      const [x, y] = tengah(tx, ty);
+      const s = adegan.add.sprite(x, y, "hewan", frames[0]).setOrigin(.5, .85).setDepth(10 + y);
+      hewanList.push({def, s, frames, fIdx: 0, animT: 0, tunggu: acak(500, 2500), target: null});
     }
   }
 
   /* ---------- peta dimuat ---------- */
   Kota.saatSiap(({adegan: sc, ruang: r, peta}) => {
     adegan = sc; ruang = r; waktuKini = Kota.waktu().kunci; cekWaktu = 1000;
-    grid = null; rumah = {}; tempat = {};
+    grid = null; rumah = {}; tempat = {}; hewanList = [];
     const lap = peta.getObjectLayer("titik");
     for (const o of lap ? lap.objects : []) {
       const id = o.name === "tempat" && (o.properties || []).find(q => q.name === "id");
@@ -240,14 +305,20 @@ const Warga = (() => {
       }
     }
     daftar = KOTA.warga.filter(d => (d.ruang || "kota") === r).map(def => buatWarga(def));
-    if (r === "kota") tamu.forEach(def => daftar.push(buatWarga(def, true)));
+    if (r === "kota") {
+      tamu.forEach(def => daftar.push(buatWarga(def, true)));
+      buatHewanKota();
+    }
   });
   function buatWarga(def, keluarDariPintu) {
     // angkat = digambar beberapa piksel lebih tinggi (pedagang yang berdiri di balik meja lapak, supaya kepala dan bahunya terlihat)
     const angkat = def.angkat || 0;
-    const s = adegan.add.sprite(0, 0, "orang", Kota.frame(def.karakter, def.hadap || "bawah", 0)).setOrigin(.5, .8 + angkat / 16);
+    const pakaiTambahan = !!(def.tambahan && adegan.textures.exists("orang-tambahan"));
+    const kunciTex = pakaiTambahan ? "orang-tambahan" : "orang";
+    const animPrefix = pakaiTambahan ? "jalan-t" : "jalan";
+    const s = adegan.add.sprite(0, 0, kunciTex, Kota.frame(def.karakter, def.hadap || "bawah", 0)).setOrigin(.5, .8 + angkat / 16);
     const label = Kota.tempelkan(el("div", "nama" + (def.redaksi ? " redaktur" : ""), def.label || def.nama), () => [s.x, s.y - 14 - angkat - Kota.angkatNama()]);
-    const w = {def, s, label, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, hapusBalon: null};
+    const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, hapusBalon: null};
     tempatkan(w);
     if (keluarDariPintu && def.dari) {         // baru keluar kantor: muncul di depan pintunya lalu berjalan ke rutenya
       const [x, y] = tengah(...(titik(def.dari) || [0, 0])); s.setPosition(x, y); w.jalur = null; w.tunggu = 0;
@@ -291,26 +362,28 @@ const Warga = (() => {
       {teks: "Daftar hosting proyek", utama: !acara.length, aksi: () => RumahProyek.formulir()},
       {teks: "Pasang baliho", aksi: () => Papan.formulir(0)},
       {teks: "Direktori proyek", aksi: () => RumahProyek.direktori()},
+      ...(typeof TurRani !== "undefined" ? [{teks: "Tur keliling kota", aksi: () => TurRani.mulai(true)}] : []),
       {teks: "Tutup"}]);
   }
-  // pemandu kota: kenalkan tempat-tempat baru dan antar ke sana (pindah ke depan pintunya)
+  // pemandu orientasi Kak Rani: kenalkan tempat-tempat kota dan antar ke sana (pindah ke depan pintunya)
   const ANTAR = [["Galeri Komunitas", "galeri-komunitas"], ["Menara Jam", "menara-jam"], ["Pasar CodeIn", "pasar"],
                  ["Markas CodeIn", "markas"], ["Perumahan", "gerbang-selatan"]];
   function pemandu() {
     const sapaan = {pagi: "Selamat pagi!", siang: "Selamat siang!", sore: "Selamat sore!", malam: "Selamat malam!"}[Kota.waktu().kunci] || "Halo!";
-    const isi = [el("p", null, `${sapaan} Aku Nara, pemandu CodeIn City. Mau ke mana? Aku antar sampai depan pintunya.`)];
+    const isi = [el("p", null, `${sapaan} Aku Rani, pemandu CodeIn City. Mau ke mana? Aku antar sampai depan pintunya.`)];
     const ul = el("ul");
     ul.append(el("li", null, "Galeri Komunitas: foto kegiatan CodeIn, di seberang jembatan batu."),
       el("li", null, "Menara Jam Server: jam kota sekaligus lampu kesehatan server, di alun-alun."),
-      el("li", null, "Pasar CodeIn: jual ikan ke Pak Ikan dan hasil kebun ke Bu Sayur. Mancing bisa di tepi sungai atau kolam taman."),
-      el("li", null, "Markas CodeIn: Kak Rani mengurus hosting, baliho, dan pendaftaran acara."),
+      el("li", null, "Pasar CodeIn: jual ikan ke Pak Ikan dan hasil kebun ke Bu Sayur. Mancing bisa di dermaga sungai atau kolam taman."),
+      el("li", null, "Markas CodeIn: tempat mendaftar hosting, baliho, dan acara."),
       el("li", null, "Perumahan CodeIn: rumah warga, lewat Gerbang Selatan."));
     isi.push(ul);
-    Panel.buka("Kak Nara · Pemandu Kota", isi, [
+    Panel.buka("Kak Rani · Pemandu Kota", isi, [
       ...ANTAR.map(([teks, pintu], i) => ({teks, utama: i === 0, aksi: () => Kota.keTempat("kota", pintu)})),
       {teks: "Tutup"}]);
   }
   function sapa(w) {
+    if (typeof Suara !== "undefined") Suara.putar("dialog-blip", 0.38);
     if (w.def.peran === "pemandu") { pemandu(); return; }
     if (w.def.peran === "resepsionis") { resepsionis(w); return; }
     if (w.def.peran === "satpam") { Perumahan.satpam(); return; }

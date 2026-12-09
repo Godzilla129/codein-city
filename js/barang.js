@@ -19,6 +19,16 @@ const Barang = (() => {
       "..oo............", ".obeoo......oo..", ".obbbboo...obbo.", "..oddbbbooobbbo.",
       "...oodddbbbbdo..", ".....ooodddoo...", "........ooo.....", "................",
       "................", "................", "................", "................"],
+    baung: [
+      "................", "................", "................", ".....oooooo.....",
+      "...oobbbbbbo.oo.", ".o.obekbbbfbbofo", "o..obbbbbbbbbffo", ".o.oddddddbbbffo",
+      "...ooodddddbofo.", "......oooofffoo.", "..........ooo...", "................",
+      "................", "................", "................", "................"],
+    mungkus: [
+      "................", "................", "................", "......oooo......",
+      "....oobffboo.oo.", "...obekbbbbbofo.", "..obbbbfbbbbffo.", "..odddddddddffo.",
+      "...odddddddbofo.", "....ooffffoo.oo.", "......oooo......", "................",
+      "................", "................", "................", "................"],
     sandal: [
       "......oooo......", ".....obbbbo.....", "....obbfbbbo....", "....obfbfbbo....",
       "....ofbbbfbo....", "....obbbbbbo....", "....obbbbbbo....", ".....obbbbo.....",
@@ -65,6 +75,8 @@ const Barang = (() => {
     patin:  ["ikan", "#9AA4AD", "#E3E7EA", "#5F6B76"],
     koi:    ["ikan", "#F3EFE6", "#FFFFFF", "#E8622C"],
     arwana: ["ikan", "#E2B04A", "#F7E29A", "#A8701A"],
+    baung:  ["baung", "#5A6D54", "#C9D3BA", "#364533"],
+    mungkus:["mungkus", "#457B8C", "#CFE6EE", "#284E5C"],
     udang:  ["udang", "#E9876A", "#F6C1A8", "#C85A3E"],
     belut:  ["belut", "#6A5A3C", "#B9A77E", "#4A3E28"],
     sandal: ["sandal", "#3E7CC9", "#3E7CC9", "#F2F2F2"],

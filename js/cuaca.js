@@ -16,13 +16,13 @@ const Cuaca = (() => {
 
   // warna: lapisan MULTIPLY di atas peta (di bawah lapisan malam). awan = banyak bayangan awan, hujan = 1 gerimis .. 3 lebat
   const GAYA = {
-    cerah:   {ikon: "☀️", ikonMalam: "🌙"},
-    berawan: {ikon: "⛅", warna: 0xdde2e8, alfa: .2, awan: 4},
-    mendung: {ikon: "☁️", warna: 0xb0b8c4, alfa: .36, awan: 7, lampu: true},
-    kabut:   {ikon: "🌫️", warna: 0xd8dde2, alfa: .2, kabut: .3, lampu: true},
-    gerimis: {ikon: "🌦️", warna: 0xa9b7c8, alfa: .3, awan: 5, hujan: 1, lampu: true},
-    hujan:   {ikon: "🌧️", warna: 0x8b9cb4, alfa: .42, awan: 7, hujan: 2, lampu: true},
-    badai:   {ikon: "⛈️", warna: 0x6a7a9c, alfa: .52, awan: 8, hujan: 3, kilat: true, lampu: true},
+    cerah:   {ikon: "cuaca-cerah", ikonMalam: "cuaca-malam", cadangan: "Cerah", cadanganMalam: "Malam"},
+    berawan: {ikon: "cuaca-cerah-berawan", cadangan: "Berawan", warna: 0xdde2e8, alfa: .2, awan: 4},
+    mendung: {ikon: "cuaca-berawan", cadangan: "Mendung", warna: 0xb0b8c4, alfa: .36, awan: 7, lampu: true},
+    kabut:   {ikon: "cuaca-kabut", cadangan: "Kabut", warna: 0xd8dde2, alfa: .2, kabut: .3, lampu: true},
+    gerimis: {ikon: "cuaca-gerimis", cadangan: "Gerimis", warna: 0xa9b7c8, alfa: .3, awan: 5, hujan: 1, lampu: true},
+    hujan:   {ikon: "cuaca-hujan", cadangan: "Hujan", warna: 0x8b9cb4, alfa: .42, awan: 7, hujan: 2, lampu: true},
+    badai:   {ikon: "cuaca-badai", cadangan: "Badai", warna: 0x6a7a9c, alfa: .52, awan: 8, hujan: 3, kilat: true, lampu: true},
   };
   const PAYUNG = [0xc0473a, 0x2f8f8a, 0xe9a23b, 0x7b5ba6, 0x4a7fc1];
   const PAYUNG_T = [0xde6a56, 0x4fb3ac, 0xf6c46b, 0x9c7fc8, 0x6e9fd8];     // sisi yang kena cahaya
@@ -60,11 +60,16 @@ const Cuaca = (() => {
     data = d;
     const malam = Kota.fase() === "Malam";
     if (d) {
-      const g = gaya(), ikon = malam && g.ikonMalam ? g.ikonMalam : g.ikon;
-      Kota.aturCuaca({label: `${ikon} ${d.suhu}°`, judul: `Cuaca Bengkulu sekarang: ${d.teks}, ${d.suhu}°C (data Open-Meteo)`,
+      const g = gaya();
+      const ikon = malam && g.ikonMalam ? g.ikonMalam : g.ikon;
+      const cadangan = malam && g.cadanganMalam ? g.cadanganMalam : (g.cadangan || d.teks);
+      Kota.aturCuaca({ikon, ikonCadangan: cadangan, suhu: d.suhu, judul: `Cuaca Bengkulu sekarang: ${d.teks}, ${d.suhu}°C (data Open-Meteo)`,
         lampu: !!g.lampu, kunang: !basah()});
-      if (typeof Gerbang !== "undefined") Gerbang.cuaca(`${ikon} ${d.teks}, ${d.suhu}°C`);
-    } else Kota.aturCuaca({label: "", judul: "", lampu: false, kunang: true});
+      if (typeof Gerbang !== "undefined") Gerbang.cuaca({ikon, cadangan, teks: d.teks, suhu: d.suhu});
+    } else {
+      Kota.aturCuaca({ikon: "", ikonCadangan: "", suhu: null, judul: "", lampu: false, kunang: true});
+      if (typeof Gerbang !== "undefined") Gerbang.cuaca(null);
+    }
     pasang();
     atursuara();
   }
@@ -225,15 +230,15 @@ const Cuaca = (() => {
     for (const [s, p] of efek.payung) if (!ada.has(s)) { p.setVisible(false); if (!s.active) { p.destroy(); efek.payung.delete(s); } }
   }
 
-  /* ---------- suara rintik (derau yang disaring), ikut tombol Musik ---------- */
+  /* ---------- suara rintik (memakai AudioContext bersama Suara), ikut tombol Musik ---------- */
   function atursuara() {
     const mau = data && basah() && Kota.luar() && Kota.profil() && !document.hidden && typeof Musik !== "undefined" && Musik.nyala();
     if (!suara) {
       if (!mau || !disentuh) return;
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
+      const ctx = typeof Suara !== "undefined" ? Suara.ctx() : null;
+      if (!ctx) return;
       try {
-        const ctx = new AC(), detik = 2, buf = ctx.createBuffer(1, ctx.sampleRate * detik, ctx.sampleRate), d = buf.getChannelData(0);
+        const detik = 2, buf = ctx.createBuffer(1, ctx.sampleRate * detik, ctx.sampleRate), d = buf.getChannelData(0);
         let akhir = 0;
         for (let i = 0; i < d.length; i++) { akhir = (akhir + .04 * (Math.random() * 2 - 1)) / 1.04; d[i] = akhir * 3.2; }
         const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -247,10 +252,14 @@ const Cuaca = (() => {
     const ke = mau ? [0, .05, .09, .13][intensitas()] : 0, t = suara.ctx.currentTime;
     suara.gain.gain.cancelScheduledValues(t); suara.gain.gain.setValueAtTime(suara.gain.gain.value, t); suara.gain.gain.linearRampToValueAtTime(ke, t + 1.5);
   }
-  ["pointerdown", "keydown"].forEach(n => addEventListener(n, () => {
-    disentuh = true;
-    if (suara && suara.ctx.state === "suspended") suara.ctx.resume().catch(() => {}); else if (!suara) atursuara();
-  }, {capture: true, passive: true}));
+  if (typeof Suara !== "undefined" && Suara.saatBangun) {
+    Suara.saatBangun(() => { disentuh = true; atursuara(); });
+  } else {
+    ["pointerdown", "keydown"].forEach(n => addEventListener(n, () => {
+      disentuh = true;
+      if (suara && suara.ctx.state === "suspended") suara.ctx.resume().catch(() => {}); else if (!suara) atursuara();
+    }, {capture: true, passive: true}));
+  }
   document.addEventListener("visibilitychange", atursuara);
   $("btn-musik").addEventListener("click", () => setTimeout(atursuara, 0));
 

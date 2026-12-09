@@ -10,6 +10,8 @@
    Selama mancing, pemain tidak berjalan; tombol E, spasi, atau Enter = Tarik, Escape = selesai. */
 
 const Mancing = (() => {
+  const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const API = ((lokal && new URLSearchParams(location.search).get("api")) || KOTA.news).replace(/\/+$/, "");
   const T = KOTA.ubin;
   const ARAH = {kiri: [-1, 0], kanan: [1, 0], atas: [0, -1], bawah: [0, 1]};
   const KESULITAN = {          // [waktu bereaksi (ms), tekanan tepat yang dibutuhkan, lebar zona hijau, lama satu ayunan jarum (ms)]
@@ -17,9 +19,10 @@ const Mancing = (() => {
     2: [1350, 2, .26, 1150],
     3: [1150, 3, .2, 900],
   };
-  let keadaan = null;          // null = tidak mancing; selain itu: lempar, tunggu, gigit, adu, kirim, hasil
+  let keadaan = null;          // null = tidak mancing; selain itu: lempar, tunggu, gigit, sambut, adu, kirim, hasil
   let lemparan = null, waktu = 0, gfx = null, riak = null, target = null, jarum = 0, zona = [0, 0];
   let tepat = 0, meleset = 0, sasaran = 1, seru = null;
+  let modeLatihan = false, selesaiLatihanCb = null;
 
   const aktif = () => keadaan !== null;
   // petak air di depan pemain (yang bisa dipancing). Mengembalikan [tx, ty] tile atau null.
@@ -121,7 +124,10 @@ const Mancing = (() => {
       if (keadaan === "adu") { by += 1.5 + Math.sin(waktu / 45); bx += tenang ? 0 : Math.sin(waktu / 130) * 2.5; }
     }
     // pelampung baru menyentuh air: cipratan dan riak besar
-    if (mendarat && mendarat <= kini && !gambarTali.sudahCiprat) { gambarTali.sudahCiprat = true; cipratkan(bx, by, 9); beriRiak(bx, by + 2, 1.4); }
+    if (mendarat && mendarat <= kini && !gambarTali.sudahCiprat) {
+      gambarTali.sudahCiprat = true; cipratkan(bx, by, 9); beriRiak(bx, by + 2, 1.4);
+      if (typeof Suara !== "undefined") Suara.putar("mancing-ciprat", 0.45);
+    }
     if (diAir && keadaan === "tunggu" && kini > riakBerikut) { riakBerikut = kini + 1500; beriRiak(bx, by + 2, .7); }
     if (keadaan === "adu" && !tenang && kini > ronta) { ronta = kini + 380 + Math.random() * 300; cipratkan(bx, by, 3, .7); }
 
@@ -222,20 +228,43 @@ const Mancing = (() => {
     if (aktif()) return;
     const tile = bisa();
     if (!tile) return;
+    modeLatihan = false; selesaiLatihanCb = null;
     Akun.pastikan("Mancing", () => lempar(tile));
+  }
+  // Simulasi latihan client-only untuk tur Kak Rani (tanpa API, tanpa hadiah koin/tas)
+  function latihan(tile, onSelesai) {
+    if (aktif()) return false;
+    const t = tile || bisa();
+    if (!t) return false;
+    modeLatihan = true;
+    selesaiLatihanCb = typeof onSelesai === "function" ? onSelesai : null;
+    lempar(t);
+    return true;
   }
   async function lempar(tile = target || bisa()) {
     if (!tile) { selesai(); return; }
     keadaan = "lempar"; lemparan = null;
     kotak.hidden = false; bar.hidden = true; nyawa.textContent = "";
-    tulis("Melempar kail…"); tombol(null, "Batal");
+    tulis(modeLatihan ? "Melempar kail latihan…" : "Melempar kail…"); tombol(null, "Batal");
     if (!target) pasangTali(tile);
     target = tile; mulaiAyun();
+    if (typeof Suara !== "undefined") Suara.putar("mancing-lempar", 0.5);
+    if (modeLatihan) {
+      lemparan = {id: "latihan", kesulitan: 1, latihan: true};
+      keadaan = "tunggu";
+      tulis("Tunggu umpan dimakan (latihan)…"); tombol("Tarik");
+      lemparan.gigit = Math.max(performance.now(), lempar0 + 900) + 1200;
+      return;
+    }
     try {
       const l = await Akun.kirim("/api/mancing/lempar", {tempat: Kota.ruang()});
       if (keadaan !== "lempar") return;           // dibatalkan saat menunggu server
       lemparan = l; keadaan = "tunggu";
       tulis("Tunggu umpannya dimakan…"); tombol("Tarik");
+      const info = [`Sisa kuota ${l.sisa_harian ?? 20}/${l.kuota_maks || 20}`];
+      if (l.diminishing) info.push("tangkapan 11–20 bernilai 50%");
+      if (l.hujan) info.push("hujan: ikan baung & mungkus keluar!");
+      nyawa.textContent = info.join(" · ");
       // waktu gigit dihitung dari pelampung menyentuh air (animasi lempar kurang dari satu detik). Server hanya menolak
       // tarikan yang terlalu cepat, jadi menggigit sedikit lebih lambat di layar tetap sah.
       lemparan.gigit = Math.max(performance.now(), lempar0 + 900) + l.gigit_ms;
@@ -248,8 +277,9 @@ const Mancing = (() => {
   }
   function gigit() {
     keadaan = "gigit"; waktu = 0;
+    if (typeof Suara !== "undefined") Suara.putar("mancing-gelembung", 0.55);
     const [reaksi] = KESULITAN[lemparan.kesulitan] || KESULITAN[1];
-    lemparan.batas = performance.now() + reaksi;
+    lemparan.batas = performance.now() + (modeLatihan ? 3000 : reaksi);
     tulis("Umpannya dimakan! Tarik sekarang!", "seru"); tombol("Tarik!");
     const b = titikPelampung();
     if (b) { cipratkan(b[0], b[1], 6); beriRiak(b[0], b[1] + 2, 1.1); }
@@ -275,12 +305,39 @@ const Mancing = (() => {
   function lepasSeru() { if (seru) { Kota.lepaskan(seru); seru = null; } }
   function perbaruiNyawa() { nyawa.textContent = `Tepat ${tepat}/${sasaran}` + (meleset ? " · senar tegang!" : ""); }
 
+  async function sambut() {
+    if (modeLatihan) { adu(); return; }
+    keadaan = "sambut";
+    lepasSeru();
+    tulis("Menyambut umpan…"); tombol(null, "Tunggu");
+    try {
+      const r = await Akun.kirim("/api/mancing/sambut", {id: lemparan.id});
+      if (keadaan !== "sambut") return;
+      if (r && r.lepas) {
+        keadaan = "hasil";
+        if (typeof Suara !== "undefined") Suara.putar("ui-batal", 0.4);
+        tulis(r.alasan || "Ikannya lepas.");
+        gulung();
+        tombol("Lempar lagi");
+        return;
+      }
+      adu();
+    } catch (e) {
+      if (keadaan !== "sambut") return;
+      keadaan = "hasil";
+      if (typeof Suara !== "undefined") Suara.putar("ui-batal", 0.4);
+      tulis(e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : (e.message || "Ikannya lepas."));
+      gulung();
+      tombol("Lempar lagi");
+    }
+  }
+
   function tekan() {
     const kini = performance.now();
     if (kini - ketukLalu < 120) return;            // ketukan ganda di HP
     ketukLalu = kini;
     if (keadaan === "tunggu") { kirim(false, "Terlalu cepat ditarik, ikannya kabur."); return; }
-    if (keadaan === "gigit") { adu(); return; }
+    if (keadaan === "gigit") { sambut(); return; }
     if (keadaan === "adu") {
       lepasSeru();
       if (jarum >= zona[0] && jarum <= zona[1]) {
@@ -303,23 +360,52 @@ const Mancing = (() => {
     lepasSeru();
     tulis(berhasil ? "Menarik…" : alasan); tombol(null, "Tunggu");
     let h = null;
-    try { h = await Akun.kirim("/api/mancing/tarik", {id: lemparan.id, berhasil}); }
-    catch (e) { h = {lepas: true, alasan: e.message}; }
+    if (modeLatihan) {
+      h = berhasil
+        ? {ikan: {kode: "mujair", nama: "Ikan mujair", langka: "umum", harga: 0}, latihan: true}
+        : {lepas: true, alasan: alasan || "Ikannya lepas. Coba lempar sekali lagi!"};
+    } else {
+      try { h = await Akun.kirim("/api/mancing/tarik", {id: lemparan.id, berhasil}); }
+      catch (e) { h = {lepas: true, alasan: e.message}; }
+    }
     if (keadaan !== "kirim") return;
     keadaan = "hasil";
     const asal = titikPelampung();
     if (h.ikan) {
-      Ekonomi.tambah(h.ikan);
+      if (!modeLatihan) Ekonomi.tambah({...h.ikan, setengah: !!h.setengah});
       if (asal) lompatkanIkan(h.ikan.kode, asal);
       gulung();                                                           // kail ikut terangkat bersama ikannya
+      if (typeof Suara !== "undefined") {
+        Suara.putar("mancing-dapat", 0.6);
+        if (h.rekor_pribadi_baru || h.rekor_kota_baru || (Array.isArray(h.lencana_baru) && h.lencana_baru.length)) {
+          setTimeout(() => Suara.putar("lencana", 0.6), 280);
+        }
+      }
       const kartu = el("span", "tangkapan");
+      if (modeLatihan) {
+        kartu.append(Barang.ikon(h.ikan.kode, "ikon-barang besar"),
+          el("b", null, h.ikan.nama), el("span", null, " · Simulasi latihan (tanpa hadiah koin)"));
+        tulis(["Latihan berhasil! ", kartu]);
+        tombol(null, "Lanjut tur");
+        setTimeout(() => { if (aktif()) Kota.ucap("Berhasil mancing latihan!"); }, 1600);
+        return;
+      }
+      const hargaTampil = typeof h.ikan.harga_jual === "number" ? h.ikan.harga_jual : h.ikan.harga;
+      const ukuran = h.ikan.panjang_cm && h.ikan.berat_gram ? ` · ${h.ikan.panjang_cm} cm (${h.ikan.berat_gram} g)` : "";
+      const ketHarga = hargaTampil ? `${hargaTampil} koin${h.setengah ? " (50% tangkapan 11–20)" : ""}` : "tidak laku";
       kartu.append(Barang.ikon(h.ikan.kode, "ikon-barang besar"),
-        el("b", null, h.ikan.nama), el("span", null, ` · ${Barang.langka(h.ikan.langka)} · ${h.ikan.harga ? h.ikan.harga + " koin" : "tidak laku"}`));
-      tulis([h.ikan.harga ? "Dapat! " : "Yah… ", kartu, h.sisa_hari_ini <= 5 ? ` Sisa ${h.sisa_hari_ini} tangkapan hari ini.` : ""]);
+        el("b", null, h.ikan.nama), el("span", null, ` · ${Barang.langka(h.ikan.langka)}${ukuran} · ${ketHarga}`));
+      const catatan = [];
+      if (h.rekor_kota_baru) catatan.push("Rekor Kota baru!");
+      else if (h.rekor_pribadi_baru) catatan.push("Rekor Pribadi baru!");
+      if (Array.isArray(h.lencana_baru) && h.lencana_baru.length) catatan.push("Lencana baru diraih!");
+      if (typeof h.sisa_hari_ini === "number") catatan.push(`Sisa ${h.sisa_hari_ini}/20 hari ini.`);
+      tulis([h.ikan.harga ? "Dapat! " : "Yah… ", kartu, catatan.length ? " " + catatan.join(" · ") : ""]);
       // balon ucapan setelah ikannya selesai dipamerkan di atas kepala (supaya tidak menutupi ikannya)
-      const ucapan = h.ikan.langka === "langka" ? `Wah, ${h.ikan.nama}!` : h.ikan.harga ? `Dapat ${h.ikan.nama}!` : `Dapat ${h.ikan.nama.toLowerCase()}…`;
+      const ucapan = h.rekor_kota_baru ? `Rekor kota! ${h.ikan.nama}!` : h.ikan.langka === "langka" ? `Wah, ${h.ikan.nama}!` : h.ikan.harga ? `Dapat ${h.ikan.nama}!` : `Dapat ${h.ikan.nama.toLowerCase()}…`;
       setTimeout(() => { if (aktif()) Kota.ucap(ucapan); }, 2500);
     } else {
+      if (typeof Suara !== "undefined") Suara.putar("ui-batal", 0.4);
       tulis(berhasil ? h.alasan || "Ikannya lepas." : alasan);
       if (asal) {                                                         // ikan kabur: bayangannya berenang menjauh
         const p = Kota.posisi(), jx = asal[0] - p.x, jy = asal[1] - p.y, j = Math.hypot(jx, jy) || 1;
@@ -331,11 +417,15 @@ const Mancing = (() => {
     tombol("Lempar lagi");
   }
   function selesai() {
-    if (keadaan === "tunggu" || keadaan === "gigit" || keadaan === "adu") Akun.kirim("/api/mancing/tarik", {id: lemparan.id, berhasil: false}).catch(() => {});
+    if (!modeLatihan && (keadaan === "tunggu" || keadaan === "gigit" || keadaan === "adu")) Akun.kirim("/api/mancing/tarik", {id: lemparan.id, berhasil: false}).catch(() => {});
+    const cb = modeLatihan ? selesaiLatihanCb : null;
+    const hasilOk = keadaan === "hasil";
+    modeLatihan = false; selesaiLatihanCb = null;
     keadaan = null; lemparan = null; kotak.hidden = true;
     lepasSeru();
     lepasTali();
     Kota.segarkanAksi();
+    if (cb) cb(hasilOk);
   }
 
   Kota.tiapBingkai(dt => {
@@ -365,5 +455,42 @@ const Mancing = (() => {
     }
   }, true);
 
-  return {aktif, bisa, mulai};
+  async function infoTurnamen() {
+    try {
+      const r = Akun.sudahWarga() ? await Akun.ambil("/api/mancing/turnamen")
+        : await fetch(API + "/api/mancing/turnamen", {headers: {Accept: "application/json"}}).then(x => x.ok ? x.json() : null);
+      return r;
+    } catch (e) { return null; }
+  }
+  async function infoRekor() {
+    try {
+      const r = Akun.sudahWarga() ? await Akun.ambil("/api/mancing/rekor")
+        : await fetch(API + "/api/mancing/rekor", {headers: {Accept: "application/json"}}).then(x => x.ok ? x.json() : null);
+      return r;
+    } catch (e) { return null; }
+  }
+  async function bukaTurnamen() {
+    const t = await infoTurnamen();
+    if (!t) {
+      Panel.buka("Turnamen Mancing Jumat", [el("p", null, "Jadwal Turnamen Mancing rutin: setiap Jumat pukul 20.00–20.30 WIB."), el("p", "redup", "Data turnamen belum bisa dimuat saat ini.")], [{teks: "Tutup"}]);
+      return;
+    }
+    const isi = [
+      el("p", null, t.aktif ? `Sedang berlangsung! (${t.mulai_wib || "20:00"}–${t.selesai_wib || "20:30"} WIB)` : `Jadwal rutin: setiap Jumat pukul ${t.mulai_wib || "20:00"}–${t.selesai_wib || "20:30"} WIB.`),
+      el("p", null, `Kas Markas: ${(t.kas_markas || 0).toLocaleString("id-ID")} koin · Pot hadiah: ${(t.hadiah_pot || 0).toLocaleString("id-ID")} koin (20% × (saldo − 200)).`),
+    ];
+    if (t.rekor_pribadi_mode) {
+      isi.push(el("p", "catatan-tamu", "Peserta saat ini < 2 orang: mode Rekor Pribadi aktif (hasil tetap tercatat, 0 koin keluar dari Kas Markas)."));
+    }
+    if (Array.isArray(t.papan) && t.papan.length) {
+      const ol = el("ol", "juara");
+      for (const p of t.papan) ol.append(el("li", null, `${p.nama}: ${p.nama_ikan || p.ikan} (${p.berat_gram} g · ${p.jumlah_tangkap || 1}×)`));
+      isi.push(el("h3", null, "Klasemen sementara"), ol);
+    } else {
+      isi.push(el("p", "redup", "Belum ada peserta pada sesi minggu ini."));
+    }
+    Panel.buka("Turnamen Mancing Jumat", isi, [{teks: "Tutup"}]);
+  }
+
+  return {aktif, bisa, mulai, latihan, infoTurnamen, infoRekor, bukaTurnamen};
 })();

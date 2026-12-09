@@ -6,4 +6,10 @@ document.getElementById("memuat-awal").remove();          // layar memuat awal (
 if (Gerbang.lewati) {
   const profilTersimpan = Profil.muat();
   if (profilTersimpan) Judul.masuk(profilTersimpan); else Judul.tampil(null);
+} else if (Gerbang.tamuLangsung) {
+  Gerbang.mulaiIntip();
 } else Gerbang.tampil();
+
+if (typeof Acara !== "undefined" && Acara.cekHadir) {
+  Akun.tunggu().then(() => Acara.cekHadir(true));
+}

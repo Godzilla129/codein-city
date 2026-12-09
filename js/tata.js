@@ -14,8 +14,8 @@ const Tata = (() => {
   const T = KOTA.ubin;
   const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const API = ((lokal && new URLSearchParams(location.search).get("api")) || KOTA.news).replace(/\/+$/, "");
-  const LANTAI_X = [1, 12], LANTAI_Y = [4, 8], DINDING_Y = 2, KUNCI_X = [9, 10];
-  const CADANGAN = new Set(["6,8", "7,8", "9,4", "10,4"]);
+  const LANTAI_X = [1, 12], LANTAI_Y = [4, 8], DINDING_Y = 2, KUNCI_X = [9, 10], KOMPUTER_X = [7, 8];
+  const CADANGAN = new Set(["6,8", "7,8", "9,4", "10,4", "7,4", "8,4"]);
   // [nama, letak, lebar, tinggi] sama dengan PERABOT di services/ekonomi.py. tinggi = baris lantai yang ditempati
   // (karpet, dan kasur yang terbaring sepanjang dua petak); perabot lain berdiri di satu baris.
   const PERABOT = {
@@ -51,6 +51,7 @@ const Tata = (() => {
     if (letak === "dinding") {
       if (y !== DINDING_Y) return `${nama} digantung di dinding.`;
       if (x <= KUNCI_X[1] && x + lebar - 1 >= KUNCI_X[0]) return `${nama} menutupi gantungan kunci.`;
+      if (x <= KOMPUTER_X[1] && x + lebar - 1 >= KOMPUTER_X[0]) return `${nama} menutupi ruang Komputer Proyek.`;
       return null;
     }
     if (y - tinggi + 1 < LANTAI_Y[0] || y > LANTAI_Y[1]) return `${nama} harus di atas lantai.`;

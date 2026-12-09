@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 4,               // naikkan saat tata letak peta kota berubah, supaya posisi tersimpan yang lama tidak dipakai
+  versiPeta: 5,               // naikkan saat tata letak peta kota berubah, supaya posisi tersimpan yang lama tidak dipakai
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -30,6 +30,15 @@ const KOTA = {
     {nama: "Hoodie biru"}, {nama: "Mahasiswi"}, {nama: "Bocil bertopi"}, {nama: "Ibu warung"}, {nama: "Kakek"}, {nama: "Nenek"},
   ],
   lembarOrang: 13,           // jumlah karakter di orang.png, termasuk yang tidak bisa dipilih
+  lembarTambahan: 14,        // jumlah karakter NPC-only di orang_tambahan.png
+
+  // Hewan kota CC0 (hewan.png + hewan.json): jalan santai di area aman tanpa menghalangi pemain.
+  hewan: [
+    {jenis: "kucing", di: "depan-markas", r: 2, laju: 12},
+    {jenis: "kucing-hitam", di: "pasar-5", r: 2, laju: 11},
+    {jenis: "anjing", di: "gazebo", r: 2, laju: 14},
+    {jenis: "kucing", di: "kampung-1", r: 2, laju: 10},
+  ],
 
   // Pembagian waktu WIB untuk jadwal warga dan tulisan di bilah atas. mulai = jam mulai (sampai jam mulai waktu berikutnya).
   waktu: [
@@ -124,9 +133,9 @@ const KOTA = {
     },
     kebun: {
       judul: "Kebun Kota",
-      baris: ["12 lahan untuk warga.", "Buka 100 koin,", "masuk Kas Markas."],
-      isi: ["Kebun Kota punya 12 lahan, masing-masing 4 petak. Lahan yang masih tidur bisa dibuka warga seharga 100 koin; uangnya masuk Kas Markas, kas bersama warga yang saldonya bisa dilihat di peti kas dalam Markas.",
-            "Setiap menanam di lahan kota ada pajak tanam 10% dari harga jual panennya, juga untuk Kas Markas. Kebun di halaman rumah tetap bebas pajak.",
+      baris: ["12 lahan untuk warga.", "Sewa 100 koin / 14 hari,", "masuk Kas Markas."],
+      isi: ["Kebun Kota punya 12 lahan, masing-masing 4 petak. Warga yang sudah memiliki kavling rumah dapat menyewa lahan kosong seharga 100 koin untuk 14 hari; uangnya masuk Kas Markas, kas bersama warga yang saldonya bisa dilihat di peti kas dalam Markas.",
+            "Setiap menanam di lahan kota ada pajak tanam 15% dari harga jual panennya, juga untuk Kas Markas. Kebun di halaman rumah tetap bebas pajak.",
             "Satu warga satu lahan. Lahan yang 7 hari tidak ditanami atau dipanen kembali ke kota supaya warga lain kebagian. Pematangnya boleh dilewati siapa saja."],
     },
     pasar: {
@@ -285,12 +294,6 @@ const KOTA = {
               ucapan: ["Sore ramai, banyak yang pulang dari Markas.", "Yang lagi ramai di videotron: {kabar}"]},
       malam: {di: "gerobak-bakso", r: 0, ket: "masih jualan bakso di Pasar CodeIn",
               ucapan: ["Bakso malam paling enak. Tinggal sepuluh mangkuk lagi.", "Kunang-kunang keluar dari pohon dekat sini kalau malam."]}}},
-    // Kak Nara, pemandu kota: menjelaskan kota 2.0 dan bisa mengantar pengunjung ke tempat penting (js/warga.js pemandu)
-    {nama: "Kak Nara", karakter: 6, peran: "pemandu", jadwal: {
-      pagi:  {di: "halte", r: 1, ket: "menyambut pengunjung di dekat sumur utara"},
-      siang: {di: "depan-menara", r: 1, ket: "di alun-alun, dekat Menara Jam Server"},
-      sore:  {di: "depan-galeri-komunitas", r: 1, ket: "di depan Galeri Komunitas, seberang jembatan batu"},
-      malam: {di: "alun-alun", r: 1, ket: "jalan santai di alun-alun"}}},
     {nama: "Kak Mita", karakter: 1, ruang: "galeri", di: [2, 9], hadap: "bawah", buka: "galeri", ket: "di Galeri Showcase"},
   ],
 };

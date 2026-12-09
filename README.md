@@ -32,7 +32,7 @@ Situs ini statis: hanya HTML, CSS, dan JavaScript, tanpa server dan tanpa proses
 - Pengajuan baliho lewat Kak Rani di Markas. Admin memutuskan di halaman admin CodeIn News.
 - **Papan Pengumuman** berupa papan gabus: tiga pengumuman teratas terbaca langsung dari jauh.
 - Jadwal warga dan rute redaktur menyebut tempat dengan id titik `tempat` di peta (misalnya `depan-papan`, `lapak-sayur`), jadi tata letak kota bisa diubah tanpa menyunting koordinat di `js/config.js`.
-- Warga yang bisa disapa: sepuluh punya rumah di kampung, ditambah Kak Nara si pemandu kota (bisa mengantar ke Galeri Komunitas, Menara Jam, Pasar, Markas, dan Perumahan) dan **Pasar CodeIn** di timur taman: sebelas lapak bertenda dalam tiga baris (sayur, buah, ikan, kain besurek, jamu, kue, mainan, kelapa muda, tahu-tempe, rempah, bunga) dengan pedagangnya, gerobak Mas Bakso, dan tiga pembeli yang berkeliling. Pasar buka pagi sampai sore; nama pedagang muncul saat didekati. Sore hari Rafi dan Lia main badminton di lapangan kampung. Warga kota punya jadwal pagi, siang, sore, dan malam (WIB): berjalan ke tempatnya lewat jalan batu dan setapak (menyeberang, tetapi tidak berjalan di lajur delman), jalan-jalan kecil di sekitarnya, dan malam hari sebagian besar pulang ke rumah.
+- Warga yang bisa disapa: sepuluh punya rumah di kampung, ditambah Kak Rani si pemandu kota (bisa mengantar ke Galeri Komunitas, Menara Jam, Pasar, Markas, dan Perumahan) dan **Pasar CodeIn** di timur taman: sebelas lapak bertenda dalam tiga baris (sayur, buah, ikan, kain besurek, jamu, kue, mainan, kelapa muda, tahu-tempe, rempah, bunga) dengan pedagangnya, gerobak Mas Bakso, dan tiga pembeli yang berkeliling. Pasar buka pagi sampai sore; nama pedagang muncul saat didekati. Sore hari Rafi dan Lia main badminton di lapangan kampung. Warga kota punya jadwal pagi, siang, sore, dan malam (WIB): berjalan ke tempatnya lewat jalan batu dan setapak (menyeberang, tetapi tidak berjalan di lajur delman), jalan-jalan kecil di sekitarnya, dan malam hari sebagian besar pulang ke rumah.
 - Markas CodeIn: Patung Pendiri dengan plakat, dan Kak Rani di meja resepsionis yang membacakan pengumuman terbaru.
 - **Kantor Redaksi CodeIn News**: Eko (ekonomi), Tekno (teknologi), dan Rina (berita umum) bekerja sesuai kabar yang benar-benar masuk: mengetik di meja dengan layar menyala, ngopi di dapur saat sepi, tertidur saat malam, dan rapat bersama saat bagian penting sistem bermasalah. **Kalau bidangnya sepi lebih dari satu jam (siang hari), redakturnya keluar kantor dan keliling kota** lewat rutenya sendiri (videotron, taman kota, Pasar CodeIn, Galeri, Markas); kursinya di kantor kosong, dan dia bisa disapa di jalan. Sapa mereka untuk melihat kabar yang mereka olah dan membuka Buku Harian; terminal di dekat pintu membuka `news.codeinhub.my.id`.
 - Warkop CodeIn sengaja dikunci sebagai tantangan untuk anggota yang mau ikut membangun kota.
@@ -185,8 +185,11 @@ Situs diterbitkan lewat Cloudflare (Workers dengan aset statis) yang terhubung k
 
 ## Lisensi aset
 
-- Karakter dan sebagian ubin: RPG Urban Pack karya [Kenney](https://kenney.nl), CC0 1.0 (diwarnai ulang untuk kota 2.0). Lihat `assets/tiles/LISENSI-KENNEY.txt`.
-- Gedung, pohon, ubin alam, jembatan, lentera, delman, dan sepeda: digambar sendiri untuk CodeIn City, mengacu ke paket aset "CodeIn City Retro" milik CodeIn. Tidak ada aset dari game lain.
+- Karakter utama dan sebagian ubin: RPG Urban Pack karya [Kenney](https://kenney.nl), CC0 1.0 (diwarnai ulang untuk kota 2.0). Lihat `assets/tiles/LISENSI-KENNEY.txt`.
+- NPC tambahan (`orang_tambahan.png`), hewan kota (`hewan.png`), dan sebagian SFX langkah/aktivitas: [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) karya Pixel-Boy & AAA, CC0 1.0.
+- Efek suara UI, dialog, dan notifikasi (`assets/audio/sfx.*`): [blip8 sounds](https://sindriax.itch.io/blip8-sounds) karya sindriax, CC0 1.0.
+- Ikon musik pada atlas UI (`ikon-ui.png`): [1-bit Pixel Icons](https://nikoichu.itch.io/pixel-icons) karya Nikoichu, CC0 1.0.
+- Gedung, pohon, ubin alam, jembatan, lentera, delman, sepeda, ikon cuaca & UI (`ikon-ui.png`), baliho (`assets/sprites/baliho/`), dan lencana (`assets/sprites/lencana/`): aset kustom CodeIn City (100% bebas aset AI).
 - Data cuaca: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 - Musik: [High Quality 16-bit RPG Music](https://hydrogene.itch.io/high-quality-16-bit-music) karya Hydrogene, CC0 1.0 (Lively City, Peaceful Village, East Town, Ancient Library), diubah ke MP3 96 kbps.
 - Phaser: lisensi MIT. Lihat `vendor/PHASER-LICENSE.md`.

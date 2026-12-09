@@ -1,0 +1,22 @@
+{
+  "ukuran": 16,
+  "lebar": 32,
+  "tinggi": 48,
+  "hewan": {
+    "kucing": {
+      "frameStart": 0,
+      "frames": 2,
+      "y": 0
+    },
+    "kucing-hitam": {
+      "frameStart": 2,
+      "frames": 2,
+      "y": 16
+    },
+    "anjing": {
+      "frameStart": 4,
+      "frames": 2,
+      "y": 32
+    }
+  }
+}

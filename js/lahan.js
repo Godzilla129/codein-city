@@ -101,7 +101,10 @@ const Lahan = (() => {
     Panel.buka(`${NAMA[t.tanaman]} · lahan ${l.kode}`, [el("p", null, `Masih tumbuh. Siap panen ${sisaWaktu(t)}.`), ketLahan(l)],
       [{teks: "Tutup", utama: true}, {teks: "Cabut tanaman", aksi: () => cabut(p, t)}, {teks: "Lepas lahan", aksi: () => lepas(l)}]);
   }
-  const ketLahan = l => el("p", "redup", `Lahan ini tetap milikmu sampai ${tanggal(l.sampai)} selama kamu menanam atau memanen paling lambat ${data.hariTerbengkalai} hari sekali.`);
+  const ketLahan = l => {
+    const sewa = l.sewa_berakhir ? ` · sewa s.d. ${tanggal(l.sewa_berakhir)}` : "";
+    return el("p", "redup", `Aktif s.d. ${tanggal(l.sampai)}${sewa}. Tanam/panen minimal ${data.hariTerbengkalai} hari sekali agar tidak dilepas otomatis.`);
+  };
 
   async function tawarkan(p, l) {
     if (!Akun.sudahWarga()) { Akun.pastikan(`Membuka lahan ${l.kode} di Kebun Kota`, () => buka(p)); return; }
@@ -112,26 +115,31 @@ const Lahan = (() => {
       return;
     }
     const d = await Ekonomi.muat(), koin = d ? d.koin : 0, cukup = koin >= data.hargaBuka;
+    const sewaHari = data.sewaHari || 14;
     const isi = [
-      el("p", null, `Lahan ${l.kode} masih tidur. Buka lahan ini seharga ${data.hargaBuka} koin untuk mendapat ${data.petak} petak kebun di tengah kota.`),
+      el("p", null, `Lahan ${l.kode} masih tidur. Sewa lahan ini ${data.hargaBuka} koin / ${sewaHari} hari untuk mendapat ${data.petak} petak kebun di tengah kota.`),
       el("ul", "daftar-aturan", null),
       el("p", cukup ? "redup" : "pesan", cukup ? `Koinmu ${angka(koin)}.` : `Koinmu ${angka(koin)}, kurang ${angka(data.hargaBuka - koin)}. Kumpulkan dari mancing atau kebun halaman, lalu jual di Pasar CodeIn.`)];
-    [`Uang pembukaan masuk Kas Markas, kas bersama warga yang bisa dilihat siapa saja di Markas.`,
+    [`Syarat wajib: sudah punya kavling rumah di Perumahan CodeIn.`,
+     `Biaya sewa ${data.hargaBuka} koin (${sewaHari} hari) masuk Kas Markas.`,
      `Setiap menanam ada pajak tanam ${data.pajak}% dari harga jual panennya, juga masuk Kas Markas.`,
-     `Lahan kembali ke kota kalau ${data.hariTerbengkalai} hari tidak ditanami atau dipanen.`,
+     `Otomatis dilepas ke kota kalau ${data.hariTerbengkalai} hari tidak ditanami atau dipanen.`,
      `Satu warga satu lahan kota. Kebun di halaman rumahmu tetap bebas pajak.`].forEach(t => isi[1].append(el("li", null, t)));
     Panel.buka(`Buka lahan ${l.kode}?`, isi, [
-      {teks: `Buka lahan (${data.hargaBuka} koin)`, utama: true, nonaktif: !cukup, aksi: () => bukaLahan(p, l)}, {teks: "Nanti saja"}]);
+      {teks: `Sewa ${data.hargaBuka} koin (${sewaHari} hari)`, utama: true, nonaktif: !cukup, aksi: () => bukaLahan(p, l)}, {teks: "Nanti saja"}]);
   }
   async function bukaLahan(p, l) {
     try {
       const h = await Akun.kirim("/api/lahan/buka", {lahan: l.kode});
       await muat(); Ekonomi.muat();
       Kota.ucap(`Lahan ${h.lahan} jadi milikku!`);
-      Kota.kabar(`Lahan ${h.lahan} terbuka. ${data.hargaBuka} koin masuk Kas Markas.`);
+      Kota.kabar(`Lahan ${h.lahan} terbuka (${data.sewaHari || 14} hari). ${data.hargaBuka} koin masuk Kas Markas.`);
       pilihBibit(p, `Lahan ${h.lahan} sudah milikmu. Mau tanam apa dulu?`);
     } catch (e) {
-      Panel.buka("Belum terbuka", [el("p", null, e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message)], [{teks: "Tutup"}]);
+      const tombol = e.status === 403
+        ? [{teks: "Ke Perumahan CodeIn", utama: true, aksi: () => Kota.keTempat("perumahan", "gerbang-kota")}, {teks: "Tutup"}]
+        : [{teks: "Tutup"}];
+      Panel.buka("Belum terbuka", [el("p", null, e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message)], tombol);
       muat().catch(() => {});
     }
   }
@@ -167,6 +175,7 @@ const Lahan = (() => {
       const h = await Akun.kirim("/api/lahan/tanam", {petak: p.petak, tanaman: b.tanaman});
       simpanLokal(h.lahan, l => { l.tanaman = l.tanaman.filter(x => x.petak !== p.petak).concat([{petak: p.petak, tanaman: b.tanaman, ditanam: h.ditanam, siap: h.siap}]); l.sampai = h.sampai; });
       Panel.tutup(); Ekonomi.muat();
+      if (typeof Suara !== "undefined") Suara.putar("kebun-tanam", 0.5);
       Kota.ucap(`Menanam ${b.nama.toLowerCase()}!`);
       Kota.kabar(`Pajak tanam ${h.pajak} koin masuk Kas Markas.`);
     } catch (e) { pilihBibit(p, "Belum tertanam: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message)); }
@@ -176,6 +185,7 @@ const Lahan = (() => {
       const h = await Akun.kirim("/api/lahan/panen", {petak: p.petak});
       simpanLokal(h.lahan, l => { l.tanaman = l.tanaman.filter(x => x.petak !== p.petak); l.sampai = h.sampai; });
       Ekonomi.muat();
+      if (typeof Suara !== "undefined") Suara.putar("kebun-panen", 0.55);
       Kota.ucap(`Panen ${h.panen.nama.toLowerCase()}!`);
       Kota.kabar(`${h.panen.nama} masuk tas. Jual ke Bu Sayur di Pasar CodeIn: ${h.panen.harga} koin.`);
     } catch (e) { Kota.kabar("Belum bisa panen: " + e.message); muat().catch(() => {}); }

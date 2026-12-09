@@ -79,7 +79,11 @@ const Papan = (() => {
     if (k !== "siap") { e.classList.add("kosong"); e.replaceChildren(el("span", "pw-catatan", k === "memuat" ? "Memuat baliho…" : "Baliho belum bisa dimuat.")); return; }
     if (!s || s.empty) {
       e.classList.add("kosong");
-      e.replaceChildren(el("b", "pw-judul", "Baliho kosong"), el("span", "pw-catatan", "Pasang proyekmu di sini, gratis."));
+      const sumber = (s && s.id ? s.id : 1) % 2 === 1 ? "assets/sprites/baliho/baliho-kirim-proyek.png" : "assets/sprites/baliho/baliho-codein-komunitas.png";
+      const img = el("img", "baliho-ilustrasi");
+      img.src = sumber; img.alt = ""; img.loading = "lazy";
+      img.onerror = () => { img.remove(); };
+      e.replaceChildren(img, el("b", "pw-judul", "Baliho kosong"), el("span", "pw-catatan", "Pasang proyekmu di sini, gratis."));
       return;
     }
     e.style.setProperty("--tema", s.theme);
@@ -172,7 +176,11 @@ const Papan = (() => {
       Panel.buka("Baliho", isi, [{teks: "Tutup"}]); return;
     }
     if (!s || s.empty) {
-      isi.push(paragraf("Baliho ini belum ada isinya."),
+      const img = el("img", "baliho-contoh");
+      img.src = n % 2 === 1 ? "assets/sprites/baliho/baliho-kirim-proyek.png" : "assets/sprites/baliho/baliho-codein-komunitas.png";
+      img.alt = "Contoh baliho proyek CodeIn"; img.width = 80; img.height = 64;
+      img.onerror = () => img.remove();
+      isi.push(img, paragraf("Baliho ini belum ada isinya."),
         paragraf("Anggota CodeIn boleh memasang proyek, acara, atau portofolio di sini, gratis. Daftarnya lewat Kak Rani di meja resepsionis Markas CodeIn."));
       Panel.buka("Baliho kosong", isi, [{...ajukan, utama: true}, {teks: "Tutup"}]); return;
     }
@@ -188,7 +196,14 @@ const Papan = (() => {
     if (keadaan.slot !== "siap") isi.push(keadaanP(keadaan.slot, "Memuat daftar proyek…", "Daftar proyek belum bisa dimuat. CodeIn News mungkin sedang tidak terjangkau, coba lagi sebentar."));
     else {
       const tayang = slot.filter(s => !s.empty), kosong = JUMLAH - tayang.length;
-      if (!tayang.length) isi.push(el("p", "redup", "Belum ada proyek yang tayang. Punyamu bisa jadi yang pertama."));
+      if (!tayang.length) {
+        const baris = el("div", "galeri-kosong-ilustrasi");
+        for (const [src, alt] of [["assets/sprites/baliho/baliho-codein-komunitas.png", "Baliho CodeIn Komunitas"], ["assets/sprites/baliho/baliho-kirim-proyek.png", "Baliho Kirim Proyek"]]) {
+          const im = el("img", "baliho-contoh"); im.src = src; im.alt = alt; im.width = 80; im.height = 64; im.onerror = () => im.remove();
+          baris.append(im);
+        }
+        isi.push(baris, el("p", "redup", "Belum ada proyek yang tayang. Punyamu bisa jadi yang pertama."));
+      }
       else {
         const ul = el("ul", "galeri");
         for (const s of tayang) {
@@ -204,8 +219,12 @@ const Papan = (() => {
       isi.push(el("p", "redup", kosong ? `${kosong} dari ${JUMLAH} baliho masih kosong.` : "Semua baliho sedang terisi. Pengajuan baru masuk antrean admin."));
     }
     isi.push(el("p", "redup", "Mau memasang baliho atau menghosting proyekmu? Daftarnya lewat Kak Rani di meja resepsionis Markas CodeIn."));
-    Panel.buka("Galeri Showcase", isi, [{teks: "Antar ke Kak Rani", utama: true, aksi: () => Kota.keResepsionis()},
-      {teks: "Direktori proyek", aksi: () => RumahProyek.direktori()}, {teks: "Tutup"}]);
+    Panel.buka("Galeri Showcase", isi, [
+      {teks: "Tur Karya", utama: true, aksi: () => RumahProyek.turKarya(0)},
+      {teks: "Antar ke Kak Rani", aksi: () => Kota.keResepsionis()},
+      {teks: "Direktori proyek", aksi: () => RumahProyek.direktori()},
+      {teks: "Tutup"}
+    ]);
   }
 
   /* ---------- formulir pengajuan baliho ---------- */

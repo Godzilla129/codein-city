@@ -13,6 +13,8 @@ const Acara = (() => {
   const API = ((lokal && new URLSearchParams(location.search).get("api")) || KOTA.news).replace(/\/+$/, "");
   const PENGALAMAN = [["belum", "Belum pernah"], ["sedikit", "Pernah sedikit"], ["biasa", "Sudah biasa"]];
   let acara = [], saya = {}, isian = {};
+  let pendingHadir = (new URLSearchParams(location.search).get("hadir") || "").trim();
+  let sedangHadir = false;
   // pendaftaran tamu yang dikirim dari peramban ini: {id acara: nomor urut}, supaya tidak mendaftar dua kali
   let tamu = {};
   try { tamu = JSON.parse(localStorage.getItem("codein-acara-tamu") || "{}") || {}; } catch (e) { tamu = {}; }
@@ -199,9 +201,58 @@ const Acara = (() => {
     return a ? `📅 ${a.judul} · ${tanggal(a, {weekday: "short", day: "numeric", month: "short"})}. Daftar di sini atau lewat Kak Rani.` : "";
   }
 
+  async function klaimHadir(kode) {
+    if (!kode || sedangHadir) return;
+    sedangHadir = true;
+    try {
+      const h = await Akun.kirim("/api/acara/hadir", {kode});
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.has("hadir")) { u.searchParams.delete("hadir"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+      } catch (e) { /* abaikan */ }
+      if (h.sudah_hadir) {
+        Panel.buka("Check-in Acara", [el("p", null, `Kamu sudah tercatat hadir di ${h.acara || "acara ini"}.`)], [{teks: "Siap"}]);
+      } else {
+        if (typeof Suara !== "undefined") {
+          Suara.putar("hadiah", 0.6);
+          setTimeout(() => Suara.putar("lencana", 0.6), 260);
+        }
+        if (typeof Ekonomi !== "undefined") Ekonomi.muat();
+        Panel.buka("Check-in Acara Berhasil!", [
+          el("p", null, `Terima kasih sudah hadir di ${h.acara || "acara CodeIn"}!`),
+          el("p", "berhasil", `+${h.koin_dapat || 80} koin & lencana Hadir Acara ditambahkan ke akunmu.`),
+        ], [{teks: "Mantap", utama: true}]);
+      }
+    } catch (e) {
+      if (e.status === 401) { pendingHadir = kode; return; }
+      Panel.buka("Check-in Acara", [
+        el("p", null, e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi. Coba lagi sebentar." : (e.message || "Kode kehadiran tidak berlaku saat ini.")),
+      ], [{teks: "Tutup"}]);
+    } finally {
+      sedangHadir = false;
+    }
+  }
+
+  function cekHadir(bolehPrompt = false) {
+    if (!pendingHadir) return;
+    if (Akun.sudahWarga()) {
+      const k = pendingHadir;
+      pendingHadir = "";
+      klaimHadir(k);
+    } else if (bolehPrompt && Akun.keadaan() !== "memuat") {
+      const k = pendingHadir;
+      Akun.pastikan(`Check-in acara (${k}) dan klaim +80 koin`, () => cekHadir(false));
+    }
+  }
+
   muat();
   setInterval(() => { if (!document.hidden) muat(); }, 5 * 60 * 1000);
-  Akun.saatBerubah(k => { if (k !== "memuat") muatSaya().then(() => Papan.segarkanGabus()); });
+  Akun.saatBerubah(k => {
+    if (k !== "memuat") {
+      muatSaya().then(() => Papan.segarkanGabus());
+      if (k === "warga" && Akun.sudahWarga()) cekHadir(false);
+    }
+  });
 
-  return {papan, pilih, terbuka, tempelan, buka, muat};
+  return {papan, pilih, terbuka, tempelan, buka, muat, cekHadir, daftarGI: () => acara.filter(a => a.kategori === "gi_ft")};
 })();

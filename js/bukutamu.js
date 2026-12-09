@@ -100,6 +100,34 @@ const BukuTamu = (() => {
     if (pesan) { const s = el("p", "pesan"); s.setAttribute("role", "status"); s.textContent = pesan; isi.push(s); }
     isi.push(el("p", "redup", d.milikku ? "Ini buku tamu rumahmu. Tulisan tamu muncul di sini, dan kamu boleh menghapusnya."
       : `Tinggalkan salam untuk ${d.pemilik}. Satu tulisan per hari, dan pemiliknya akan melihatnya saat datang ke kota.`));
+
+    if (Array.isArray(d.tamu_terakhir) && d.tamu_terakhir.length) {
+      isi.push(el("h3", null, "5 Tamu Terakhir"));
+      const ulTamu = el("ul", "buku-tamu tamu-terakhir");
+      for (const t of d.tamu_terakhir.slice(0, 5)) {
+        const li = el("li", "tamu-baris");
+        const muka = el("span", "muka kecil");
+        muka.style.backgroundPosition = `calc(var(--s) * -16px) calc(var(--s) * -${(t.karakter || 0) * 48}px)`;
+        const meta = el("div", "tamu-isi");
+        const kep = el("div", "tamu-kepala");
+        kep.append(el("b", null, t.nama), el("span", "redup", lalu(t.waktu)));
+        meta.append(kep);
+        if (t.reaksi) meta.append(el("p", "redup", `“${t.reaksi}”`));
+        li.append(muka, meta);
+        if (w && t.kavling_kode && t.kavling_kode !== p.kavling) {
+          const kb = el("button", "tbl kecil", "Kunjungi balik");
+          kb.type = "button";
+          kb.onclick = () => {
+            Panel.tutup();
+            Kota.keTempat("perumahan", "kav-" + t.kavling_kode);
+          };
+          li.append(kb);
+        }
+        ulTamu.append(li);
+      }
+      isi.push(ulTamu);
+    }
+
     const ul = el("ul", "buku-tamu");
     d.tulisan.forEach(t => ul.append(baris(t, d.milikku || (w && t.penulis.kode === w.kode), p.kavling)));
     if (!d.tulisan.length) ul.append(el("li", "redup kosong", d.milikku ? "Belum ada tamu yang menulis. Ajak teman mampir, ya." : "Belum ada tulisan. Jadilah yang pertama."));
@@ -121,21 +149,51 @@ const BukuTamu = (() => {
   }
   function formulir(p, d) {
     const f = el("form", "tulis-tamu");
-    const pil = el("div", "salam-siap"); pil.setAttribute("role", "group"); pil.setAttribute("aria-label", "Salam siap pakai");
+    const pil = el("div", "salam-siap"); pil.setAttribute("role", "group"); pil.setAttribute("aria-label", "Reaksi dan salam siap pakai");
     const masukan = el("input"); masukan.type = "text"; masukan.maxLength = MAKS; masukan.placeholder = "Tulis salammu sendiri";
     masukan.setAttribute("aria-label", "Salam untuk buku tamu"); masukan.autocomplete = "off";
     const sisa = el("span", "redup sisa", `0/${MAKS}`);
     const hitung = () => { sisa.textContent = `${masukan.value.length}/${MAKS}`; };
     masukan.addEventListener("input", hitung);
-    SALAM.forEach(s => {
+
+    let reaksiPilih = "";
+    const daftarSalam = Array.isArray(d.reaksi_preset) && d.reaksi_preset.length ? d.reaksi_preset : SALAM;
+    daftarSalam.forEach(s => {
       const b = el("button", "chip", s); b.type = "button";
-      b.onclick = () => { masukan.value = s; hitung(); masukan.focus(); };
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => {
+        reaksiPilih = s;
+        [...pil.children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+        if (!masukan.value.trim()) { masukan.value = s; hitung(); }
+      };
       pil.append(b);
     });
+
+    // Oleh-oleh simbolis 0 / 5 / 10 koin -> masuk Kas Markas
+    let olehPilih = 0;
+    const koinSaya = Ekonomi.koin();
+    const pilihanOleh = Array.isArray(d.oleh_oleh_pilihan) ? d.oleh_oleh_pilihan : [0, 5, 10];
+    const olehBox = el("div", "salam-siap");
+    olehBox.setAttribute("role", "group"); olehBox.setAttribute("aria-label", "Oleh-oleh ke Kas Markas");
+    pilihanOleh.forEach(jml => {
+      const b = el("button", "chip", jml ? `+${jml} koin` : "Tanpa oleh-oleh");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(jml === 0));
+      if (jml > 0 && (d.sudah_oleh_oleh || (typeof koinSaya === "number" && koinSaya < jml))) b.disabled = true;
+      b.onclick = () => {
+        olehPilih = jml;
+        [...olehBox.children].forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      };
+      olehBox.append(b);
+    });
+    const ketOleh = el("span", "redup", d.sudah_oleh_oleh
+      ? "Kamu sudah mengirim oleh-oleh ke Kas Markas hari ini untuk rumah ini."
+      : "Oleh-oleh simbolis (0/5/10 koin) disetor ke Kas Markas, bukan ke pemilik rumah (maks 1×/hari).");
+
     const kirim = el("button", "tbl utama", "Tulis di buku tamu"); kirim.type = "submit";
     const baris = el("div", "tulis-baris"); baris.append(masukan, kirim);
     const salah = el("p", "pesan"); salah.setAttribute("role", "status");
-    f.append(pil, baris, sisa, salah);
+    f.append(pil, olehBox, ketOleh, baris, sisa, salah);
     // tombol keyboard di dalam kotak teks tidak boleh menggerakkan pemain
     masukan.addEventListener("keydown", e => e.stopPropagation());
     f.addEventListener("submit", async e => {
@@ -144,9 +202,13 @@ const BukuTamu = (() => {
       if (teks.length < 2) { salah.textContent = "Tulis salam singkat dulu, ya."; masukan.focus(); return; }
       kirim.disabled = true; salah.textContent = "Menulis…";
       try {
-        await Akun.kirim(`/api/bukutamu/${p.kavling}`, {isi: teks});
+        await Akun.kirim(`/api/bukutamu/${p.kavling}`, {isi: teks, reaksi: reaksiPilih, oleh_oleh: olehPilih});
+        if (olehPilih > 0) {
+          if (typeof Suara !== "undefined") Suara.putar("toko-koin", 0.5);
+          Ekonomi.muat();
+        }
         Kota.ucap("Menulis di buku tamu.");
-        buka(p, `Salammu sudah tertulis di buku tamu ${d.pemilik}.`);
+        buka(p, `Salammu sudah tertulis di buku tamu ${d.pemilik}.` + (olehPilih ? ` (+${olehPilih} koin ke Kas Markas)` : ""));
       } catch (err) {
         kirim.disabled = false;
         salah.textContent = err instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : err.message;

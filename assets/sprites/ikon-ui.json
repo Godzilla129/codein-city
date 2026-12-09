@@ -1,0 +1,87 @@
+{
+  "ukuran": 16,
+  "lebar": 320,
+  "tinggi": 16,
+  "ikon": {
+    "cuaca-cerah": {
+      "x": 0,
+      "y": 0
+    },
+    "cuaca-cerah-berawan": {
+      "x": 16,
+      "y": 0
+    },
+    "cuaca-berawan": {
+      "x": 32,
+      "y": 0
+    },
+    "cuaca-hujan": {
+      "x": 48,
+      "y": 0
+    },
+    "cuaca-badai": {
+      "x": 64,
+      "y": 0
+    },
+    "cuaca-malam": {
+      "x": 80,
+      "y": 0
+    },
+    "cuaca-gerimis": {
+      "x": 96,
+      "y": 0
+    },
+    "cuaca-kabut": {
+      "x": 112,
+      "y": 0
+    },
+    "ikon-folder": {
+      "x": 128,
+      "y": 0
+    },
+    "ikon-investasi": {
+      "x": 144,
+      "y": 0
+    },
+    "ikon-kopi": {
+      "x": 160,
+      "y": 0
+    },
+    "ikon-proyek": {
+      "x": 176,
+      "y": 0
+    },
+    "ikon-tempat": {
+      "x": 192,
+      "y": 0
+    },
+    "ikon-undo": {
+      "x": 208,
+      "y": 0
+    },
+    "ikon-musik": {
+      "x": 224,
+      "y": 0
+    },
+    "ikon-musik-mati": {
+      "x": 240,
+      "y": 0
+    },
+    "ikon-tas": {
+      "x": 256,
+      "y": 0
+    },
+    "ikon-profil": {
+      "x": 272,
+      "y": 0
+    },
+    "ikon-koin": {
+      "x": 288,
+      "y": 0
+    },
+    "ikon-chat": {
+      "x": 304,
+      "y": 0
+    }
+  }
+}

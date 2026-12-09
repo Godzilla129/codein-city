@@ -12,6 +12,7 @@ const Gerbang = (() => {
   const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const q = new URLSearchParams(location.search);
   const lewati = lokal && q.has("uji");
+  const tamuLangsung = lokal && q.has("tamu");
   const API = ((lokal && q.get("api")) || KOTA.news).replace(/\/+$/, "");
   const g = $("gerbang"), sambut = $("gerbang-sambut"), tentang = $("gerbang-tentang"), pesan = $("gerbang-pesan");
   let sibuk = false, intip = false, kabar = null, jedaRamai = null;
@@ -99,7 +100,22 @@ const Gerbang = (() => {
       return b;
     }));
     $("gerbang-foto").hidden = !foto.length;
-    sambut.querySelector(".gerbang-isi").classList.toggle("tanpa-samping", $("gerbang-acara").hidden && $("gerbang-foto").hidden);
+    try {
+      const rw = await fetch(API + "/api/kota/warta", {headers: {Accept: "application/json"}});
+      const dw = rw.ok ? await rw.json() : null;
+      const butir = dw && Array.isArray(dw.butir) ? dw.butir.slice(0, 3) : [];
+      const wEl = $("gerbang-warta"), wUl = $("gerbang-warta-daftar");
+      if (wEl && wUl) {
+        wUl.replaceChildren(...butir.map(b => {
+          const li = el("li");
+          li.append(el("b", null, (b.judul || "Kabar") + ": "), document.createTextNode(b.teks || ""));
+          return li;
+        }));
+        wEl.hidden = !butir.length;
+      }
+    } catch (e) { if ($("gerbang-warta")) $("gerbang-warta").hidden = true; }
+    sambut.querySelector(".gerbang-isi").classList.toggle("tanpa-samping",
+      $("gerbang-acara").hidden && $("gerbang-foto").hidden && (!$("gerbang-warta") || $("gerbang-warta").hidden));
     muatSapa();
   }
   // kabar buku tamu untuk warga yang kembali: tulisan baru dan tamu yang mampir ke rumahnya
@@ -150,10 +166,17 @@ const Gerbang = (() => {
   $("btn-kembali-gerbang").onclick = () => lihat("sambut");
 
   // cuaca Bengkulu di pojok gerbang (js/cuaca.js memanggil ini saat datanya datang)
-  function cuaca(teks) {
+  function cuaca(info) {
     const c = $("gerbang-cuaca");
-    c.hidden = !teks; if (teks) c.textContent = `Bengkulu sekarang: ${teks}`;
+    if (!info) { c.hidden = true; return; }
+    c.hidden = false;
+    if (typeof info === "string") { c.textContent = `Bengkulu sekarang: ${info}`; return; }
+    c.replaceChildren(
+      document.createTextNode("Bengkulu sekarang: "),
+      Ikon.el(info.ikon, info.cadangan || ""),
+      document.createTextNode(` ${info.teks}, ${info.suhu}°C`)
+    );
   }
 
-  return {tampil, tutup, terbuka, lewati, cuaca, masukKota, mengintip: () => intip, selesaiIntip: berhentiIntip};
+  return {tampil, tutup, terbuka, lewati, tamuLangsung, mulaiIntip, cuaca, masukKota, mengintip: () => intip, selesaiIntip: berhentiIntip};
 })();

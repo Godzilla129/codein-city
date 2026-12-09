@@ -25,6 +25,7 @@ const Kota = (() => {
 
   let adegan = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
   let pintu = [], papan = [], dekat = null, tempel = [], lapisanMalam = null, cahaya = [], kunang = [], faseKini = null, balonSaya = null;
+  let langkahJeda = 0, langkahGiliran = 0;
   const tekan = new Set();          // tombol keyboard yang sedang ditekan
   const saatSiapList = [], tiapBingkaiList = [];      // dipanggil berkas lain (lalulintas.js, ramai.js)
 
@@ -50,12 +51,21 @@ const Kota = (() => {
     if (h < 6.5) return {nama: "Fajar", warna: 0xd9b8e8, alfa: .4, lampu: true};
     return {nama: "Siang", warna: 0xffffff, alfa: 0, lampu: false};
   }
-  // cuaca Bengkulu (js/cuaca.js): label di bilah atas, dan lampu jalan ikut menyala saat mendung atau hujan
-  let cuacaKini = {label: "", judul: "", lampu: false, kunang: true};
+  // cuaca Bengkulu (js/cuaca.js): label ikon & suhu di bilah atas, dan lampu jalan ikut menyala saat mendung atau hujan
+  let cuacaKini = {ikon: "", ikonCadangan: "", suhu: null, judul: "", lampu: false, kunang: true};
   function terapkanWaktu() {
     const f = fase(), h = jamWIB(), jj = String(Math.floor(h)).padStart(2, "0"), mm = String(Math.floor(h % 1 * 60)).padStart(2, "0");
-    $("jam").textContent = `${waktu().nama} · ${jj}.${mm} WIB` + (cuacaKini.label ? ` · ${cuacaKini.label}` : "");
-    $("jam").title = cuacaKini.judul;
+    const jamEl = $("jam");
+    if (cuacaKini.suhu !== null && cuacaKini.ikon) {
+      jamEl.replaceChildren(
+        document.createTextNode(`${waktu().nama} · ${jj}.${mm} WIB · `),
+        Ikon.el(cuacaKini.ikon, cuacaKini.ikonCadangan || ""),
+        document.createTextNode(` ${cuacaKini.suhu}°`)
+      );
+    } else {
+      jamEl.textContent = `${waktu().nama} · ${jj}.${mm} WIB`;
+    }
+    jamEl.title = cuacaKini.judul;
     document.body.dataset.fase = f.nama;          // dipakai CSS: baliho di luar sedikit meredup saat langit gelap
     const lampu = f.lampu || cuacaKini.lampu, kunci = `${f.nama}|${lampu}|${cuacaKini.kunang}`;
     if (!adegan || !lapisanMalam || faseKini === kunci) return;
@@ -68,13 +78,20 @@ const Kota = (() => {
   // nama di atas kepala naik sedikit saat warga berpayung, supaya tidak menimpa payungnya
   const angkatNama = () => cuacaKini.payung ? 7 : 0;
 
-  /* ---------- teks HTML yang menempel pada titik di dunia ---------- */
-  function tempelkan(elemen, ambilPosisi) { $("label").append(elemen); const t = {elemen, ambilPosisi}; tempel.push(t); return t; }
+  /* ---------- teks HTML yang menempel pada titik di dunia (dengan viewport culling +96px) ---------- */
+  function tempelkan(elemen, ambilPosisi) { $("label").append(elemen); const t = {elemen, ambilPosisi, _tampil: undefined}; tempel.push(t); return t; }
   function lepaskan(t) { t.elemen.remove(); tempel = tempel.filter(x => x !== t); }
   function perbaruiTempel() {
     const cam = adegan.cameras.main, v = cam.worldView, z = cam.zoom;
+    const minX = v.x - 96, maxX = v.right + 96, minY = v.y - 96, maxY = v.bottom + 96;
     for (const t of tempel) {
       const [wx, wy] = t.ambilPosisi();
+      const masuk = wx >= minX && wx <= maxX && wy >= minY && wy <= maxY;
+      if (!masuk) {
+        if (t._tampil !== false) { t._tampil = false; t.elemen.style.display = "none"; }
+        continue;
+      }
+      if (t._tampil !== true) { t._tampil = true; t.elemen.style.display = ""; }
       t.elemen.style.transform = `translate(${Math.round((wx - v.x) * z)}px, ${Math.round((wy - v.y) * z)}px) translate(-50%, -100%)`;
     }
   }
@@ -135,12 +152,18 @@ const Kota = (() => {
     preload() {
       this.load.on("progress", v => muatDengar.forEach(f => f(v)));
       this.load.once("complete", () => { sudahMuat = true; muatDengar.forEach(f => f(1)); });
-      for (const n of PETA) if (!this.cache.tilemap.exists(n)) this.load.tilemapTiledJSON(n, `assets/maps/${n}.tmj`);
+      // Lazy-load 7 peta non-kota: muat HANYA peta awal (kota.tmj) saat preload!
+      const awal = this.kunciPeta || "kota";
+      if (!this.cache.tilemap.exists(awal)) this.load.tilemapTiledJSON(awal, `assets/maps/${awal}.tmj`);
       if (!this.textures.exists("ubin")) {
         this.load.image("ubin", "assets/tiles/urban.png");
         this.load.spritesheet("orang", "assets/sprites/orang.png", {frameWidth: T, frameHeight: T});
         this.load.image("ruang", "assets/tiles/ruang.png");
         this.load.atlas("benda", "assets/sprites/gedung.png", "assets/sprites/gedung.json");
+        this.load.spritesheet("hewan", "assets/sprites/hewan.png", {frameWidth: T, frameHeight: T});
+        if (Array.isArray(KOTA.warga) && KOTA.warga.some(w => w.tambahan)) {
+          this.load.spritesheet("orang-tambahan", "assets/sprites/orang_tambahan.png", {frameWidth: T, frameHeight: T});
+        }
       }
     }
 
@@ -204,6 +227,12 @@ const Kota = (() => {
         if (!this.anims.exists(`jalan-${k}-${a}`)) this.anims.create({key: `jalan-${k}-${a}`, frameRate: 8, repeat: -1,
           frames: [1, 0, 2, 0].map(l => ({key: "orang", frame: frame(k, a, l)}))});
       });
+      if (this.textures.exists("orang-tambahan")) {
+        for (let k = 0; k < (KOTA.lembarTambahan || 14); k++) Object.keys(KOLOM).forEach(a => {
+          if (!this.anims.exists(`jalan-t-${k}-${a}`)) this.anims.create({key: `jalan-t-${k}-${a}`, frameRate: 8, repeat: -1,
+            frames: [1, 0, 2, 0].map(l => ({key: "orang-tambahan", frame: frame(k, a, l)}))});
+        });
+      }
 
       // pemain: muncul di depan pintu yang baru dilewati, di posisi terakhir (sepulang dari CodeIn News), atau di titik mulai
       const asal = this.dariPintu && pintu.find(p => p.id === this.dariPintu);
@@ -270,16 +299,34 @@ const Kota = (() => {
         }
         cahaya = titik.filter(o => o.name === "lampu").map(o =>
           this.add.image(o.x, o.y + 6, "cahaya").setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setAlpha(.55).setDepth(7001).setVisible(false));
-        // kunang-kunang malam di sekitar pepohonan dalam kota
+        // kunang-kunang malam di sekitar pepohonan dalam kota (mendukung objek benda, titik "kunang", dan tile layer pohon)
         if (!this.textures.exists("kunang")) {
           const kanvas = this.textures.createCanvas("kunang", 5, 5), c = kanvas.getContext();
           c.fillStyle = "rgba(255,236,150,.45)"; c.fillRect(1, 0, 3, 5); c.fillRect(0, 1, 5, 3);
           c.fillStyle = "#fff4b8"; c.fillRect(2, 1, 1, 3); c.fillRect(1, 2, 3, 1); kanvas.refresh();
         }
-        const pohon = lapis("benda").filter(o => o.name.startsWith("pohon") && o.x > 4 * T && o.x < lebar - 5 * T && o.y > 6 * T && o.y < tinggi - 4 * T);
+        const titikKunang = titik.filter(o => o.name === "kunang").map(o => ({x: o.x, y: o.y}));
+        const bendaPohon = lapis("benda").filter(o => o.name.startsWith("pohon") && o.x > 4 * T && o.x < lebar - 5 * T && o.y > 6 * T && o.y < tinggi - 4 * T)
+          .map(o => ({x: o.x + 8, y: o.y - 14}));
+        const POHON_GID = new Set([233, 234, 260, 261, 287, 288, 314, 341]);
+        const tilePohon = [];
+        if (!titikKunang.length && !bendaPohon.length) {
+          const hiasanLayer = peta.getLayer("hiasan");
+          const atasLayer = peta.getLayer("atas");
+          for (let ty = 6; ty < peta.height - 4; ty++) {
+            for (let tx = 5; tx < peta.width - 5; tx++) {
+              const th = hiasanLayer && hiasanLayer.data[ty] && hiasanLayer.data[ty][tx];
+              const ta = atasLayer && atasLayer.data[ty] && atasLayer.data[ty][tx];
+              if ((th && POHON_GID.has(th.index)) || (ta && POHON_GID.has(ta.index))) {
+                tilePohon.push({x: tx * T + 8, y: ty * T});
+              }
+            }
+          }
+        }
+        const pohon = titikKunang.length ? titikKunang : (bendaPohon.length ? bendaPohon : tilePohon);
         for (let i = 0; i < 18 && pohon.length; i++) {
           const o = pohon.splice(Math.floor(Math.random() * pohon.length), 1)[0];
-          const k = this.add.image(o.x + 4 + Math.random() * 12, o.y - 14 - Math.random() * 14, "kunang").setBlendMode(Phaser.BlendModes.ADD).setDepth(7003).setVisible(false);
+          const k = this.add.image(o.x - 4 + Math.random() * 12, o.y - Math.random() * 14, "kunang").setBlendMode(Phaser.BlendModes.ADD).setDepth(7003).setVisible(false);
           if (!tenang) {
             this.tweens.add({targets: k, alpha: .2, duration: 700 + Math.random() * 900, yoyo: true, repeat: -1, delay: Math.random() * 1000});
             this.tweens.add({targets: k, x: k.x + 10 - Math.random() * 20, y: k.y - 4 - Math.random() * 8, duration: 2600 + Math.random() * 2400, yoyo: true, repeat: -1, ease: "Sine.easeInOut"});
@@ -328,12 +375,34 @@ const Kota = (() => {
         arah = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "kiri" : "kanan") : (vy < 0 ? "atas" : "bawah");
         pemain.anims.play(`jalan-${k}-${arah}`, true);
         if (!pernahJalan) { pernahJalan = true; $("petunjuk").hidden = true; }
-      } else { pemain.anims.stop(); pemain.setFrame(frame(k, arah, 0)); }
+        if ((langkahJeda -= dt) <= 0) {
+          langkahJeda = 270;
+          langkahGiliran = langkahGiliran ? 0 : 1;
+          const sfx = jenisLangkah(pemain.x, pemain.y);
+          if (typeof Suara !== "undefined") Suara.putar(`${sfx}-${langkahGiliran + 1}`, 0.25, 180);
+        }
+      } else { pemain.anims.stop(); pemain.setFrame(frame(k, arah, 0)); langkahJeda = 0; }
       pemain.setDepth(10 + pemain.y);
 
       cariTerdekat();
       for (const f of tiapBingkaiList) f(dt);
     }
+  }
+
+  function jenisLangkah(px, py) {
+    if (!adegan || !adegan.peta) return "langkah-batu";
+    const peta = adegan.peta, tx = Math.floor(px / T), ty = Math.floor(py / T);
+    if (!LUAR.includes(ruang)) {
+      return (ruang === "galeri" || ruang === "komunitas") ? "langkah-batu" : "langkah-kayu";
+    }
+    const jln = peta.getTileAt(tx, ty, false, "jalan");
+    if (jln && jln.index > 0) {
+      return jln.index >= 487 ? "langkah-kayu" : "langkah-batu";
+    }
+    const tnh = peta.getTileAt(tx, ty, false, "tanah");
+    if (tnh && tnh.index >= 487) return "langkah-kayu";
+    if (tnh && tnh.properties && tnh.properties.rumput) return "langkah-rumput";
+    return "langkah-batu";
   }
 
   // Mode yang menahan pemain di tempat (mancing, menata rumah): pemain tidak berjalan, tombol aksi dan ketukan peta tidak bekerja.
@@ -351,7 +420,8 @@ const Kota = (() => {
             rumah: () => "Ketuk pintu", info: () => "Baca papan", sapa: () => `Sapa ${p.penghuni}`, redaksi: () => `Sapa ${p.penghuni}`,
             proyek: () => p.proyek ? `Kunjungi ${p.proyek.judul}` : "Lihat rumah kosong", kavling: () => Perumahan.teksAksi(p), petak: () => Kebun.teksAksi(p),
             bukutamu: () => BukuTamu.teksAksi(p), lahan: () => Lahan.teksAksi(p), kas: () => "Lihat Kas Markas",
-            "kunci-rumah": () => Perumahan.teksKunci(), menara: () => "Lihat jam dan server", album: () => "Buka katalog album", foto: () => "Lihat foto",
+            "kunci-rumah": () => Perumahan.teksKunci(), "komputer-proyek": () => "Buka Komputer Proyek",
+            menara: () => "Lihat jam dan server", album: () => "Buka katalog album", foto: () => "Lihat foto",
             "ruang-album": () => "Masuk ruang album",
             "galeri-investasi": () => "Lihat Galeri Investasi"}[p.tujuan];
     return (teks && teks()) || (p.id === "papan" ? "Baca pengumuman" : `Lihat ${p.nama}`);
@@ -371,7 +441,7 @@ const Kota = (() => {
       else {
         const w = Warga.terdekat(pemain.x, pemain.y);
         if (w) baru = {kunci: "w:" + w.def.nama, warga: w, teks: `Sapa ${w.def.nama}`};
-        else if (Mancing.bisa()) baru = {kunci: "m:" + arah, mancing: true, teks: "🎣 Mancing"};
+        else if (Mancing.bisa()) baru = {kunci: "m:" + arah, mancing: true, teks: "Mancing"};
         else if (ruang === "redaksi") {
           const a = Redaksi.terdekat(pemain.x, pemain.y);
           if (a) baru = {kunci: "r:" + a.def.nama, redaksi: a.def.nama, teks: `Sapa ${a.def.nama}`};
@@ -388,12 +458,26 @@ const Kota = (() => {
     if (dekat.mancing) Mancing.mulai(); else if (dekat.warga) Warga.sapa(dekat.warga); else if (dekat.redaksi) Redaksi.buka(dekat.redaksi); else lewat(dekat.pintu);
     return true;
   }
-  // Ganti peta seketika; peta baru muncul dengan fade-in dari gelap. Tidak menunggu animasi fade-out selesai,
-  // supaya perpindahan tidak tertahan di browser yang jarang menggambar ulang (tab latar, mode hemat daya).
+  // Ganti peta seketika jika sudah ada di cache, atau lazy-load .tmj on demand.
   function gantiPeta(kunci, pintuId) {
-    if (pindah) return;
+    if (pindah || !adegan || !PETA.includes(kunci)) return;
     pindah = true; Kendali.lepas(); tekan.clear();
-    adegan.scene.restart({peta: kunci, pintu: pintuId});
+    if (adegan.cache.tilemap.exists(kunci)) {
+      adegan.scene.restart({peta: kunci, pintu: pintuId});
+      return;
+    }
+    kabar("Memuat area…");
+    adegan.load.tilemapTiledJSON(kunci, `assets/maps/${kunci}.tmj`);
+    adegan.load.once(`filecomplete-tilemapJSON-${kunci}`, () => {
+      if (adegan) adegan.scene.restart({peta: kunci, pintu: pintuId});
+    });
+    adegan.load.once("loaderror", f => {
+      if (f && f.key === kunci) {
+        pindah = false;
+        kabar("Area belum bisa dimuat. Coba lagi sebentar.");
+      }
+    });
+    adegan.load.start();
   }
   // rumah diketuk: penghuninya di dalam (malam) atau sedang di luar (sebut tempatnya sekarang)
   function rumah(p) {
@@ -413,11 +497,13 @@ const Kota = (() => {
   }
   function lewat(p) {
     if (p.aksi === "masuk" || p.aksi === "keluar") {
+      if (typeof Suara !== "undefined") Suara.putar(p.aksi === "keluar" ? "pintu-tutup" : "pintu-buka", 0.5);
       // posisi di kota disimpan supaya kalau halaman dimuat ulang di dalam gedung, pengunjung muncul di depan gedung itu
       if (ruang === "kota") Profil.simpanPosisi(p.x + p.w / 2, p.y + p.h / 2);
       gantiPeta(p.tujuan, p.aksi === "keluar" ? p.ke : null); return;
     }
     if (p.aksi !== "pindah") {
+      if (p.tujuan === "kunci" && typeof Suara !== "undefined") Suara.putar("pintu-terkunci", 0.5);
       if (Papan.tangani(p)) return;
       if (p.tujuan === "rumah") rumah(p);
       else if (p.tujuan === "sapa") Warga.sapaNama(p.penghuni);
@@ -463,14 +549,28 @@ const Kota = (() => {
   addEventListener("keydown", e => {
     if (Panel.terbuka() || ditahan() || e.ctrlKey || e.metaKey || e.altKey || mengetik(e)) return;
     if (e.code === "KeyE" || ((e.code === "Space" || e.code === "Enter") && !diTombol(e))) {
-      // Enter membuka kolom obrolan selama obrolan tersambung (juga di depan pintu, karena orang berkumpul di sana).
-      // Kalau obrolan tidak tersambung, Enter menjalankan aksi; tanpa aksi di dekat pemain, muncul kabar singkat.
+      // Dekat trigger aksi: E/Space/Enter menjalankan aksi() terlebih dahulu.
+      // Jika tidak ada aksi di dekat pemain, Enter membuka obrolan (atau soft gate ajakan login jika tamu).
       if (e.repeat) { e.preventDefault(); return; }
-      if (e.code === "Enter" && typeof Ramai !== "undefined" && Ramai.tersambung()) Ramai.fokus();
-      else if (!aksi() && e.code === "Enter" && typeof Ramai !== "undefined") kabar(Ramai.alasan());
+      if (aksi()) { e.preventDefault(); return; }
+      if (e.code === "Enter") {
+        if (typeof Gerbang !== "undefined" && Gerbang.mengintip()) {
+          if (typeof Akun !== "undefined") Akun.pastikan("Ngobrol dengan warga kota", () => {});
+        } else if (typeof Ramai !== "undefined" && Ramai.tersambung()) {
+          Ramai.fokus();
+        } else if (typeof Ramai !== "undefined") {
+          kabar(Ramai.alasan());
+        }
+      }
       e.preventDefault(); return;
     }
-    if (e.code === "KeyT" && typeof Ramai !== "undefined" && Ramai.tersambung()) { Ramai.fokus(); e.preventDefault(); return; }
+    if (e.code === "KeyT") {
+      if (typeof Gerbang !== "undefined" && Gerbang.mengintip()) {
+        if (typeof Akun !== "undefined") Akun.pastikan("Ngobrol dengan warga kota", () => {});
+        e.preventDefault(); return;
+      }
+      if (typeof Ramai !== "undefined" && Ramai.tersambung()) { Ramai.fokus(); e.preventDefault(); return; }
+    }
     tekan.add(e.code);
     if (e.code.startsWith("Arrow")) e.preventDefault();
   });
@@ -502,17 +602,20 @@ const Kota = (() => {
   function mulai(p) { profil = p; if (adegan) pakaiProfil(); }
   // Pindah seketika ke depan sebuah pintu (tombol "Ke sana"). Posisi, kamera, label, dan tombol aksi diperbarui saat itu juga;
   // fade-in hanya hiasan dan tidak ditunggu.
-  function pindahKe(id) {
-    const p = pintu.find(x => x.id === id);
-    if (!p || !pemain || pindah) return;
-    const x = p.x + p.w / 2, y = p.y + p.h / 2;
+  function pindahTitik(x, y, arahBaru = "bawah") {
+    if (!pemain || pindah || !adegan) return;
     tekan.clear(); Kendali.lepas();
     pemain.body.reset(x, y);
-    arah = "atas"; pemain.anims.stop(); pemain.setFrame(frame(profil ? profil.karakter : 0, arah, 0)); pemain.setDepth(10 + y);
+    arah = arahBaru; pemain.anims.stop(); pemain.setFrame(frame(profil ? profil.karakter : 0, arah, 0)); pemain.setDepth(10 + y);
     const cam = adegan.cameras.main;
     cam.centerOn(x, y); cam.preRender();
     perbaruiTempel(); cariTerdekat();
     cam.fadeIn(220, 20, 24, 48);
+  }
+  function pindahKe(id) {
+    const p = pintu.find(x => x.id === id);
+    if (!p || !pemain || pindah) return;
+    pindahTitik(p.x + p.w / 2, p.y + p.h / 2, "atas");
   }
   // kabar singkat di tengah atas layar (misalnya "obrolan belum tersambung")
   let waktuKabar = 0;
@@ -560,7 +663,7 @@ const Kota = (() => {
 
   return {
     tahan: f => penahan.push(f), ditahan, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
-    nyalakan, mulai, pindahKe, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, frame, ARAH, waktu, kabar,
+    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, frame, ARAH, waktu, kabar,
     pintu: () => pintu, ruang: () => ruang, profil: () => profil, adegan: () => adegan, luar: () => LUAR.includes(ruang),
     // nama ruangan untuk layanan obrolan: tiap rumah warga punya ruangannya sendiri (rumah-A07), jadi tamu di rumah yang sama saling terlihat
     kamar: () => ruang === "rumah" && Perumahan.kini() ? "rumah-" + Perumahan.kini() : ruang,

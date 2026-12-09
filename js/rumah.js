@@ -18,32 +18,50 @@ const RumahProyek = (() => {
     "assets", "kota", "city", "codein", "codeinhub", "ns1", "ns2", "status", "login", "auth", "dashboard"]);
   const RUNTIME = [["node", "Node.js"], ["python", "Python"], ["php", "PHP"]];
   const DB = [["sqlite", "SQLite (satu file, paling sederhana)"], ["mariadb", "MariaDB (database server penuh)"]];
-  let daftar = [], keadaan = "memuat", isian = null, terakhir = 0;
+  let daftar = [], keadaan = "memuat", isian = null, terakhir = 0, memuat = null;
 
-  /* ---------- data ---------- */
-  async function segarkan() {
-    if (document.hidden) return;
+  /* ---------- data (cache sesi ringan + fallback aman) ---------- */
+  async function segarkan(paksa = false) {
+    if (document.hidden && !paksa) return daftar;
+    if (memuat) return memuat;
+    if (keadaan === "siap" && !paksa && Date.now() - terakhir < SEGAR) return daftar;
     terakhir = Date.now();
-    const batas = new AbortController(), waktu = setTimeout(() => batas.abort(), 15000);
-    try {
-      const r = await fetch(API + "/api/rumah", {headers: {Accept: "application/json"}, signal: batas.signal});
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      const d = await r.json();
-      daftar = Array.isArray(d) ? d.filter(s => s && s.judul && /^https:\/\//.test(s.url || "")) : [];
-      keadaan = "siap";
-    } catch (e) {
-      if (keadaan !== "siap") keadaan = "gagal";
-    } finally { clearTimeout(waktu); }
-    terapkan();
+    memuat = (async () => {
+      const batas = new AbortController(), waktu = setTimeout(() => batas.abort(), 15000);
+      try {
+        let d;
+        if (typeof Akun !== "undefined" && Akun.sudahWarga()) {
+          d = await Akun.ambil("/api/rumah");
+        } else {
+          const r = await fetch(API + "/api/rumah", {headers: {Accept: "application/json"}, signal: batas.signal});
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          d = await r.json();
+        }
+        daftar = Array.isArray(d) ? d.filter(s => s && s.judul && /^https:\/\//.test(s.url || "")) : [];
+        keadaan = "siap";
+      } catch (e) {
+        if (keadaan !== "siap") keadaan = "gagal";
+      } finally { clearTimeout(waktu); memuat = null; }
+      terapkan();
+      return daftar;
+    })();
+    return memuat;
   }
-  // tulis nama proyek di papan nama rumahnya; rumah tanpa proyek kembali bertuliskan "kosong"
+  // tulis nama proyek di papan nama rumahnya; slot proyek-1..4 yang belum terpasang otomatis diisi karya dari /api/rumah
   function terapkan() {
     if (Kota.ruang() !== "kota") return;
-    for (const p of Kota.pintu()) {
-      if (p.tujuan !== "proyek") continue;
+    const pintuProyek = Kota.pintu().filter(p => p.tujuan === "proyek");
+    const dipakai = new Set();
+    for (const p of pintuProyek) {
       if (!p.namaAsli) p.namaAsli = p.nama;
       const s = daftar.find(d => d.rumah === p.id) || null;
       p.proyek = s;
+      if (s) dipakai.add(s.nama || s.judul);
+    }
+    const sisa = daftar.filter(d => !d.rumah && !dipakai.has(d.nama || d.judul));
+    for (const p of pintuProyek) {
+      if (!p.proyek && sisa.length) p.proyek = sisa.shift();
+      const s = p.proyek;
       p.nama = s ? s.judul : p.namaAsli;
       if (p.labelEl) { p.labelEl.textContent = s ? s.judul : p.namaAsli; p.labelEl.classList.toggle("kosong", !s); }
     }
@@ -53,17 +71,21 @@ const RumahProyek = (() => {
   const paragraf = t => el("p", null, t);
 
   function buka(p) {
+    if (keadaan === "memuat" && !daftar.length) segarkan(true).catch(() => {});
     if (p.proyek) {
       const s = p.proyek, isi = [];
-      if (s.deskripsi) isi.push(paragraf(s.deskripsi));
+      if (s.deskripsi) { const dp = paragraf(s.deskripsi); dp.className = "proyek-desk"; isi.push(dp); }
       if (s.pemilik) isi.push(el("p", "redup", "Penghuni: " + s.pemilik));
       isi.push(el("p", "redup", s.url.replace("https://", "")));
-      // situs proyek dibuka di tab baru supaya pengunjung tidak keluar dari kota
-      Panel.buka(s.judul, isi, [{teks: "Masuk ke situsnya ↗", utama: true, aksi: () => window.open(s.url, "_blank", "noopener")}, {teks: "Tutup"}]);
+      // situs proyek dibuka di tab baru dengan rel="noopener noreferrer"
+      Panel.buka(s.judul, isi, [{teks: "Buka situsnya ↗", utama: true, href: s.url}, {teks: "Tutup"}]);
       return;
     }
     if (keadaan === "gagal") {
-      Panel.buka(p.namaAsli || p.nama, [el("p", "redup", "Data rumah proyek belum bisa dimuat. CodeIn News mungkin sedang tidak terjangkau, coba lagi sebentar.")], [{teks: "Tutup"}]);
+      Panel.buka(p.namaAsli || p.nama, [
+        el("p", null, "Etalase karya CodeIn City siap menampilkan situs proyek anggota."),
+        el("p", "redup", "Daftar proyek live dari CodeIn News belum bisa diambil saat ini. Coba lagi sebentar atau daftar lewat Kak Rani di Markas.")
+      ], [{teks: "Antar ke Kak Rani", utama: true, aksi: () => Kota.keResepsionis()}, {teks: "Tutup"}]);
       return;
     }
     Panel.buka(p.namaAsli || p.nama, [
@@ -126,7 +148,7 @@ const RumahProyek = (() => {
     const setuju = el("label", "setuju"), centang = el("input"), aturan = el("a", null, "Aturan Rumah Proyek");
     centang.type = "checkbox"; centang.name = "setuju"; centang.checked = f.setuju;
     centang.onchange = () => { f.setuju = centang.checked; pesan.textContent = ""; };
-    aturan.href = `https://rumah.${DOMAIN}/aturan`; aturan.target = "_blank"; aturan.rel = "noopener";
+    aturan.href = `https://rumah.${DOMAIN}/aturan`; aturan.target = "_blank"; aturan.rel = "noopener noreferrer";
     const teksSetuju = el("span"); teksSetuju.append("Aku sudah membaca dan setuju dengan ", aturan, ".");
     setuju.append(centang, teksSetuju); medan.setuju = centang;
     // jenis hosting: statis (frontend saja) atau full (backend + database); pilihan bahasa dan database hanya tampil untuk full
@@ -189,6 +211,103 @@ const RumahProyek = (() => {
     Panel.buka("Daftar hosting proyek", [paragraf(`Gratis untuk anggota CodeIn. Situsmu tayang di namaproyek.${DOMAIN} dan masuk Direktori Proyek. Pilih hosting statis untuk tampilan saja, atau full kalau proyekmu butuh backend (Node.js, Python, atau PHP) dan database.`), form], [{teks: "Batal"}], medan.judul);
   }
 
+  async function apresiasi(s, ulang) {
+    if (!s || !s.nama) return;
+    if (!Akun.sudahWarga()) {
+      Akun.pastikan(`Memberi apresiasi untuk ${s.judul}`, () => apresiasi(s, ulang));
+      return;
+    }
+    try {
+      const h = await Akun.kirim("/api/rumah/apresiasi", {nama: s.nama});
+      s.apresiasi_count = typeof h.apresiasi_count === "number" ? h.apresiasi_count : ((s.apresiasi_count || 0) + (s.sudah_apresiasi ? 0 : 1));
+      s.sudah_apresiasi = true;
+      if (typeof Suara !== "undefined") Suara.putar("apresiasi", 0.55);
+      Kota.kabar(`Kamu mengapresiasi ${s.judul}!`);
+      if (ulang) ulang();
+    } catch (e) {
+      Kota.kabar("Belum berhasil: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message));
+    }
+  }
+
+  async function komputer() {
+    if (!daftar.length) await segarkan(true).catch(() => {});
+    const kode = typeof Perumahan !== "undefined" ? Perumahan.kini() : null;
+    const k = kode && typeof Perumahan !== "undefined" && Perumahan.data() ? Perumahan.data()[kode] : null;
+    const pemilik = k && k.pemilik ? k.pemilik : null;
+    const proyek = pemilik
+      ? daftar.find(d => (d.pemilik_kode && pemilik.kode && d.pemilik_kode === pemilik.kode) ||
+                         (d.pemilik && pemilik.nama && d.pemilik.toLowerCase() === pemilik.nama.toLowerCase()))
+      : null;
+    const pemilikRumah = typeof Perumahan !== "undefined" && Perumahan.pemilikKini();
+    if (proyek) {
+      const isi = [];
+      if (proyek.minggu_ini) isi.push(el("span", "lencana-langka langka", "Proyek Minggu Ini"));
+      if (proyek.deskripsi) { const dp = paragraf(proyek.deskripsi); dp.className = "proyek-desk"; isi.push(dp); }
+      isi.push(el("p", "redup", `Karya ${proyek.pemilik || (pemilik && pemilik.nama) || "warga"} · ${proyek.url.replace("https://", "")}`));
+      isi.push(el("p", "redup", `Apresiasi warga: ${proyek.apresiasi_count || 0} 👍`));
+      const tombol = [
+        {teks: "Buka situsnya ↗", utama: true, href: proyek.url},
+        {teks: proyek.sudah_apresiasi ? `Diapresiasi 👍 (${proyek.apresiasi_count || 0})` : `Apresiasi 👍 (${proyek.apresiasi_count || 0})`,
+         nonaktif: !!proyek.sudah_apresiasi, aksi: () => apresiasi(proyek, komputer)},
+        {teks: "Tur Karya", aksi: () => turKarya(0)},
+        {teks: "Tutup"},
+      ];
+      Panel.buka(`Komputer Proyek · ${proyek.judul}`, isi, tombol);
+      return;
+    }
+    const ol = el("ol");
+    [
+      "Siapkan situs statis (index.html atau folder dist hasil build) lalu bungkus jadi 1 file .zip.",
+      `Daftar subdomain gratis namaproyek.${DOMAIN} lewat Kak Rani di meja resepsionis Markas CodeIn.`,
+      `Unggah file .zip di rumah.${DOMAIN} memakai kunci upload — situs langsung tayang dan muncul di komputer ini!`,
+    ].forEach(t => ol.append(el("li", null, t)));
+    const isi = [
+      el("p", null, `${pemilik ? pemilik.nama : "Penghuni rumah ini"} belum menayangkan proyek di CodeIn Rumah.`),
+      el("p", "redup", "Cara hosting proyek gratis untuk warga CodeIn:"),
+      ol,
+    ];
+    const tombol = [{teks: "Tur Karya", utama: true, aksi: () => turKarya(0)}];
+    if (pemilikRumah) tombol.push({teks: "Daftar lewat Kak Rani", aksi: () => Kota.keResepsionis()});
+    tombol.push({teks: "Tutup"});
+    Panel.buka("Komputer Proyek", isi, tombol);
+  }
+
+  async function turKarya(idx = 0) {
+    if (!daftar.length) await segarkan(true).catch(() => {});
+    if (!daftar.length) {
+      Panel.buka("Tur Karya CodeIn", [
+        el("p", null, keadaan === "gagal" ? "Daftar karya belum bisa dimuat. Coba lagi sebentar." : "Belum ada proyek anggota yang tayang."),
+      ], [{teks: "Antar ke Kak Rani", utama: true, aksi: () => Kota.keResepsionis()}, {teks: "Tutup"}]);
+      return;
+    }
+    const urut = [...daftar].sort((a, b) => (b.minggu_ini ? 1 : 0) - (a.minggu_ini ? 1 : 0) || (b.apresiasi_count || 0) - (a.apresiasi_count || 0));
+    const i = ((idx % urut.length) + urut.length) % urut.length;
+    const s = urut[i];
+    const kartu = el("div", "tur-karya-kartu");
+    kartu.append(
+      el("p", "kecil", s.minggu_ini ? `★ Proyek Minggu Ini · ${i + 1}/${urut.length}` : `Karya ${i + 1} dari ${urut.length}`),
+      el("h3", null, s.judul),
+      el("p", "proyek-desk", s.deskripsi || "Karya anggota komunitas CodeIn."),
+      el("p", "redup", [s.pemilik && ("oleh " + s.pemilik), s.url.replace("https://", "")].filter(Boolean).join(" · "))
+    );
+    const nav = el("div", "baris-tombol");
+    if (urut.length > 1) {
+      const prev = el("button", "tbl", "← Sebelumnya"); prev.type = "button"; prev.onclick = () => turKarya(i - 1);
+      const next = el("button", "tbl", "Berikutnya →"); next.type = "button"; next.onclick = () => turKarya(i + 1);
+      nav.append(prev, next);
+    }
+    const ap = el("button", "tbl", s.sudah_apresiasi ? `Diapresiasi 👍 (${s.apresiasi_count || 0})` : `Apresiasi 👍 (${s.apresiasi_count || 0})`);
+    ap.type = "button";
+    if (s.sudah_apresiasi) ap.disabled = true;
+    ap.onclick = () => apresiasi(s, () => turKarya(i));
+    nav.append(ap);
+    Panel.buka("Tur Karya CodeIn", [kartu, nav], [
+      {teks: "Buka situsnya ↗", utama: true, href: s.url},
+      {teks: "Semua proyek", aksi: direktori},
+      {teks: "Tutup"},
+    ]);
+  }
+
   /* ---------- Direktori Proyek: semua situs anggota yang sudah tayang ---------- */
   function direktori() {
     const isi = [];
@@ -198,8 +317,8 @@ const RumahProyek = (() => {
       isi.push(el("p", "redup", `${daftar.length} proyek anggota yang sudah tayang. Yang bertanda rumah sedang menempati rumah di kota.`));
       const ul = el("ul", "galeri");
       for (const s of [...daftar].sort((a, b) => (b.rumah ? 1 : 0) - (a.rumah ? 1 : 0) || a.judul.localeCompare(b.judul))) {
-        const li = el("li"), baris = el("div", "galeri-aksi"), buka = el("button", "tbl kecil-tbl", "Buka situsnya ↗");
-        buka.type = "button"; buka.onclick = () => window.open(s.url, "_blank", "noopener");
+        const li = el("li"), baris = el("div", "galeri-aksi"), buka = el("a", "tbl kecil-tbl", "Buka situsnya ↗");
+        buka.href = s.url; buka.target = "_blank"; buka.rel = "noopener noreferrer";
         baris.append(buka);
         if (s.rumah && Kota.ruang() === "kota") {
           const ke = el("button", "tbl kecil-tbl", "Ke rumahnya"); ke.type = "button";
@@ -207,22 +326,23 @@ const RumahProyek = (() => {
           baris.append(ke);
         }
         li.append(el("b", null, (s.rumah ? "🏠 " : "") + s.judul));
-        if (s.deskripsi) li.append(el("span", null, s.deskripsi));
-        li.append(el("span", "redup", [s.pemilik && "oleh " + s.pemilik, s.url.replace("https://", "")].filter(Boolean).join(" · ")));
+        if (s.deskripsi) { const sp = el("span", "proyek-desk", s.deskripsi); li.append(sp); }
+        li.append(el("span", "redup", [s.pemilik && "oleh " + s.pemilik, s.url.replace("https://", ""), `👍 ${s.apresiasi_count || 0}`].filter(Boolean).join(" · ")));
         li.append(baris); ul.append(li);
       }
       isi.push(ul);
     }
     // pendaftaran hanya di meja Kak Rani; dari tempat lain, pemain diantar ke sana
-    const daftarkan = Kota.ruang() === "markas" ? {teks: "Daftar hosting proyek", utama: true, aksi: () => formulir()}
-                                                : {teks: "Antar ke Kak Rani", utama: true, aksi: () => Kota.keResepsionis()};
-    Panel.buka("Direktori Proyek", isi, [daftarkan, {teks: "Tutup"}]);
+    const daftarkan = Kota.ruang() === "markas" ? {teks: "Daftar hosting proyek", aksi: () => formulir()}
+                                                : {teks: "Antar ke Kak Rani", aksi: () => Kota.keResepsionis()};
+    Panel.buka("Direktori Proyek", isi, [{teks: "Tur Karya", utama: true, aksi: () => turKarya(0)}, daftarkan, {teks: "Tutup"}]);
   }
 
   Kota.saatSiap(() => terapkan());
+  if (typeof Akun !== "undefined" && Akun.saatBerubah) Akun.saatBerubah(k => { if (k !== "memuat") segarkan(true); });
   segarkan();
   setInterval(segarkan, SEGAR);
   addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - terakhir > SEGAR / 2) segarkan(); });
 
-  return {buka, formulir, direktori, daftar: () => daftar};
+  return {buka, formulir, direktori, komputer, turKarya, daftar: () => daftar};
 })();

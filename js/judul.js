@@ -31,8 +31,17 @@ const Judul = (() => {
     Profil.simpan(p);
     $("judul").hidden = true; $("hud").hidden = false;
     $("hud-nama").textContent = p.nama; aturMuka($("hud-muka"), p.karakter);
-    $("petunjuk").hidden = !matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const desktop = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const pt = $("petunjuk");
+    if (desktop) {
+      pt.innerHTML = 'Jalan: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> atau panah · Aksi: <kbd>E</kbd><span id="petunjuk-obrol" hidden> · Obrol: <kbd>Enter</kbd></span>';
+    } else {
+      pt.textContent = "Sentuh & geser layar untuk jalan · Ketuk tombol di bawah untuk aksi";
+    }
+    pt.hidden = false;
     Kota.mulai(p);
+    if (typeof Ramai !== "undefined" && Ramai.segarkanTampil) Ramai.segarkanTampil();
+    if (typeof TurRani !== "undefined" && TurRani.periksa) TurRani.periksa();
     if (document.activeElement) document.activeElement.blur();
   }
   function isi(p) {
@@ -57,6 +66,8 @@ const Judul = (() => {
     $("akun-pesan").textContent = k === "warga" && !w.perluNama ? "" : Akun.pesan();
     tombol.disabled = sibuk || k === "memuat";
     $("nama").placeholder = k === "warga" ? "Nama wargamu" : "Kosongkan untuk nama acak";
+    const btnLencana = $("btn-profil-lencana");
+    if (btnLencana) btnLencana.hidden = !(k === "warga" && w && !w.perluNama);
     if (k === "warga") {
       $("akun-teks").textContent = w.perluNama ? "Kamu sudah masuk. Pilih nama wargamu, lalu tekan Mulai jelajah."
         : `Kamu masuk sebagai warga ${w.nama}. Nama dan karaktermu tersimpan di akunmu.`;
@@ -127,8 +138,13 @@ const Judul = (() => {
     masuk(p);
   });
   $("nama").addEventListener("input", () => { $("pesan-nama").textContent = ""; });
-  $("btn-profil").onclick = () => tampil(Profil.muat());
-  $("btn-tempat").onclick = () => { $("btn-tempat").blur(); Panel.tempat(); };
+  $("btn-profil").onclick = () => { if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35); tampil(Profil.muat()); };
+  const btnLencana = $("btn-profil-lencana");
+  if (btnLencana) btnLencana.onclick = () => {
+    $("judul").hidden = true; $("hud").hidden = false;
+    if (typeof Ekonomi !== "undefined") Ekonomi.bukaTab("lencana");
+  };
+  $("btn-tempat").onclick = () => { if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35); $("btn-tempat").blur(); Panel.tempat(); };
 
   return {tampil, masuk};
 })();

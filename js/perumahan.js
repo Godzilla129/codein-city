@@ -92,6 +92,7 @@ const Perumahan = (() => {
   }
   function masukRumah(kode) {
     kini = kode;
+    if (typeof Suara !== "undefined") Suara.putar("pintu-buka", 0.5);
     BukuTamu.mampir(kode);                 // tercatat sebagai tamu yang mampir (rumah sendiri tidak dihitung)
     Kota.keTempat("rumah", null);
   }
@@ -105,10 +106,11 @@ const Perumahan = (() => {
     if (k.pemilik) {
       const saya = milikku();
       if (k.terkunci && !(saya && saya.kode === k.kode)) {
+        if (typeof Suara !== "undefined") Suara.putar("pintu-terkunci", 0.5);
         Panel.buka(`Rumah ${k.pemilik.nama}`, [el("p", null, "Tok, tok."), el("p", null, `Pintunya dikunci. ${k.pemilik.nama} sedang tidak menerima tamu.`)], [{teks: "Tutup"}]);
         return;
       }
-      if (!Akun.sudahWarga()) { Akun.pastikan(`Bertamu ke rumah ${k.pemilik.nama}`, () => buka(p)); return; }   // tamu yang mengintip belum boleh masuk rumah warga
+      // Pengunjung mode Intip (belum login) boleh masuk rumah yang tidak terkunci secara read-only
       masukRumah(k.kode); return;
     }
     if (!Akun.sudahWarga()) { Akun.pastikan("Menempati rumah di Perumahan CodeIn", () => buka(p)); return; }
@@ -276,7 +278,9 @@ const Perumahan = (() => {
       const plakat = el("div", "papan rumah", `Rumah ${nama} · ${kini || ""}`);
       Kota.tempelkan(plakat, () => [7 * T, T + 6]);
       const saya = milikku();
-      Kota.kabar(saya && saya.kode === kini ? "Selamat datang di rumahmu." : `Kamu bertamu ke rumah ${nama}.`);
+      Kota.kabar(saya && saya.kode === kini ? "Selamat datang di rumahmu."
+        : Akun.sudahWarga() ? `Kamu bertamu ke rumah ${nama}.`
+        : `Kamu sedang mengintip rumah ${nama} (mode lihat saja).`);
     } else kini = null;
   });
   // selama di perumahan, data disegarkan tiap menit (rumah warga lain yang baru berdiri ikut muncul)

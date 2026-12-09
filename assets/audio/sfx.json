@@ -1,0 +1,158 @@
+{
+  "resources": [
+    "assets/audio/sfx.ogg",
+    "assets/audio/sfx.mp3"
+  ],
+  "spritemap": {
+    "dialog-blip": {
+      "start": 0.0,
+      "end": 0.02,
+      "loop": false
+    },
+    "kebun-panen": {
+      "start": 0.17,
+      "end": 0.35,
+      "loop": false
+    },
+    "kebun-tanam": {
+      "start": 0.5,
+      "end": 0.859,
+      "loop": false
+    },
+    "langkah-batu-1": {
+      "start": 1.009,
+      "end": 1.059,
+      "loop": false
+    },
+    "langkah-batu-2": {
+      "start": 1.209,
+      "end": 1.259,
+      "loop": false
+    },
+    "langkah-kayu-1": {
+      "start": 1.409,
+      "end": 1.454,
+      "loop": false
+    },
+    "langkah-kayu-2": {
+      "start": 1.604,
+      "end": 1.649,
+      "loop": false
+    },
+    "langkah-rumput-1": {
+      "start": 1.799,
+      "end": 1.869,
+      "loop": false
+    },
+    "langkah-rumput-2": {
+      "start": 2.019,
+      "end": 2.089,
+      "loop": false
+    },
+    "mancing-ciprat": {
+      "start": 2.239,
+      "end": 2.489,
+      "loop": false
+    },
+    "mancing-dapat": {
+      "start": 2.639,
+      "end": 2.939,
+      "loop": false
+    },
+    "mancing-gelembung": {
+      "start": 3.089,
+      "end": 3.209,
+      "loop": false
+    },
+    "mancing-lempar": {
+      "start": 3.359,
+      "end": 3.689,
+      "loop": false
+    },
+    "notif-chat": {
+      "start": 3.839,
+      "end": 4.389,
+      "loop": false
+    },
+    "pintu-buka": {
+      "start": 4.539,
+      "end": 4.939,
+      "loop": false
+    },
+    "pintu-terkunci": {
+      "start": 5.089,
+      "end": 5.309,
+      "loop": false
+    },
+    "pintu-tutup": {
+      "start": 5.459,
+      "end": 5.939,
+      "loop": false
+    },
+    "teleport": {
+      "start": 6.089,
+      "end": 6.589,
+      "loop": false
+    },
+    "toko-koin": {
+      "start": 6.739,
+      "end": 7.129,
+      "loop": false
+    },
+    "ui-batal": {
+      "start": 7.279,
+      "end": 7.419,
+      "loop": false
+    },
+    "ui-buka": {
+      "start": 7.569,
+      "end": 7.689,
+      "loop": false
+    },
+    "ui-error": {
+      "start": 7.839,
+      "end": 8.019,
+      "loop": false
+    },
+    "ui-hover": {
+      "start": 8.169,
+      "end": 8.214,
+      "loop": false
+    },
+    "ui-klik": {
+      "start": 8.364,
+      "end": 8.504,
+      "loop": false
+    },
+    "ui-tutup": {
+      "start": 8.654,
+      "end": 8.774,
+      "loop": false
+    },
+    "hadiah": {
+      "start": 8.924,
+      "end": 9.224,
+      "loop": false
+    },
+    "lencana": {
+      "start": 9.374,
+      "end": 10.784,
+      "loop": false
+    },
+    "kuis-benar": {
+      "start": 10.934,
+      "end": 11.074,
+      "loop": false
+    },
+    "apresiasi": {
+      "start": 11.224,
+      "end": 11.269,
+      "loop": false
+    },
+    "kabar-masuk": {
+      "start": 11.419,
+      "end": 11.969,
+      "loop": false
+    }
+  }
+}

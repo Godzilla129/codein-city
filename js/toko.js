@@ -41,7 +41,8 @@ const Toko = (() => {
     const isi = [el("p", null, "Mbak Tika: Coba kulihat perabot yang kamu bawa…")];
     const ket = el("p", pesan && !/^Belum/.test(pesan) ? "berhasil" : "pesan"); ket.setAttribute("role", "status"); if (pesan) ket.textContent = pesan;
     isi.push(ket);
-    if (!d.perabot.length) isi.push(el("p", null, "Semua perabotmu sedang terpasang di rumah. Kalau mau menjual, simpan dulu ke tas lewat Tata rumah."));
+    isi.push(el("p", "redup", "Perabot yang sedang terpasang di rumah maupun perabot bawaan starter rumah tidak bisa dijual."));
+    if (!d.perabot.length) isi.push(el("p", null, "Belum ada perabot tambahan di tas yang bisa dijual. Beli perabot baru dulu atau simpan perabot non-starter lewat Tata rumah."));
     const ul = el("ul", "toko");
     for (const p of d.perabot) {
       const li = el("li", "barang-toko"), teks = el("span");
@@ -52,8 +53,12 @@ const Toko = (() => {
         try {
           const h = await Akun.kirim("/api/toko/jual", {barang: p.barang});
           await Ekonomi.muat();
+          if (typeof Suara !== "undefined") Suara.putar("toko-koin", 0.55);
           jual(`${p.nama} terjual, kamu dapat ${h.dapat} koin. Koinmu ${h.koin.toLocaleString("id-ID")}.`, g);
-        } catch (e) { jual("Belum terjual: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message), g); }
+        } catch (e) {
+          if (typeof Suara !== "undefined") Suara.putar("ui-error", 0.4);
+          jual("Belum terjual: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message), g);
+        }
       };
       li.append(Tata.ikon(p.barang, 40), teks, b); ul.append(li);
     }
@@ -84,7 +89,7 @@ const Toko = (() => {
       li.append(Tata.ikon(p.barang, 40), teks, b);
       ul.append(li);
     }
-    isi.push(ul, el("p", "redup", "Cara dapat koin: mancing di kolam atau danau lalu jual ke Pak Ikan, atau panen kebun di halaman rumahmu lalu jual ke Bu Sayur. Perabot yang dibeli dipasang lewat tombol Tata rumah di dalam rumahmu."));
+    isi.push(ul, el("p", "redup", "Cara dapat koin: mancing di kolam atau danau lalu jual ke Pak Ikan, panen kebun, atau selesaikan misi harian di Tas. Warga baru mendapat 30 koin awal & 11 perabot bawaan rumah (permanen, tidak bisa dijual)."));
     const tombol = warga ? [{teks: "Kembali ke kasir", aksi: kasir}, {teks: "Tutup"}] : [{teks: "Masuk sebagai warga", utama: true, aksi: () => Akun.pastikan("Belanja di Toko Mbak Tika", () => buka())}, {teks: "Tutup"}];
     Panel.buka("Toko Mbak Tika", isi, tombol);
     if (gulir) { const kotakIsi = $("panel-isi"); kotakIsi.scrollTop = gulir; }
@@ -95,9 +100,11 @@ const Toko = (() => {
     try {
       const h = await Akun.kirim("/api/toko/beli", {barang: p.barang});
       await Ekonomi.muat();
+      if (typeof Suara !== "undefined") Suara.putar("toko-koin", 0.55);
       Kota.kabar(`${p.nama} masuk tas. Koinmu ${h.koin.toLocaleString("id-ID")}.`);
       buka(`${p.nama} sudah masuk tasmu. Pasang lewat Tata rumah, ya.`, gulir);
     } catch (e) {
+      if (typeof Suara !== "undefined") Suara.putar("ui-error", 0.4);
       buka("Belum terbeli: " + (e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : e.message), gulir);
     }
   }
