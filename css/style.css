@@ -565,3 +565,18 @@ body.mengintip #obrol-form{display:none}
   .peta-bingkai{max-height:38vh}
   .peta-zona-btn{min-width:74px;padding:3px 6px;font-size:11px}
 }
+
+/* ---------- Bertani Bebas & Ladang Desa (js/ladang.js) ---------- */
+.ladang-info{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:#F4EADA;border:2px solid #3B2A20;border-radius:8px;margin-bottom:8px;font-size:13px}
+.ladang-bungkus{overflow-x:auto;padding:8px;background:#5b8c42;border:3px solid #3B2A20;border-radius:10px;margin:8px 0}
+.ladang-grid{display:grid;gap:4px;width:max-content;margin:0 auto}
+.ladang-sel{width:44px;height:44px;padding:0;border:2px solid #38362f;border-radius:6px;background:#74ad52;color:#fff;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ladang-sel.j-cangkul_kosong{background:#8c5d38}
+.ladang-sel.j-tanaman{background:#7b5231}
+.ladang-sel.j-tanaman.basah{background:#5c3d24;box-shadow:inset 0 0 0 2px #6cc3f0}
+.ladang-sel.j-tanaman.layu{background:#9b7a44;box-shadow:inset 0 0 0 2px #f2c94c}
+.ladang-sel.j-tanaman.siap{background:#527f32;box-shadow:inset 0 0 0 3px #ffe26a}
+.ladang-sel.j-sampah_tanaman{background:#6b5545}
+.ladang-sel.j-gulma,.ladang-sel.j-ranting_liar,.ladang-sel.j-tunggul_kecil,.ladang-sel.j-tunggul_keras,.ladang-sel.j-tunggul_tua{background:#5a8b3d}
+.ladang-sel.j-batu_liar,.ladang-sel.j-batu_kerikil,.ladang-sel.j-batu_sedang,.ladang-sel.j-batu_besar{background:#6d7d63}
+.ladang-sel:disabled{opacity:.82;cursor:default}
