@@ -1,10 +1,32 @@
-# CodeIn City
+# CodeIn City (Dunia v4)
 
-Kota kecil bergaya RPG piksel sebagai halaman depan komunitas CodeIn (`codeinhub.my.id`). Sejak versi 2.0 kotanya bergaya abad pertengahan yang dipadu teknologi: rumah berangka kayu, jalan batu kali, sungai berjembatan, delman, dan Menara Jam Server yang lampunya mengikuti kesehatan server CodeIn. Pengunjung melihat Gerbang CodeIn dulu, lalu masuk kota dengan akun Google, memilih karakter, berjalan-jalan, dan masuk ke gedung. Setiap gedung mewakili satu proyek komunitas. Gedung pertama adalah **CodeIn News** (`news.codeinhub.my.id`).
+Kota kecil bergaya RPG piksel sebagai halaman depan komunitas CodeIn (`codeinhub.my.id`). Di **Dunia v4**, kota berkembang menjadi 4 area luas berkompas **Opsi A** (**Barat: Hutan Bengkulu**, **Tengah: Pusat Kota**, **Timur: Desa Warga / Perumahan**, **Selatan: Pantai Panjang**, ditambah pintu terkunci **Bukit Tambang** untuk tahap selanjutnya) dengan gaya pedesaan abad pertengahan yang berpadu teknologi, arsitektur **"Lukisan Dipanggang"** (*baked-painting* `512×512` lossless WebP streaming 1:1 terhadap mockup v4), bertani bebas ala *Harvest Moon* yang ramah ponsel (`390×844`), dunia hidup berjadwal WIB, dan **Game Center** dengan 3 mesin arcade `< 5 KB` per game.
 
-Situs ini statis: hanya HTML, CSS, dan JavaScript, tanpa server dan tanpa proses build. Data dari luar diambil dari API CodeIn News (baliho, videotron, rumah proyek, akun warga, cuaca, foto Galeri Komunitas), layanan ramai (pengunjung lain dan obrolan), dan Firebase Authentication (hanya untuk login Google).
+Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.90.0`), tanpa bundler dan tanpa proses build. Data dinamis diambil dari API CodeIn News (`news.codeinhub.my.id`, rilis backend **NewsAgent v44**), layanan ramai (WebSocket pengunjung & obrolan), dan Firebase Authentication (login Google).
 
-## Fitur
+## Fitur Dunia v4
+
+- **4 Area Luas & Kompas Opsi A (`Lihat Peta` + Service Worker):**
+  - **Pusat Kota (`kota`, `124×86`):** Alun-alun Menara Jam Server, Markas CodeIn, Galeri Showcase, Galeri Komunitas, Galeri Investasi GI FT, Kantor Redaksi CodeIn News, Pasar CodeIn, Kebun Kota (`K01–K12`), Dermaga Lomba Jumat, Toko Mbak Tika, **Toko Alat Mbak Dewi**, dan **Game Center CodeIn**.
+  - **Hutan Bengkulu (`hutan`, `132×92`, Gerbang Barat):** Rimba tropis Bukit Barisan, Laguna Curup Kembar (mancing), Pulau Beringin Purba, Saung Surya, 4 titik pungut harian (cap `4/hari`), Cagar **Rafflesia Arnoldii** (konservasi mingguan `+25` koin & lencana `Penjelajah Rafflesia`), serta pintu terkunci **Bukit Tambang (Tahap 3)**.
+  - **Pantai Panjang (`pantai`, `132×92`, Gerbang Selatan):** Pesisir luas berkapal nelayan, 3 dermaga pancing, Kios Umpan Bu Mina, Toko Pancing Pak Ikan, TPI & Kotak Kirim Pantai, 2 titik pungut pesisir (cap `3/hari`), dan **Mercusuar Surya** dengan sorot lampu berputar di malam hari.
+  - **Desa Warga / Perumahan (`perumahan`, `152×106`, Gerbang Timur):** Pedesaan hijau berhutan & berdanau, Pendopo Balai Desa, Warung Bu Sari, Kedai Kopi Pak Budi, Lapangan Hijau Desa, **24 kavling rumah warga (`A01–A24`)** tersebar alami + 3 petak kebun teras & kotak surat buku tamu, Lumbung Tani & **Kandang Ayam**, serta dua **Zona Ladang Buka-Sendiri (Blok Utara & Selatan)**.
+  - **Lihat Peta (`js/peta.js`) & Cache Offline (`sw.js`):** Peta Dunia + peta detail 4 area dengan 6 filter chip, zoom `1×/2×`, dan *fast travel* 2 ketuk lintas area (tanpa minimap pojok di layar HP `390×844`). Kepingan lukisan & `.tmj` di-*cache* otomatis oleh Service Worker (`0 KB` pada kunjungan ulang).
+- **Dunia Hidup (NPC Lintas Area, Hati `0–3`, Satwa, & Cuaca Bengkulu):**
+  - Jadwal harian WIB lintas-area (`06–11` Pagi, `11–15` Siang, `15–18` Sore, `18–06` Malam + sub-jendela malam awal): misalnya Pak Ikan pagi di Pantai Panjang lalu siang–malam di Pasar CodeIn; Om Budi sore memancing di Hutan Bengkulu; NPC ruang terbuka otomatis **berteduh** saat hujan Bengkulu turun.
+  - Sistem persahabatan **Hati `0–3`** khusus 5 NPC Ekonomi/Desa (**Mbak Tika, Pak Ikan, Bu Sayur, Pak Darto, Mbak Dewi**) — sapa harian `+15`, hadiah harian suka/tidak suka (batas `2` hadiah/hari, tolak barang `tas_terkunci`), dan hadiah perabot kenang-kenangan permanen (*soulbound*) di Hati 3. Kak Rani, Eko/Tekno/Rina, dan Mas Raka tetap fokus pada utilitas & berita live.
+  - **15 jenis satwa** (`hewan.png`, 0% AI CC0 + piksel internal) di keempat area luar: kucing, anjing, ayam (3 warna), katak, burung hutan, kupu-kupu, kancil pemalu, kepiting pantai, burung laut, serta ikan berenang khusus di ubin air.
+- **Bertani Bebas, Lahan Rusak, `Titip Ladang`, Ternak Ayam, & `Kotak Kirim`:**
+  - **Toko Alat Mbak Dewi (`toko_alat.tmj` + Rak 24 Jam):** 5 alat (**Cangkul, Penyiram, Sabit, Kapak, Palu**) dengan upgrade instan `Dasar → Tembaga → Perak` (perluasan jangkauan sentuh hingga `3×3` & kuota ladang `24 → 60 → 96 → 120` petak), bibit 2 musim tropis (**Kemarau / Hujan**, siklus 28 hari WIB), dan Pakan Ayam.
+  - **Aturan Lahan Rusak (*Zero-Write-on-GET*):** tanah dicangkul kosong `3` hari → kembali rumput; tanaman tak disiram `2` hari → **layu** (masih bisa diselamatkan dengan disiram!), `4` hari → **mati** (bersihkan dengan Sabit); **hujan asli Bengkulu** otomatis terhitung menyiram; absen `7+` hari → gulma/ranting/batu liar tumbuh progresif (berbatas); petak terbengkalai `21+` hari → kembali jadi lahan bebas. **Koin, alat, isi tas, rumah, lencana, dan ayam TIDAK PERNAH hilang.**
+  - **`Titip Ladang`:** bekukan seluruh kerusakan ladang hingga **7 hari/bulan kalender WIB** (anti-*toggle-abuse* & auto-expire tanpa cron).
+  - **Ternak Ayam (Lumbung Tani):** hingga 2 ayam (`180` & `150` koin), pakan + elus harian → telur segar setelah 4 jam (`12` koin); ayam tidak pernah mati.
+  - **`Kotak Kirim`:** jual 1 ketuk hasil panen, telur, ikan, & pungut → cair instan **90%** ke dompet + **10%** biaya kurir masuk **Kas Markas** (jual langsung di Pasar CodeIn tetap **100%**).
+- **Game Center (`arcade.tmj`) — 3 Mini-Game Arcade `< 5 KB`:**
+  - **Ular Piksel** (`4.6 KB`), **Burung Engine** (`3.8 KB`), dan **Tebak Output Kode** (`4.7 KB`), berjalan di `<canvas>` 2D vanilla dengan kontrol sentuh `>= 44×44 px` di luar area main, menjeda Phaser saat bermain, dan *teardown* bersih tanpa kebocoran memori.
+  - Validasi anti-cheat sesi `start → finish` berbasis server, **cap gabungan `15` koin/hari WIB**, papan skor harian/mingguan, dan penukaran **Tiket Arcade** di meja Mas Raka untuk 4 perabot eksklusif permanen (*soulbound*).
+
+## Fitur Klasik & Gelombang 1 (Tetap Utuh)
 
 - **Warga dan tamu**: masuk kota memakai akun Google, dan anggota yang masuk jadi **warga**: nama wargamu unik, nama dan karakter tersimpan di akun (ikut ke perangkat lain). Tanpa login, pengunjung bisa **Intip kota**: berjalan-jalan dan melihat warga lain sebagai tamu, tetapi tidak bisa mengobrol, masuk rumah warga, mancing, berkebun, atau mendaftar acara. Login lewat Firebase Authentication; profil warga disimpan di server CodeIn News, yang juga memeriksa token loginnya. Email akun hanya terlihat oleh admin.
 - **Perumahan CodeIn** (lewat Gerbang Selatan): desa yang sengaja tidak rapi, dengan satu jalan batu kali ke lapangan desa, jalan setapak tanah yang berkelok, hutan, danau, kolam taman, dan sawah. Ada 24 kavling Blok A yang tersebar acak untuk warga. Warga memilih kavling kosong, memilih satu dari enam model rumah, dan rumah starternya langsung berdiri dengan nama pemiliknya. Satu warga satu kavling. Siapa pun boleh bertamu; pengunjung yang berada di rumah yang sama saling terlihat. Tombol **Pulang ke rumahku** di menu Tempat, dan Pak Darto si satpam di gapura (keterangan perumahan, ganti model rumah).
@@ -79,7 +101,17 @@ Situs ini statis: hanya HTML, CSS, dan JavaScript, tanpa server dan tanpa proses
 | `js/menara.js` | Menara Jam Server: jarum jam, lampu status server, dialog |
 | `js/komunitas.js` | Galeri Komunitas: foto di bingkai dinding, album, dan foto besar |
 | `js/sponsor.js` | Papan iklan LED CodeIn: animasi layar 60 x 9 piksel yang dipakai bersama semua papan |
-| `js/main.js` | Titik mulai |
+| `js/lukisan.js` | Streaming kepingan "Lukisan Dipanggang" (`512×512` WebP lossless / PNG) dengan culling viewport & pembebasan tekstur |
+| `js/peta.js` | Fitur **Lihat Peta** (Peta Dunia + 4 area, 6 filter chip, zoom `1×/2×`, fast travel 2 ketuk) |
+| `js/sosial.js` | Persahabatan NPC (Hati `0–3`), siklus 2 musim tropis, titik pungut harian (Hutan/Pantai), & konservasi Rafflesia |
+| `js/toko_alat.js` | UI Toko Alat Mbak Dewi & Rak 24 Jam (beli/upgrade instan 5 alat, bibit musiman, pakan ayam) |
+| `js/ladang.js` | UI Bertani Bebas (Blok Utara & Selatan), penanda layu/rusak, `Titip Ladang`, Kandang Ayam, & `Kotak Kirim` |
+| `js/arcade.js`, `js/arcade/{ular,burung,kode}.js` | Pengendali Game Center (jeda Phaser, sesi server, papan skor, meja tiket) + 3 mini-game `<canvas>` `< 5 KB` |
+| `sw.js` | Service Worker cache-first untuk kepingan peta Dunia v4 (`/assets/dunia-v4/`) & `.tmj` |
+| `tools/dunia-v4/` | Pipeline deterministik Python 3 + Pillow: `ekspor_dunia_v4.py`, `uji_diff_piksel.py`, `rakit_hewan_v4.py`, `buat_interior_v4.py` |
+| `assets/dunia-v4/{kota,hutan,pantai,perumahan}/` | Kepingan `bawah/` & `atas/` lossless WebP + PNG fallback, `manifest.json`, `pratinjau.*`, serta `peta-dunia.*` |
+| `assets/maps/{kota,hutan,pantai,perumahan,toko_alat,arcade}.tmj` | Peta Dunia v4 tipis (tabrakan, sifat tanah/air, objek pintu/padat/titik/rute) + interior Toko Alat & Game Center |
+| `js/main.js` | Titik mulai & pendaftaran Service Worker |
 | `assets/maps/kota.tmj` | Peta kota, dibuka dan diubah dengan Tiled (pintu `lahan-K01-0` .. `lahan-K12-3` = petak Lahan Kebun Kota) |
 | `assets/pratinjau-kota.png`, `pratinjau-kota-malam.png` | Pratinjau alun-alun untuk Gerbang CodeIn (siang dan malam), dibuat dari kota dengan Playwright |
 | `assets/maps/markas.tmj`, `galeri.tmj`, `redaksi.tmj`, `komunitas.tmj` | Peta ruangan Markas CodeIn, Galeri Showcase, Kantor Redaksi, dan Galeri Komunitas |
@@ -183,16 +215,19 @@ Situs diterbitkan lewat Cloudflare (Workers dengan aset statis) yang terhubung k
 | - | Minigame desa | Rencana |
 | - | Warkop CodeIn: dibuka bersama anggota yang mau ikut membangun | Menunggu kontributor |
 
-## Lisensi aset
+## Lisensi aset (100% 0% AI)
 
-- Karakter utama dan sebagian ubin: RPG Urban Pack karya [Kenney](https://kenney.nl), CC0 1.0 (diwarnai ulang untuk kota 2.0). Lihat `assets/tiles/LISENSI-KENNEY.txt`.
-- NPC tambahan (`orang_tambahan.png`), hewan kota (`hewan.png`), dan sebagian SFX langkah/aktivitas: [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) karya Pixel-Boy & AAA, CC0 1.0.
-- Efek suara UI, dialog, dan notifikasi (`assets/audio/sfx.*`): [blip8 sounds](https://sindriax.itch.io/blip8-sounds) karya sindriax, CC0 1.0.
-- Ikon musik pada atlas UI (`ikon-ui.png`): [1-bit Pixel Icons](https://nikoichu.itch.io/pixel-icons) karya Nikoichu, CC0 1.0.
-- Gedung, pohon, ubin alam, jembatan, lentera, delman, sepeda, ikon cuaca & UI (`ikon-ui.png`), baliho (`assets/sprites/baliho/`), dan lencana (`assets/sprites/lencana/`): aset kustom CodeIn City (100% bebas aset AI).
-- Data cuaca: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
-- Musik: [High Quality 16-bit RPG Music](https://hydrogene.itch.io/high-quality-16-bit-music) karya Hydrogene, CC0 1.0 (Lively City, Peaceful Village, East Town, Ancient Library), diubah ke MP3 96 kbps.
-- Phaser: lisensi MIT. Lihat `vendor/PHASER-LICENSE.md`.
+- Karakter utama dan sebagian ubin: RPG Urban Pack karya [Kenney](https://kenney.nl), **CC0 1.0** (diwarnai ulang untuk CodeIn City). Lihat `assets/tiles/LISENSI-KENNEY.txt`.
+- Ubin alam & pedesaan klasik: *Zelda-like Tilesets and Sprites* karya [ArMM1998](https://opengameart.org/content/zelda-like-tilesets-and-sprites) (OpenGameArt), **CC0 1.0**.
+- NPC tambahan (`orang_tambahan.png`), satwa CC0 (`hewan.png`: Cat, CatBlack, Dog, Dog2, Chicken, Frog, Fish — *tidak memakai CatOrange/CatWhite*), dan sebagian SFX: [Ninja Adventure Asset Pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) karya Pixel-Boy & AAA, **CC0 1.0**.
+- Efek suara UI, dialog, dan notifikasi (`assets/audio/sfx.*`): [blip8 sounds](https://sindriax.itch.io/blip8-sounds) karya sindriax, **CC0 1.0**.
+- Ikon musik pada atlas UI (`ikon-ui.png`): [1-bit Pixel Icons](https://nikoichu.itch.io/pixel-icons) karya Nikoichu, **CC0 1.0**.
+- Referensi gaya ikon retro arcade: [Bitcade](https://opengameart.org) / aset piksel kustom CodeIn, **CC0 1.0**.
+- Lukisan Dunia v4 (`assets/dunia-v4/`), satwa tambahan (`burung`, `kupu-kupu`, `kancil`, `kepiting`, `burung-laut`), gedung ikonik, pohon, jembatan, lentera, delman, sepeda, ikon barang/cuaca/UI, baliho, lencana, dan 3 mini-game `<canvas>`: karya prosedural deterministik Python/Pillow & Canvas internal CodeIn City (**100% bebas aset AI / 0% AI**).
+- Data cuaca: [Open-Meteo](https://open-meteo.com), **CC BY 4.0**.
+- Musik: [High Quality 16-bit RPG Music](https://hydrogene.itch.io/high-quality-16-bit-music) karya Hydrogene, **CC0 1.0** (Lively City, Peaceful Village, East Town, Ancient Library), diubah ke MP3 96 kbps.
+- Phaser `3.90.0`: lisensi **MIT**. Lihat `vendor/PHASER-LICENSE.md`.
+- Firebase JS SDK `13.2.0` compat: lisensi **Apache 2.0**.
 
 ## Login warga (Firebase)
 
