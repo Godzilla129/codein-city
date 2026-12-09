@@ -35,6 +35,10 @@ const BukuTamu = (() => {
     const peta = Kota.adegan() && Kota.adegan().peta;
     if (!peta) return null;
     const x0 = Math.round(p.kiri / T), ty = Math.round(p.bawah / T);
+    if (!peta.getLayer("hiasan")) {
+      // Desa Warga v4 dipanggang: kotak surat merah berada tepat di kiri depan rumah (hx - 14, bawah - 20)
+      return {tx: Math.max(0, Math.floor((p.kiri - 12) / T)), ty: Math.max(0, Math.floor((p.bawah - 4) / T))};
+    }
     for (const dx of [0, 5, 1, 4]) {
       const h = peta.getTileAt(x0 + dx, ty, false, "hiasan");
       if (h && h.index > 0) return {tx: x0 + dx, ty};
