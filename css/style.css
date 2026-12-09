@@ -580,3 +580,24 @@ body.mengintip #obrol-form{display:none}
 .ladang-sel.j-gulma,.ladang-sel.j-ranting_liar,.ladang-sel.j-tunggul_kecil,.ladang-sel.j-tunggul_keras,.ladang-sel.j-tunggul_tua{background:#5a8b3d}
 .ladang-sel.j-batu_liar,.ladang-sel.j-batu_kerikil,.ladang-sel.j-batu_sedang,.ladang-sel.j-batu_besar{background:#6d7d63}
 .ladang-sel:disabled{opacity:.82;cursor:default}
+
+/* ---------- Game Center Arcade Modal (js/arcade.js) ---------- */
+.arcade-tirai{z-index:13}
+.arcade-kotak{max-width:420px;width:calc(100% - 20px);display:flex;flex-direction:column;gap:8px;align-items:center}
+.arcade-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.arcade-head h2{margin:0;font-size:18px}
+.arcade-skor{font-weight:700;font-size:14px;padding:4px 8px;background:#F4EADA;border:2px solid #3B2A20;border-radius:8px}
+.arcade-tutup{min-height:44px;min-width:44px}
+.arcade-info{margin:0;font-size:12px;text-align:center}
+.arcade-panggung{display:flex;justify-content:center;width:100%}
+.arcade-canvas{border:3px solid #3B2A20;border-radius:8px;image-rendering:pixelated;touch-action:none;max-width:100%;height:auto}
+.arcade-kontrol{width:100%;display:flex;justify-content:center}
+.arcade-dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,50px);gap:6px}
+.arcade-dpad .up{grid-column:2;grid-row:1}
+.arcade-dpad .left{grid-column:1;grid-row:2}
+.arcade-dpad .down{grid-column:2;grid-row:2}
+.arcade-dpad .right{grid-column:3;grid-row:2}
+.arcade-btn,.arcade-flap,.arcade-quiz-btn{min-height:48px;min-width:48px;font-size:16px;touch-action:manipulation}
+.arcade-flap{width:100%;max-width:288px}
+.arcade-quiz-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:320px}
+.arcade-hasil{width:100%;padding:8px 10px;background:#F4EADA;border:2px solid #3B2A20;border-radius:8px;text-align:center}

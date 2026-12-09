@@ -23,7 +23,7 @@ const Kota = (() => {
   const frame = (k, arah, langkah) => (k * 3 + langkah) * 4 + KOLOM[arah];
   const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let adegan = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
+  let adegan = null, gameRef = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
   let pintu = [], papan = [], dekat = null, tempel = [], lapisanMalam = null, cahaya = [], kunang = [], sorotMercusuar = null, faseKini = null, balonSaya = null;
   let langkahJeda = 0, langkahGiliran = 0;
   const tekan = new Set();          // tombol keyboard yang sedang ditekan
@@ -729,6 +729,7 @@ const Kota = (() => {
       // layar HP 90/120 Hz menggerakkan pemain hanya di sebagian bingkai, sehingga jalannya terlihat bergetar.
       physics: {default: "arcade", arcade: {fixedStep: false}}, scene: [Adegan],
     });
+    gameRef = game;
     // Hemat baterai & CPU ponsel: jeda adegan saat tab tersembunyi (visibilitychange)
     document.addEventListener("visibilitychange", () => {
       if (!adegan) return;
@@ -741,9 +742,14 @@ const Kota = (() => {
     });
     return game;
   }
+  function jeda(ya) {
+    tekan.clear(); Kendali.lepas();
+    if (!gameRef || !gameRef.loop) return;
+    if (ya) gameRef.loop.sleep(); else gameRef.loop.wake();
+  }
 
   return {
-    tahan: f => penahan.push(f), ditahan, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
+    tahan: f => penahan.push(f), ditahan, jeda, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
     nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, frame, ARAH, waktu, kabar,
     pintu: () => pintu, ruang: () => ruang, profil: () => profil, adegan: () => adegan, luar: () => LUAR.includes(ruang),
     // nama ruangan untuk layanan obrolan: tiap rumah warga punya ruangannya sendiri (rumah-A07), jadi tamu di rumah yang sama saling terlihat
