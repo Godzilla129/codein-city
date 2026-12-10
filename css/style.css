@@ -121,6 +121,7 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border:2px solid var(--tin
 
 /* tombol aksi dan petunjuk */
 .aksi{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;background:var(--emas)}
+.aksi:hover{background:#f0ae49}
 .aksi:active{transform:translateX(-50%) translateY(2px)}
 @media (hover:none){ .aksi kbd{display:none} }
 #petunjuk{position:fixed;left:12px;bottom:12px;margin:0;background:rgba(252,248,241,.92);border:2px solid var(--tinta);border-radius:8px;padding:4px 10px;font-size:13px}
@@ -580,6 +581,44 @@ body.mengintip #obrol-form{display:none}
 .ladang-sel.j-gulma,.ladang-sel.j-ranting_liar,.ladang-sel.j-tunggul_kecil,.ladang-sel.j-tunggul_keras,.ladang-sel.j-tunggul_tua{background:#5a8b3d}
 .ladang-sel.j-batu_liar,.ladang-sel.j-batu_kerikil,.ladang-sel.j-batu_sedang,.ladang-sel.j-batu_besar{background:#6d7d63}
 .ladang-sel:disabled{opacity:.82;cursor:default}
+
+/* ---------- Bertani di Dunia: Hotbar Alat & Papan Pemilik (Misi 24b) ---------- */
+.papan.ladang-papan{font-size:13px;padding:2px 9px}
+.papan.ladang-papan.milik{background:#FFF4CC;border-color:#5E3F22}
+.papan.ladang-papan.tamu{background:#FCE2DC;border-color:#7A2B24;color:#6E1E18}
+.papan.ladang-papan.liar{background:#E6F4D8;border-color:#3A5E2B;color:#27441D}
+
+.ladang-hotbar{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;
+  width:max-content;max-width:calc(100vw - 12px);background:rgba(252,248,241,.97);border:3px solid var(--tinta);border-radius:12px;
+  box-shadow:0 4px 0 var(--tinta);padding:5px 8px 6px;display:flex;flex-direction:column;gap:4px}
+.ladang-petak-info{font:600 12.5px/1.2 var(--ui);color:var(--tinta);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.ladang-bibit-strip{display:flex;gap:5px;overflow-x:auto;padding:2px 2px 3px;scrollbar-width:thin}
+.ladang-bibit-btn{flex:none;min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap}
+.ladang-bibit-btn.aktif{background:var(--emas)}
+.ladang-hotbar-baris{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:1px 1px 2px;scrollbar-width:thin;max-width:100%}
+.ladang-hb-btn{position:relative;flex:none;min-width:52px;min-height:46px;padding:4px 8px;gap:2px;flex-direction:column;font-size:11.5px;line-height:1.05;white-space:nowrap}
+.ladang-hb-btn .hb-ikon{font-size:16px;line-height:1}
+.ladang-hb-btn .hb-teks{font-size:11px;font-weight:700}
+.ladang-hb-btn .hb-kunci{position:absolute;top:2px;right:3px;min-width:14px;padding:0 2px;font-size:10px;line-height:1.15;border-width:1.5px;border-radius:4px}
+.ladang-hb-btn.aktif{background:var(--emas);box-shadow:0 2px 0 var(--tinta),inset 0 0 0 2px var(--tinta)}
+.ladang-hb-btn.terkunci{opacity:.58;background:#E8DFD0}
+.ladang-hb-btn.kelola{flex-direction:row;min-width:auto;padding:0 10px;font-size:12.5px;gap:4px;background:var(--kertas-2)}
+
+/* Angkat tombol #aksi di atas hotbar ladang & cegah tumpang tindih di layar sempit */
+body.di-ladang #petunjuk{display:none!important}
+body.di-ladang .aksi{bottom:calc(108px + env(safe-area-inset-bottom))!important;z-index:9}
+body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-bottom))!important}
+@media (max-width:960px){
+  body.di-ladang #obrol-form,
+  body.di-ladang #obrol-preset,
+  body.di-ladang .intip-bar{display:none!important}
+}
+@media (max-width:720px){
+  .ladang-hotbar{width:calc(100vw - 12px);padding:4px 6px 5px}
+  .ladang-hb-btn{min-width:46px;min-height:44px;padding:3px 6px}
+  .ladang-hb-btn .hb-kunci{display:none}
+  .ladang-petak-info{font-size:12px}
+}
 
 /* ---------- Game Center Arcade Modal (js/arcade.js) ---------- */
 .arcade-tirai{z-index:13}
