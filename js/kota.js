@@ -24,7 +24,7 @@ const Kota = (() => {
   const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let adegan = null, gameRef = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
-  let pintu = [], papan = [], dekat = null, tempel = [], lapisanMalam = null, cahaya = [], kunang = [], sorotMercusuar = null, faseKini = null, balonSaya = null;
+  let pintu = [], papan = [], dekat = null, tempel = [], namaKanvas = [], lapisanMalam = null, cahaya = [], kunang = [], sorotMercusuar = null, faseKini = null, balonSaya = null;
   let langkahJeda = 0, langkahGiliran = 0;
   const tekan = new Set();          // tombol keyboard yang sedang ditekan
   const saatSiapList = [], tiapBingkaiList = [];      // dipanggil berkas lain (lalulintas.js, ramai.js)
@@ -76,15 +76,104 @@ const Kota = (() => {
     if (sorotMercusuar) sorotMercusuar.setVisible(lampu);
   }
   function aturCuaca(c) { cuacaKini = {...cuacaKini, ...c}; terapkanWaktu(); }
-  // nama di atas kepala naik sedikit saat warga berpayung, supaya tidak menimpa payungnya
-  const angkatNama = () => cuacaKini.payung ? 7 : 0;
+  // nama di atas kepala naik cukup tinggi saat warga berpayung (puncak payung di s.y - 19), supaya tidak menimpa kanopi payung
+  const angkatNama = () => cuacaKini.payung ? 12 : 0;
 
-  /* ---------- teks HTML yang menempel pada titik di dunia (dengan viewport culling +96px) ---------- */
+  /* ---------- label nama karakter di dalam kanvas Phaser (ikut depth-sort & tertutup tajuk/atap `atas` depth 5000!) ---------- */
+  function buatNama(sprite, teks, warna = "#ffffff", angkatFn = () => 14 + angkatNama(), besar = false) {
+    const sc = adegan;
+    const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+    const txt = sc.add.text(sprite.x, sprite.y - 14, String(teks || ""), {
+      fontFamily: '"IBM Plex Sans Condensed", system-ui, sans-serif',
+      fontSize: besar ? "13px" : "12px",
+      fontStyle: "600",
+      color: warna,
+      stroke: "#1b1410",
+      strokeThickness: 3,
+      padding: {left: 1, right: 1, top: 1, bottom: 1},
+    }).setOrigin(0.5, 1).setResolution(res);
+    const z = (sc.cameras && sc.cameras.main && sc.cameras.main.zoom) || 2;
+    txt.setScale(1 / z).setDepth((sprite.depth || 10) + 0.8);
+    const rec = {
+      sprite, txt, angkatFn, sembunyi: false,
+      setTeks(v) { txt.setText(String(v || "")); },
+      setTampil(ya) { rec.sembunyi = !ya; if (txt.active) txt.setVisible(ya && sprite.visible); },
+      // Kompatibilitas kecil bagi modul yang menyetel label.elemen.hidden / textContent
+      elemen: {
+        get hidden() { return rec.sembunyi; },
+        set hidden(v) { rec.setTampil(!v); },
+        get textContent() { return txt.text; },
+        set textContent(v) { rec.setTeks(v); },
+      },
+    };
+    namaKanvas.push(rec);
+    return rec;
+  }
+  function lepasNama(rec) {
+    if (!rec) return;
+    if (rec.txt && rec.txt.active) rec.txt.destroy();
+    namaKanvas = namaKanvas.filter(x => x !== rec);
+  }
+  function perbaruiNamaKanvas() {
+    if (!adegan || !namaKanvas.length) return;
+    const cam = adegan.cameras.main, v = cam.worldView, z = cam.zoom || 2, invZ = 1 / z;
+    const minX = v.x - 48, maxX = v.right + 48, minY = v.y - 48, maxY = v.bottom + 48;
+    const tampil = [];
+    for (const r of namaKanvas) {
+      if (!r.txt || !r.txt.active || !r.sprite || !r.sprite.active) continue;
+      if (r.sembunyi || !r.sprite.visible || !r.txt.text) {
+        if (r.txt.visible) r.txt.setVisible(false);
+        continue;
+      }
+      const wx = r.sprite.x, wy = r.sprite.y - r.angkatFn();
+      const masuk = wx >= minX && wx <= maxX && wy >= minY && wy <= maxY;
+      if (!masuk) {
+        if (r.txt.visible) r.txt.setVisible(false);
+        continue;
+      }
+      if (!r.txt.visible) r.txt.setVisible(true);
+      r.txt.setScale(invZ).setDepth(r.sprite.depth + 0.8);
+      tampil.push({r, wx, wy, hw: (r.txt.width * invZ) / 2 + 2, h: 13 * invZ});
+    }
+    // Cegah dua label nama karakter saling bertumpuk di layar
+    if (tampil.length > 1) {
+      tampil.sort((a, b) => b.wy - a.wy || a.wx - b.wx);
+      const dipasang = [];
+      for (const it of tampil) {
+        let y = it.wy;
+        for (let iter = 0; iter < 4; iter++) {
+          let bentrok = false;
+          for (const p of dipasang) {
+            if (Math.abs(it.wx - p.wx) < it.hw + p.hw && Math.abs(y - p.y) < Math.max(it.h, p.h)) {
+              y = p.y - Math.max(it.h, p.h);
+              bentrok = true;
+            }
+          }
+          if (!bentrok) break;
+        }
+        it.y = y;
+        dipasang.push(it);
+        it.r.txt.setPosition(it.wx, y);
+      }
+    } else if (tampil.length === 1) {
+      tampil[0].r.txt.setPosition(tampil[0].wx, tampil[0].wy);
+    }
+  }
+
+  /* ---------- teks HTML yang menempel pada titik di dunia (viewport culling + jepit tepi + anti-tumpuk) ---------- */
   function tempelkan(elemen, ambilPosisi) { $("label").append(elemen); const t = {elemen, ambilPosisi, _tampil: undefined}; tempel.push(t); return t; }
-  function lepaskan(t) { t.elemen.remove(); tempel = tempel.filter(x => x !== t); }
+  function lepaskan(t) {
+    if (!t) return;
+    if (t.txt) { lepasNama(t); return; }
+    t.elemen.remove();
+    tempel = tempel.filter(x => x !== t);
+  }
   function perbaruiTempel() {
+    perbaruiNamaKanvas();
     const cam = adegan.cameras.main, v = cam.worldView, z = cam.zoom;
+    const viewW = adegan.scale.width, viewH = adegan.scale.height;
     const minX = v.x - 96, maxX = v.right + 96, minY = v.y - 96, maxY = v.bottom + 96;
+    const papanAktif = [];
     for (const t of tempel) {
       const [wx, wy] = t.ambilPosisi();
       const masuk = wx >= minX && wx <= maxX && wy >= minY && wy <= maxY;
@@ -93,7 +182,52 @@ const Kota = (() => {
         continue;
       }
       if (t._tampil !== true) { t._tampil = true; t.elemen.style.display = ""; }
-      t.elemen.style.transform = `translate(${Math.round((wx - v.x) * z)}px, ${Math.round((wy - v.y) * z)}px) translate(-50%, -100%)`;
+      let sx = Math.round((wx - v.x) * z), sy = Math.round((wy - v.y) * z);
+      const cls = t.elemen.classList;
+      if (cls.contains("papan")) {
+        const w = t.elemen.offsetWidth || 84, h = t.elemen.offsetHeight || 22;
+        // Jepit horizontal & vertikal ringan hanya untuk label yang jangkarnya memang di dalam layar agar tak terpotong tepi viewport
+        const dalamLayar = wx >= v.x && wx <= v.right && wy >= v.y && wy <= v.bottom;
+        if (dalamLayar) {
+          sx = Math.max(Math.ceil(w / 2) + 6, Math.min(viewW - Math.ceil(w / 2) - 6, sx));
+          sy = Math.max(h + 62, Math.min(viewH - 8, sy));
+        }
+        papanAktif.push({t, sx, sy, w, h, syAsal: sy});
+      } else if (cls.contains("balon")) {
+        const w = t.elemen.offsetWidth || 120;
+        sx = Math.max(Math.ceil(w / 2) + 8, Math.min(viewW - Math.ceil(w / 2) - 8, sx));
+        sy = Math.max(58, Math.min(viewH - 12, sy));
+        t.elemen.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+      } else {
+        t.elemen.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+      }
+    }
+    // Anti-tumpuk vertikal ringan antar label bangunan (.papan) yang berdekatan di layar
+    if (papanAktif.length > 1) {
+      papanAktif.sort((a, b) => b.sy - a.sy || a.sx - b.sx);
+      const ditempatkan = [];
+      for (const p of papanAktif) {
+        let y = p.sy;
+        for (let iter = 0; iter < 3; iter++) {
+          let kena = false;
+          for (const q of ditempatkan) {
+            if (Math.abs(p.sx - q.sx) < (p.w + q.w) / 2 + 4 && y > q.y - q.h - 3 && y - p.h < q.y + 3) {
+              const geser = q.y - q.h - 4;
+              if (p.syAsal - geser <= 24 * z && geser >= p.h + 56) {
+                y = geser;
+                kena = true;
+              }
+            }
+          }
+          if (!kena) break;
+        }
+        p.y = y;
+        ditempatkan.push(p);
+        p.t.elemen.style.transform = `translate(${p.sx}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+      }
+    } else if (papanAktif.length === 1) {
+      const p = papanAktif[0];
+      p.t.elemen.style.transform = `translate(${p.sx}px, ${p.sy}px) translate(-50%, -100%)`;
     }
   }
   // balon ucapan di atas sebuah sprite; hilang sendiri. Mengembalikan fungsi untuk menghapusnya lebih awal.
@@ -170,8 +304,8 @@ const Kota = (() => {
     }
 
     create() {
-      // sisa peta sebelumnya (label HTML, papan, tombol aksi) dibuang dulu
-      tempel.forEach(t => t.elemen.remove()); tempel = []; Papan.bersih();
+      // sisa peta sebelumnya (label HTML, label kanvas, papan, tombol aksi) dibuang dulu
+      tempel.forEach(t => t.elemen.remove()); tempel = []; namaKanvas = []; Papan.bersih();
       dekat = null; $("aksi").hidden = true; lapisanMalam = null; cahaya = []; kunang = []; sorotMercusuar = null; faseKini = null; balonSaya = null;
       adegan = this; ruang = this.kunciPeta; pindah = false;
       const dalam = !LUAR.includes(ruang);
@@ -259,9 +393,7 @@ const Kota = (() => {
       for (const o of lapis("padat")) padat.add(this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
       this.physics.add.collider(pemain, padat);
       this.padat = padat;                  // js/perumahan.js menambah kotak tabrakan rumah warga setelah datanya datang
-      const papanNama = el("div", "nama saya");
-      tempelkan(papanNama, () => [pemain.x, pemain.y - 14 - angkatNama()]);
-      this.papanNama = papanNama;
+      this.papanNama = buatNama(pemain, "", "#FFE7A8", () => 14 + angkatNama(), true);
 
       // papan HTML (baliho, videotron, pengumuman, papan info). Di luar ruangan papan berdiri di atas dua tiang.
       for (const b of papan) {
@@ -422,7 +554,10 @@ const Kota = (() => {
       } else { pemain.anims.stop(); pemain.setFrame(frame(k, arah, 0)); langkahJeda = 0; }
       pemain.setDepth(10 + pemain.y);
       if (sorotMercusuar && sorotMercusuar.visible && !tenang) sorotMercusuar.rotation += dt * 0.00045;
-      if (typeof Lukisan !== "undefined") Lukisan.perbarui(false, dt);
+      if (typeof Lukisan !== "undefined") {
+        Lukisan.perbarui(false, dt);
+        Lukisan.perbaruiKanopi(pemain.x, pemain.y);
+      }
 
       cariTerdekat();
       for (const f of tiapBingkaiList) f(dt);
@@ -683,7 +818,8 @@ const Kota = (() => {
   /* ---------- dipakai berkas lain ---------- */
   function pakaiProfil() {
     pemain.setFrame(frame(profil.karakter, arah, 0));
-    adegan.papanNama.textContent = profil.nama;
+    if (adegan.papanNama && adegan.papanNama.setTeks) adegan.papanNama.setTeks(profil.nama);
+    else if (adegan.papanNama) adegan.papanNama.textContent = profil.nama;
   }
   function mulai(p) { profil = p; if (adegan) pakaiProfil(); }
   // Pindah seketika ke depan sebuah pintu (tombol "Ke sana"). Posisi, kamera, label, dan tombol aksi diperbarui saat itu juga;
@@ -695,6 +831,10 @@ const Kota = (() => {
     arah = arahBaru; pemain.anims.stop(); pemain.setFrame(frame(profil ? profil.karakter : 0, arah, 0)); pemain.setDepth(10 + y);
     const cam = adegan.cameras.main;
     cam.centerOn(x, y); cam.preRender();
+    if (typeof Lukisan !== "undefined") {
+      Lukisan.perbarui(true, 16);
+      Lukisan.perbaruiKanopi(x, y);
+    }
     perbaruiTempel(); cariTerdekat();
     cam.fadeIn(220, 20, 24, 48);
   }
@@ -767,7 +907,7 @@ const Kota = (() => {
 
   return {
     tahan: f => penahan.push(f), ditahan, jeda, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
-    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, frame, ARAH, waktu, kabar,
+    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, buatNama, lepasNama, frame, ARAH, waktu, kabar,
     pintu: () => pintu, ruang: () => ruang, profil: () => profil, adegan: () => adegan, luar: () => LUAR.includes(ruang),
     // nama ruangan untuk layanan obrolan: tiap rumah warga punya ruangannya sendiri (rumah-A07), jadi tamu di rumah yang sama saling terlihat
     kamar: () => ruang === "rumah" && Perumahan.kini() ? "rumah-" + Perumahan.kini() : ruang,

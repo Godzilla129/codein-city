@@ -619,6 +619,17 @@ body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-b
   .ladang-hb-btn .hb-kunci{display:none}
   .ladang-petak-info{font-size:12px}
 }
+@media (max-width:520px){
+  .ladang-hotbar{width:calc(100vw - 8px);max-width:calc(100vw - 8px);padding:3px 3px 4px;gap:3px;border-width:2px;border-radius:10px}
+  .ladang-hotbar-baris{gap:2px;overflow-x:hidden;justify-content:space-between;padding:0}
+  .ladang-hb-btn,.ladang-hb-btn.kelola{flex:1 1 0;min-width:0;min-height:44px;padding:0;gap:0;border-width:2px;border-radius:8px;box-shadow:0 2px 0 var(--tinta)}
+  .ladang-hb-btn .hb-ikon{font-size:19px;line-height:1}
+  .ladang-hb-btn .hb-teks,.ladang-hb-btn .hb-kunci{display:none}
+  .ladang-hb-btn.terkunci::after{content:"🔒";position:absolute;right:1px;bottom:1px;font-size:9px;line-height:1}
+  .ladang-petak-info{font-size:11.5px;padding:0 2px}
+  body.di-ladang .aksi{bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(138px + env(safe-area-inset-bottom))!important}
+}
 
 /* ---------- Game Center Arcade Modal (js/arcade.js) ---------- */
 .arcade-tirai{z-index:13}

@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 6,               // naikkan saat tata letak peta kota berubah, supaya posisi tersimpan yang lama tidak dipakai
+  versiPeta: 7,               // naikkan saat tata letak/tabrakan peta berubah, supaya posisi tersimpan yang lama tidak dipakai
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -32,44 +32,44 @@ const KOTA = {
   lembarOrang: 13,           // jumlah karakter di orang.png, termasuk yang tidak bisa dipilih
   lembarTambahan: 14,        // jumlah karakter NPC-only di orang_tambahan.png
 
-  // Hewan & satwa Dunia v4 CC0 + piksel internal (hewan.png + hewan.json): jalan santai di 4 area luar tanpa menghalangi pemain.
+  // Hewan & satwa Dunia v4 CC0 + piksel internal (hewan.png + hewan.json): jalan santai di 4 area luar dalam poligon `zona_hewan` ketat.
   hewan: [
     // Pusat Kota ("kota")
-    {ruang: "kota", jenis: "kucing",       di: "depan-markas", r: 2, laju: 12, suara: "Meong~"},
-    {ruang: "kota", jenis: "kucing-hitam", di: "pasar-5",      r: 2, laju: 11, suara: "Meong!"},
-    {ruang: "kota", jenis: "anjing",       di: "gazebo",       r: 2, laju: 14, suara: "Guk!"},
-    {ruang: "kota", jenis: "ayam-putih",   di: "kebun",        r: 2, laju: 10, siangSaja: true, suara: "Petok!"},
-    {ruang: "kota", jenis: "ayam-coklat",  di: "kebun",        r: 2, laju: 10, siangSaja: true, suara: "Petok!"},
-    {ruang: "kota", jenis: "burung",       di: "alun-alun",    r: 3, laju: 18, siangSaja: true, suara: "Cuit!"},
-    {ruang: "kota", jenis: "kupu-kupu",    di: "taman-baliho", r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
-    {ruang: "kota", jenis: "ikan-merah",   di: "tepi-sungai",  r: 3, laju: 9,  air: true, suara: "Blub~"},
+    {ruang: "kota", jenis: "kucing",       di: "depan-markas", zona: "zona-kucing-markas", r: 2, laju: 12, suara: "Meong~"},
+    {ruang: "kota", jenis: "kucing-hitam", di: "pasar-5",      zona: "zona-kucing-pasar",  r: 2, laju: 11, suara: "Meong!"},
+    {ruang: "kota", jenis: "anjing",       di: "gazebo",       zona: "zona-anjing-gazebo", r: 2, laju: 14, suara: "Guk!"},
+    {ruang: "kota", jenis: "ayam-putih",   di: "kebun",        zona: "kandang-kebun",      r: 2, laju: 10, siangSaja: true, suara: "Petok!"},
+    {ruang: "kota", jenis: "ayam-coklat",  di: "kebun",        zona: "kandang-kebun",      r: 2, laju: 10, siangSaja: true, suara: "Petok!"},
+    {ruang: "kota", jenis: "burung",       di: "alun-alun",    zona: "zona-burung-alun",   r: 3, laju: 18, siangSaja: true, suara: "Cuit!"},
+    {ruang: "kota", jenis: "kupu-kupu",    di: "taman-baliho", zona: "zona-kupu-baliho",   r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
+    {ruang: "kota", jenis: "ikan-merah",   di: "tepi-sungai",  zona: "zona-ikan-sungai",   r: 3, laju: 9,  air: true, suara: "Blub~"},
     // Hutan Bengkulu ("hutan")
-    {ruang: "hutan", jenis: "kancil",      di: "sendang-kancil", r: 3, laju: 16, pemalu: true, suara: "Krusuk~"},
-    {ruang: "hutan", jenis: "kancil",      di: "beringin-purba", r: 3, laju: 15, pemalu: true, suara: "Krusuk~"},
-    {ruang: "hutan", jenis: "burung",      di: "pos-pemandu",    r: 3, laju: 18, siangSaja: true, suara: "Cuit-cuit!"},
-    {ruang: "hutan", jenis: "burung",      di: "saung-surya",    r: 3, laju: 17, siangSaja: true, suara: "Cuit!"},
-    {ruang: "hutan", jenis: "kupu-kupu",   di: "rafflesia",      r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
-    {ruang: "hutan", jenis: "kupu-kupu",   di: "lembah-jamur",   r: 2, laju: 12, cerahSiang: true, suara: "Flap~"},
-    {ruang: "hutan", jenis: "katak",       di: "curup-kembar",   r: 2, laju: 8,  suara: "Krok!"},
-    {ruang: "hutan", jenis: "ikan-kuning", di: "curup-kembar",   r: 3, laju: 9,  air: true, suara: "Blub~"},
+    {ruang: "hutan", jenis: "kancil",      di: "sendang-kancil", zona: "zona-kancil-sendang",  r: 3, laju: 16, pemalu: true, suara: "Krusuk~"},
+    {ruang: "hutan", jenis: "kancil",      di: "beringin-purba", zona: "zona-kancil-beringin", r: 3, laju: 15, pemalu: true, suara: "Krusuk~"},
+    {ruang: "hutan", jenis: "burung",      di: "pos-pemandu",    zona: "zona-burung-pos",      r: 3, laju: 18, siangSaja: true, suara: "Cuit-cuit!"},
+    {ruang: "hutan", jenis: "burung",      di: "saung-surya",    zona: "zona-burung-saung",    r: 3, laju: 17, siangSaja: true, suara: "Cuit!"},
+    {ruang: "hutan", jenis: "kupu-kupu",   di: "rafflesia",      zona: "zona-kupu-rafflesia",  r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
+    {ruang: "hutan", jenis: "kupu-kupu",   di: "lembah-jamur",   zona: "zona-kupu-jamur",      r: 2, laju: 12, cerahSiang: true, suara: "Flap~"},
+    {ruang: "hutan", jenis: "katak",       di: "curup-kembar",   zona: "zona-katak-curup",     r: 2, laju: 8,  suara: "Krok!"},
+    {ruang: "hutan", jenis: "ikan-kuning", di: "curup-kembar",   zona: "zona-ikan-curup",      r: 3, laju: 9,  air: true, suara: "Blub~"},
     // Pantai Panjang ("pantai")
-    {ruang: "pantai", jenis: "kepiting",    di: "pelataran-pantai", r: 2, laju: 13, suara: "Krak-krak!"},
-    {ruang: "pantai", jenis: "kepiting",    di: "api-unggun",       r: 2, laju: 14, suara: "Krak!"},
-    {ruang: "pantai", jenis: "kepiting",    di: "mercusuar",        r: 2, laju: 12, suara: "Krak-krak!"},
-    {ruang: "pantai", jenis: "burung-laut", di: "dermaga-utama",    r: 3, laju: 20, siangSaja: true, suara: "Kwaak!"},
-    {ruang: "pantai", jenis: "burung-laut", di: "piknik-cemara",    r: 3, laju: 19, siangSaja: true, suara: "Kwaak!"},
-    {ruang: "pantai", jenis: "kucing",      di: "toko-pancing",     r: 2, laju: 11, suara: "Meong~"},
-    {ruang: "pantai", jenis: "ikan-merah",  di: "dermaga-utama",    r: 4, laju: 10, air: true, suara: "Blub~"},
-    {ruang: "pantai", jenis: "ikan-kuning", di: "dermaga-utama",    r: 4, laju: 9,  air: true, suara: "Blub~"},
-    // Desa Warga ("perumahan")
-    {ruang: "perumahan", jenis: "ayam-putih",  di: "lumbung-tani",  r: 2, laju: 10, suara: "Petok!"},
-    {ruang: "perumahan", jenis: "ayam-coklat", di: "lumbung-tani",  r: 2, laju: 10, suara: "Petok!"},
-    {ruang: "perumahan", jenis: "ayam-hitam",  di: "ladang-utara",  r: 2, laju: 10, suara: "Petok!"},
-    {ruang: "perumahan", jenis: "kucing",      di: "warung-sari",   r: 2, laju: 11, suara: "Meong~"},
-    {ruang: "perumahan", jenis: "anjing-2",    di: "balai-desa",    r: 2, laju: 14, suara: "Guk!"},
-    {ruang: "perumahan", jenis: "katak",       di: "danau-teratai", r: 2, laju: 8,  suara: "Krok!"},
-    {ruang: "perumahan", jenis: "kupu-kupu",   di: "lapangan-desa", r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
-    {ruang: "perumahan", jenis: "ikan-merah",  di: "danau-teratai", r: 3, laju: 9,  air: true, suara: "Blub~"},
+    {ruang: "pantai", jenis: "kepiting",    di: "pelataran-pantai", zona: "zona-kepiting-pelataran", r: 2, laju: 13, suara: "Krak-krak!"},
+    {ruang: "pantai", jenis: "kepiting",    di: "api-unggun",       zona: "zona-kepiting-api",       r: 2, laju: 14, suara: "Krak!"},
+    {ruang: "pantai", jenis: "kepiting",    di: "mercusuar",        zona: "zona-kepiting-mercusuar", r: 2, laju: 12, suara: "Krak-krak!"},
+    {ruang: "pantai", jenis: "burung-laut", di: "dermaga-utama",    zona: "zona-burung-dermaga",     r: 3, laju: 20, siangSaja: true, suara: "Kwaak!"},
+    {ruang: "pantai", jenis: "burung-laut", di: "piknik-cemara",    zona: "zona-burung-cemara",      r: 3, laju: 19, siangSaja: true, suara: "Kwaak!"},
+    {ruang: "pantai", jenis: "kucing",      di: "toko-pancing",     zona: "zona-kucing-pancing",     r: 2, laju: 11, suara: "Meong~"},
+    {ruang: "pantai", jenis: "ikan-merah",  di: "dermaga-utama",    zona: "zona-ikan-laut",          r: 4, laju: 10, air: true, suara: "Blub~"},
+    {ruang: "pantai", jenis: "ikan-kuning", di: "dermaga-utama",    zona: "zona-ikan-laut",          r: 4, laju: 9,  air: true, suara: "Blub~"},
+    // Desa Warga ("perumahan") — ayam strictly dalam kandang, tidak pernah berkeliaran di ladang!
+    {ruang: "perumahan", jenis: "ayam-putih",  di: "kandang-lumbung", zona: "kandang-lumbung",     r: 2, laju: 10, suara: "Petok!"},
+    {ruang: "perumahan", jenis: "ayam-coklat", di: "kandang-lumbung", zona: "kandang-lumbung",     r: 2, laju: 10, suara: "Petok!"},
+    {ruang: "perumahan", jenis: "ayam-hitam",  di: "kandang-utara",   zona: "kandang-utara",       r: 2, laju: 10, suara: "Petok!"},
+    {ruang: "perumahan", jenis: "kucing",      di: "warung-sari",     zona: "zona-kucing-warung",  r: 2, laju: 11, suara: "Meong~"},
+    {ruang: "perumahan", jenis: "anjing-2",    di: "balai-desa",      zona: "zona-anjing-balai",   r: 2, laju: 14, suara: "Guk!"},
+    {ruang: "perumahan", jenis: "katak",       di: "danau-teratai",   zona: "zona-katak-danau",    r: 2, laju: 8,  suara: "Krok!"},
+    {ruang: "perumahan", jenis: "kupu-kupu",   di: "lapangan-desa",   zona: "zona-kupu-lapangan",  r: 2, laju: 13, cerahSiang: true, suara: "Flap~"},
+    {ruang: "perumahan", jenis: "ikan-merah",  di: "danau-teratai",   zona: "zona-ikan-danau",     r: 3, laju: 9,  air: true, suara: "Blub~"},
   ],
 
   // Pembagian waktu WIB untuk jadwal warga dan tulisan di bilah atas. mulai = jam mulai (sampai jam mulai waktu berikutnya).
@@ -244,7 +244,7 @@ const KOTA = {
               ucapan: ["Siang! Mau mempercantik rumah di Desa Warga? Semua perabot ready stok."]},
       sore:  {ruang: "toko", di: [7, 4], hadap: "bawah", ket: "menjaga kasir di Toko Mbak Tika",
               ucapan: ["Sore begini paling pas pilih lampu lantai atau karpet hangat."]},
-      malam: {ruang: "kota", di: "alun-alun", r: 2, teduh: "gazebo", ket: "jalan santai di Alun-alun Pusat Kota",
+      malam: {ruang: "kota", di: "alun-alun", r: 2, teduh: "teduh-gazebo", ket: "jalan santai di Alun-alun Pusat Kota",
               ucapan: ["Senangnya lihat Alun-alun ramai lentera malam ini. Rak etalase Toko Mbak Tika tetap buka 24 jam, kok!"],
               setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
     // Mbak Dewi: NPC Toko Alat (slot 1 orang_tambahan.png), pagi-sore di Toko Alat, awal malam di depan Toko Alat, pulang >= 21.00
@@ -255,7 +255,7 @@ const KOTA = {
               ucapan: ["Upgrade Penyiram Tembaga bisa siram 3 petak sekaligus—hemat jempol di HP!"]},
       sore:  {ruang: "toko_alat", di: [8, 4], hadap: "bawah", ket: "menjaga kasir di Toko Alat Tani",
               ucapan: ["Sore! Jangan lupa cek bibit musim aktif dan pakan ayam sebelum pulang ke Desa Warga."]},
-      malam: {ruang: "kota", di: "depan-toko-alat", r: 1, teduh: "depan-warkop", ket: "bersantai di depan Toko Alat",
+      malam: {ruang: "kota", di: "depan-toko-alat", r: 1, teduh: "teduh-warkop", ket: "bersantai di depan Toko Alat",
               ucapan: ["Malam! Tenang saja, rak etalase di dalam Toko Alat tetap melayani pembelian bibit dan upgrade 24 jam."],
               setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
     // Pak Ikan: pagi di Pantai Panjang (Toko Pancing), siang-malam di Pasar CodeIn (lapak-ikan)
@@ -294,7 +294,7 @@ const KOTA = {
     {nama: "Bu Sari", karakter: 2, jadwal: {
       pagi:  {ruang: "perumahan", di: "warung-sari", r: 1, teduh: "warung-sari", ket: "membuka Warung Bu Sari di Desa Warga",
               ucapan: ["Pagi! Warung Bu Sari baru buka, sarapan lontong dan gorengan hangat masih mengepul!"]},
-      siang: {ruang: "kota", di: "depan-menara", r: 2, teduh: "depan-warkop", ket: "membaca kabar di depan Menara Jam",
+      siang: {ruang: "kota", di: "depan-menara", r: 2, teduh: "teduh-warkop", ket: "membaca kabar di depan Menara Jam",
               ucapan: ["Siang begini aku belanja bahan ke kota sekalian nonton videotron. Yang lagi ramai: {kabar}", "Pengumuman terbaru: {pengumuman}"]},
       sore:  {ruang: "perumahan", di: "warung-sari", r: 1, teduh: "warung-sari", ket: "melayani warga di Warung Bu Sari",
               ucapan: ["Sore ramai warga habis bertani mampir ke warung. Semangat merawat ladangnya, ya!"]},
@@ -344,17 +344,17 @@ const KOTA = {
 
     // ---------- Warga Kota & Kampung ----------
     {nama: "Bang Jo", karakter: 3, jadwal: {
-      pagi:  {ruang: "kota", di: "depan-markas", r: 2, teduh: "depan-warkop", ket: "di depan Markas CodeIn",
+      pagi:  {ruang: "kota", di: "depan-markas", r: 2, teduh: "teduh-warkop", ket: "di depan Markas CodeIn",
               ucapan: ["Pagi! Markas sudah buka. Mau daftar hosting atau baliho? Kak Rani jaga di meja resepsionis."]},
-      siang: {ruang: "kota", di: "depan-galeri-komunitas", r: 2, teduh: "gazebo", ket: "di depan Galeri Komunitas",
+      siang: {ruang: "kota", di: "depan-galeri-komunitas", r: 2, teduh: "depan-galeri-komunitas", ket: "di depan Galeri Komunitas",
               ucapan: ["Galeri Komunitas penuh foto kegiatan CodeIn, masuk saja!"]},
-      sore:  {ruang: "kota", di: "depan-arcade", r: 2, teduh: "depan-warkop", ket: "di depan Game Center CodeIn",
+      sore:  {ruang: "kota", di: "depan-arcade", r: 2, teduh: "depan-arcade", ket: "di depan Game Center CodeIn",
               ucapan: ["Sore begini seru mampir Game Center main Ular Piksel atau Burung Engine bareng Mas Raka!"]},
       malam: {pulang: true, ruang: "perumahan"}}},
     {nama: "Dika", karakter: 6, jadwal: {
-      pagi:  {ruang: "kota", di: "taman-baliho", r: 1, teduh: "depan-warkop", ket: "duduk di taman baliho",
+      pagi:  {ruang: "kota", di: "taman-baliho", r: 1, teduh: "depan-papan", ket: "duduk di taman baliho",
               ucapan: ["Pagi! Peregangan dulu sambil baca baliho karya anggota CodeIn."]},
-      siang: {ruang: "kota", di: "depan-toko", r: 2, teduh: "gazebo", ket: "di depan Toko Mbak Tika",
+      siang: {ruang: "kota", di: "depan-toko", r: 2, teduh: "depan-toko", ket: "di depan Toko Mbak Tika",
               ucapan: ["Aku lagi nabung koin buat beli sofa dan upgrade Penyiram Tembaga di Toko Alat."]},
       sore:  {ruang: "kota", di: "depan-menara", r: 2, teduh: "halte", ket: "di alun-alun, dekat Menara Jam Server",
               ucapan: ["Lampu Menara Jam itu hijau kalau server CodeIn sehat. Tekan Enter untuk ngobrol sama warga lain!"]},
@@ -369,35 +369,35 @@ const KOTA = {
       malam: {ruang: "kota", di: "pos-timur", r: 1, teduh: "pos-timur", ket: "berjaga malam di Gerbang Timur",
               ucapan: ["Malam begini aku jaga gerbang. Kalau hujan, warga yang di luar berteduh di gazebo atau halte."]}}},
     {nama: "Nek Ijah", karakter: 11, jadwal: {
-      pagi:  {ruang: "perumahan", rute: ["balai-desa", "warung-sari"], laju: 16, teduh: "balai-desa", ket: "jalan pagi di Desa Warga",
+      pagi:  {ruang: "perumahan", rute: ["lapangan-desa", "warung-sari"], laju: 16, teduh: "koperasi-tani", ket: "jalan pagi di Desa Warga",
               ucapan: ["Pagi, Nak. Nenek jalan pagi keliling Desa Warga dulu. Udaranya sejuk sekali."]},
-      siang: {ruang: "kota", di: "gazebo", r: 1, teduh: "gazebo", ket: "istirahat di gazebo dekat toko",
+      siang: {ruang: "kota", di: "gazebo", r: 1, teduh: "teduh-gazebo", ket: "istirahat di gazebo dekat toko",
               ucapan: ["Nenek istirahat dulu di gazebo. Adem di sini."]},
-      sore:  {ruang: "kota", di: "tepi-sungai", r: 1, teduh: "gazebo", ket: "menikmati angin di Dermaga Lomba Jumat",
+      sore:  {ruang: "kota", di: "tepi-sungai", r: 1, teduh: "teduh-gazebo", ket: "menikmati angin di Dermaga Lomba Jumat",
               ucapan: ["Sore begini Nenek suka lihat air sungai mengalir. Coba mancing dari dermaga itu, Nak!"]},
       malam: {pulang: true, ruang: "perumahan"}}},
     {nama: "Rafi", karakter: 8, jadwal: {
-      pagi:  {ruang: "kota", di: "depan-news", r: 2, teduh: "depan-news", ket: "di depan CodeIn News",
+      pagi:  {ruang: "kota", di: "depan-news", r: 2, teduh: "teduh-news", ket: "di depan CodeIn News",
               ucapan: ["Pagi! Buku Harian pagi terbit jam 06.45. Masuk saja ke CodeIn News, gratis kok."]},
       siang: {ruang: "kota", rute: ["patung-1", "patung-2", "patung-3", "patung-4"], laju: 38, teduh: "halte", ket: "lari keliling alun-alun",
               ucapan: ["Aku lagi lomba lari keliling alun-alun sama Lia!"]},
-      sore:  {ruang: "perumahan", di: "lapangan-desa", r: 2, teduh: "balai-desa", ket: "main di Lapangan Hijau Desa",
+      sore:  {ruang: "perumahan", di: "lapangan-desa", r: 2, teduh: "koperasi-tani", ket: "main di Lapangan Hijau Desa",
               ucapan: ["Sore-sore paling seru main bola dan badminton di Lapangan Hijau Desa Warga!"]},
       malam: {pulang: true, ruang: "perumahan"}}},
     {nama: "Lia", karakter: 5, jadwal: {
-      pagi:  {ruang: "kota", di: "depan-news", r: 1, teduh: "depan-news", ket: "di depan CodeIn News",
+      pagi:  {ruang: "kota", di: "depan-news-timur", r: 2, teduh: "taman-kolam", ket: "di taman dekat CodeIn News",
               ucapan: ["Pagi! Delman dan sepeda lewat jalan utama, tapi mereka ramah dan selalu berhenti untuk pejalan kaki."]},
       siang: {ruang: "kota", di: "depan-galeri", r: 2, teduh: "depan-galeri", ket: "di depan Galeri Showcase",
               ucapan: ["Aku suka lihat proyek keren anggota di Galeri Showcase dan baliho kota."]},
-      sore:  {ruang: "perumahan", di: "lapangan-desa", r: 2, teduh: "balai-desa", ket: "main bersama Rafi di Lapangan Hijau Desa",
-              ucapan: ["Lapangan Desa Warga sekarang luas banget! Habis main mau jajan di Warung Bu Sari."]},
+      sore:  {ruang: "perumahan", di: "koperasi-tani", r: 2, teduh: "lumbung-tani", ket: "main sore di Desa Warga",
+              ucapan: ["Desa Warga sekarang luas banget! Habis main mau jajan di Warung Bu Sari."]},
       malam: {pulang: true, ruang: "perumahan"}}},
     {nama: "Om Budi", karakter: 4, jadwal: {
-      pagi:  {ruang: "perumahan", rute: ["balai-desa", "koperasi-tani"], laju: 20, teduh: "balai-desa", ket: "jalan pagi di Desa Warga",
-              ucapan: ["Pagi! Jalan kaki dari Balai Desa ke Koperasi Tani biar badan bugar."]},
-      siang: {ruang: "kota", di: "depan-aetheria", r: 1, teduh: "depan-news", ket: "di depan Aetheria Observatory",
+      pagi:  {ruang: "perumahan", rute: ["koperasi-tani", "lumbung-tani"], laju: 20, teduh: "lumbung-tani", ket: "jalan pagi di Desa Warga",
+              ucapan: ["Pagi! Jalan kaki dari Koperasi Tani ke Lumbung Tani biar badan bugar."]},
+      siang: {ruang: "kota", di: "depan-aetheria", r: 1, teduh: "depan-aetheria", ket: "di depan Aetheria Observatory",
               ucapan: ["Rumah proyek unggulan ada di sini. Daftar hosting gratis lewat Kak Rani di Markas!"]},
-      sore:  {ruang: "hutan", di: "curup-kembar", r: 2, teduh: "saung-surya", ket: "mancing di Laguna Curup Kembar Hutan Bengkulu",
+      sore:  {ruang: "hutan", di: "curup-kembar", r: 2, teduh: "pos-pemandu", ket: "mancing di Laguna Curup Kembar Hutan Bengkulu",
               ucapan: ["Air sungai Hutan Bengkulu jernih banget! Kalau hujan, ikan baung dan mungkus sering muncul di sini."]},
       malam: {ruang: "kota", rute: ["cincin-1", "cincin-2", "cincin-3", "cincin-4"], laju: 18, teduh: "halte", ket: "jalan santai di bawah lentera alun-alun",
               ucapan: ["Malam-malam jalan santai di bawah lentera Alun-alun. Kunang-kunangnya cantik sekali!"],
@@ -424,11 +424,11 @@ const KOTA = {
         const buka = {ruang: "kota", di, r: 0, hadap: "bawah", ket: "berjualan di Pasar CodeIn", ucapan};
         return {nama, karakter, pedagang: true, angkat: 6, jadwal: {pagi: buka, siang: buka, sore: buka, malam: {pulang: true, ruang: "perumahan"}}};
       }),
-    ...[["Bu Ani", 7, ["pasar-1", "pasar-5", "pasar-2", "pasar-3", "pasar-6", "pasar-4"], "Belanja buat masak siang. Sayur di Bu Sayur paling segar."],
-        ["Pak Udin", 0, ["pasar-2", "pasar-1", "pasar-4", "pasar-6", "pasar-3"], "Cari kelapa muda buat istri. Enak banget kalau lagi Kemarau."],
-        ["Tante Rosa", 5, ["pasar-5", "pasar-4", "pasar-3", "pasar-1", "pasar-6"], "Mau beli kain besurek buat arisan di Balai Desa!"]]
-      .map(([nama, karakter, rute, kata]) => {
-        const j = {ruang: "kota", rute, laju: 22, teduh: "gazebo", ket: "berbelanja di Pasar CodeIn", ucapan: [kata]};
+    ...[["Bu Ani", 7, ["pasar-1", "pasar-5", "pasar-2", "pasar-3", "pasar-6", "pasar-4"], "teduh-gazebo", "Belanja buat masak siang. Sayur di Bu Sayur paling segar."],
+        ["Pak Udin", 0, ["pasar-2", "pasar-1", "pasar-4", "pasar-6", "pasar-3"], "depan-toko-alat", "Cari kelapa muda buat istri. Enak banget kalau lagi Kemarau."],
+        ["Tante Rosa", 5, ["pasar-5", "pasar-4", "pasar-3", "pasar-1", "pasar-6"], "depan-galeri-komunitas", "Mau beli kain besurek buat arisan di Balai Desa!"]]
+      .map(([nama, karakter, rute, teduh, kata]) => {
+        const j = {ruang: "kota", rute, laju: 22, teduh, ket: "berbelanja di Pasar CodeIn", ucapan: [kata]};
         return {nama, karakter, pedagang: true, jadwal: {pagi: j, siang: j, sore: j, malam: {pulang: true, ruang: "perumahan"}}};
       }),
     {nama: "Mas Bakso", karakter: 3, jadwal: {

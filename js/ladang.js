@@ -216,52 +216,112 @@ const Ladang = (() => {
     }
   }
 
-  function gambarTanah(c, x0, y0, basah) {
-    // Palet identik piksel dengan draw_soil_tile pada 14-desa-warga-v4-polos.png!
+  function gambarTanah(c, x0, y0, basah, conn) {
+    // Palet identik piksel dengan draw_soil_tile pada 14-desa-warga-v4-polos.png + autotile mulus antar petak!
     const bg  = basah ? "#7b5234" : "#c5a375";
     const hi  = basah ? "#916540" : "#dab88c";
     const fur = basah ? "#533c29" : "#a98759";
-    c.fillStyle = "#533c29";
-    c.fillRect(x0 + 1, y0 + 1, 14, 14);
+    const edge = "#533c29";
+    const up = !!(conn && conn.up), dn = !!(conn && conn.dn);
+    const lt = !!(conn && conn.lt), rt = !!(conn && conn.rt);
+
+    const xL = lt ? 0 : 2, xR = rt ? T : T - 2;
+    const yT = up ? 0 : 2, yB = dn ? T : T - 2;
+    const oL = lt ? 0 : 1, oR = rt ? T : T - 1;
+    const oT = up ? 0 : 1, oB = dn ? T : T - 1;
+
+    // Bingkai luar gelap HANYA pada sisi yang berbatasan dengan rumput (menyatu mulus antar petak dicangkul)
+    c.fillStyle = edge;
+    if (!up) c.fillRect(x0 + oL, y0 + 1, oR - oL, 1);
+    if (!dn) c.fillRect(x0 + oL, y0 + T - 2, oR - oL, 1);
+    if (!lt) c.fillRect(x0 + 1, y0 + oT, 1, oB - oT);
+    if (!rt) c.fillRect(x0 + T - 2, y0 + oT, 1, oB - oT);
+
+    // Isi tanah utama menyambung penuh ke tepi petak tetangga
     c.fillStyle = bg;
-    c.fillRect(x0 + 2, y0 + 2, 12, 12);
+    c.fillRect(x0 + xL, y0 + yT, xR - xL, yB - yT);
+
+    // Alur bajakan kontinu lintas petak
     for (const fy of [4, 8, 12]) {
-      c.fillStyle = hi;  c.fillRect(x0 + 2, y0 + fy - 1, 12, 1);
-      c.fillStyle = fur; c.fillRect(x0 + 2, y0 + fy, 12, 1);
+      if (fy - 1 >= yT && fy - 1 < yB) {
+        c.fillStyle = hi;
+        c.fillRect(x0 + xL, y0 + fy - 1, xR - xL, 1);
+      }
+      if (fy >= yT && fy < yB) {
+        c.fillStyle = fur;
+        c.fillRect(x0 + xL, y0 + fy, xR - xL, 1);
+      }
     }
+
+    // Sudut dalam halus untuk ladang berbentuk huruf L
+    c.fillStyle = edge;
+    if (up && lt && conn && !conn.ul) c.fillRect(x0, y0, 2, 2);
+    if (up && rt && conn && !conn.ur) c.fillRect(x0 + T - 2, y0, 2, 2);
+    if (dn && lt && conn && !conn.dl) c.fillRect(x0, y0 + T - 2, 2, 2);
+    if (dn && rt && conn && !conn.dr) c.fillRect(x0 + T - 2, y0 + T - 2, 2, 2);
   }
 
   function gambarMati(c, x0, y0) {
-    // Persis draw_soil_tile(..., crop="dead")
-    c.fillStyle = "#604628";
-    c.fillRect(x0 + 4, y0 + 6, 2, 7);
-    c.fillRect(x0 + 6, y0 + 5, 2, 4);
-    c.fillStyle = "#7a5c34";
-    c.fillRect(x0 + 9, y0 + 6, 2, 7);
-    c.fillStyle = "#9e7e4e";
-    c.fillRect(x0 + 6, y0 + 4, 2, 2);
+    // Ranting kering cokelat-kelabu menyilang & remah daun kering (0 hijau, 0 tetes air -> kontras tegas!)
+    c.fillStyle = "#5a4638";
+    c.fillRect(x0 + 3, y0 + 10, 10, 4);
+    // Garis luar ranting silang
+    c.fillStyle = OL;
+    c.fillRect(x0 + 3, y0 + 5, 4, 3);
+    c.fillRect(x0 + 9, y0 + 4, 4, 3);
+    c.fillRect(x0 + 5, y0 + 7, 6, 4);
+    c.fillRect(x0 + 3, y0 + 10, 4, 3);
+    c.fillRect(x0 + 9, y0 + 10, 4, 3);
+    // Ranting rapuh cokelat-abu
+    c.fillStyle = "#8a7158";
+    c.fillRect(x0 + 4, y0 + 6, 2, 2);
+    c.fillRect(x0 + 6, y0 + 8, 4, 2);
     c.fillRect(x0 + 10, y0 + 5, 2, 2);
+    c.fillRect(x0 + 4, y0 + 11, 2, 1);
+    c.fillRect(x0 + 10, y0 + 11, 2, 1);
+    // Ujung sekam kering pucat
+    c.fillStyle = "#bca689";
+    c.fillRect(x0 + 4, y0 + 6, 1, 1);
+    c.fillRect(x0 + 11, y0 + 5, 1, 1);
+    c.fillRect(x0 + 7, y0 + 8, 2, 1);
+    // Remah kering di tanah
+    c.fillStyle = "#6c5544";
+    c.fillRect(x0 + 2, y0 + 12, 2, 1);
+    c.fillRect(x0 + 12, y0 + 12, 2, 1);
   }
 
   function gambarLayu(c, x0, y0) {
-    // Persis draw_soil_tile(..., state="dry") pada mockup v4: gundukan daun layu membulat coklat-zaitun + tetes kecil
+    // Tanaman layu kuning-kecokelatan terkulai jatuh ke kanan-kiri + tetes pengingat air biru cerah!
+    // Retak tanah kering halus
+    c.fillStyle = "#8f6838";
+    c.fillRect(x0 + 3, y0 + 12, 3, 1);
+    c.fillRect(x0 + 10, y0 + 13, 3, 1);
+    // Siluet terkulai (outline gelap)
     c.fillStyle = OL;
-    c.fillRect(x0 + 4, y0 + 5, 8, 8);
-    c.fillRect(x0 + 3, y0 + 6, 10, 6);
-    c.fillStyle = "#8e7a3a";
-    c.fillRect(x0 + 4, y0 + 6, 8, 6);
-    c.fillRect(x0 + 5, y0 + 5, 6, 7);
-    c.fillStyle = "#6c5a28";
-    c.fillRect(x0 + 4, y0 + 10, 8, 2);
-    c.fillStyle = "#aa964e";
-    c.fillRect(x0 + 5, y0 + 6, 4, 2);
-    // Tetes pengingat air biru-emas di sudut kanan atas
+    c.fillRect(x0 + 5, y0 + 4, 5, 5);   // puncak batang melengkung
+    c.fillRect(x0 + 2, y0 + 7, 4, 5);   // daun kiri terkulai ke bawah
+    c.fillRect(x0 + 8, y0 + 7, 5, 5);   // daun kanan terkulai ke bawah
+    c.fillRect(x0 + 6, y0 + 9, 3, 4);   // pangkal batang
+    // Isi daun kuning-oker layu (sangat kontras dari hijau segar & dari abu-cokelat mati!)
+    c.fillStyle = "#c99628";
+    c.fillRect(x0 + 6, y0 + 5, 3, 4);
+    c.fillRect(x0 + 3, y0 + 8, 2, 3);
+    c.fillRect(x0 + 9, y0 + 8, 3, 3);
+    c.fillStyle = "#edd058";            // kilau kuning pucat layu
+    c.fillRect(x0 + 6, y0 + 5, 2, 2);
+    c.fillRect(x0 + 3, y0 + 8, 1, 2);
+    c.fillRect(x0 + 10, y0 + 8, 2, 1);
+    c.fillStyle = "#8c5f18";            // bayangan bawah terkulai
+    c.fillRect(x0 + 7, y0 + 10, 1, 3);
+    c.fillRect(x0 + 3, y0 + 10, 2, 1);
+    c.fillRect(x0 + 10, y0 + 10, 2, 1);
+    // Tetes pengingat air biru cerah di kanan atas (penanda masih bisa diselamatkan dengan disiram)
     c.fillStyle = OL;
-    c.fillRect(x0 + 11, y0 + 2, 4, 5);
-    c.fillStyle = "#52c4f7";
-    c.fillRect(x0 + 12, y0 + 3, 2, 3);
-    c.fillStyle = "#d8f5ff";
-    c.fillRect(x0 + 12, y0 + 3, 1, 1);
+    c.fillRect(x0 + 11, y0 + 1, 4, 6);
+    c.fillStyle = "#3ec2ff";
+    c.fillRect(x0 + 12, y0 + 2, 2, 4);
+    c.fillStyle = "#e2f8ff";
+    c.fillRect(x0 + 12, y0 + 2, 1, 2);
   }
 
   function gambarTanaman(c, x0, y0, s) {
@@ -431,12 +491,28 @@ const Ladang = (() => {
     }
 
     const liar = !blokData;
+    const jenisDi = (x, y) => {
+      if (x < 0 || y < 0 || x >= z.lebar || y >= z.tinggi) return null;
+      if (liar) return jenisLiar(blok, x, y);
+      const cell = petakMap.get(`${x},${y}`);
+      return cell ? cell.jenis : "rumput";
+    };
+    const adalahTanah = (x, y) => {
+      const j = jenisDi(x, y);
+      return j === "cangkul_kosong" || j === "tanaman" || j === "sampah_tanaman";
+    };
     for (let gy = 0; gy < z.tinggi; gy++) {
       for (let gx = 0; gx < z.lebar; gx++) {
         const px = (z.tx0 + gx - cov.tx0) * T;
         const py = (z.ty0 + gy - cov.ty0) * T;
         const s = petakMap.get(`${gx},${gy}`);
         const jenis = liar ? jenisLiar(blok, gx, gy) : (s ? s.jenis : "rumput");
+        const conn = {
+          up: adalahTanah(gx, gy - 1), dn: adalahTanah(gx, gy + 1),
+          lt: adalahTanah(gx - 1, gy), rt: adalahTanah(gx + 1, gy),
+          ul: adalahTanah(gx - 1, gy - 1), ur: adalahTanah(gx + 1, gy - 1),
+          dl: adalahTanah(gx - 1, gy + 1), dr: adalahTanah(gx + 1, gy + 1),
+        };
 
         if (jenis === "rumput") {
           // Grid tipis super lembut agar batas petak terbaca saat berjalan di ladang
@@ -444,13 +520,13 @@ const Ladang = (() => {
           c.lineWidth = 1;
           c.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
         } else if (jenis === "cangkul_kosong") {
-          gambarTanah(c, px, py, !!(data && data.cuaca_basah_hari_ini));
+          gambarTanah(c, px, py, !!(data && data.cuaca_basah_hari_ini), conn);
         } else if (jenis === "tanaman" && s) {
           const basah = !!(s.tersiram_hari_ini || (data && data.cuaca_basah_hari_ini));
-          gambarTanah(c, px, py, basah && !s.layu);
+          gambarTanah(c, px, py, basah && !s.layu, conn);
           gambarTanaman(c, px, py, s);
         } else if (jenis === "sampah_tanaman") {
-          gambarTanah(c, px, py, false);
+          gambarTanah(c, px, py, false, conn);
           gambarMati(c, px, py);
         } else if (jenis === "gulma") {
           gambarGulma(c, px, py);
@@ -788,15 +864,19 @@ const Ladang = (() => {
   function perbaruiInfoPetak() {
     const infoEl = $("ladang-petak-info");
     if (!infoEl) return;
+    const hb = HOTBAR.find(x => x.id === alatAktif) || HOTBAR[3];
+    const alatTag = hb.id === "bibit"
+      ? `${hb.ikon} ${BIBIT_UI.find(x => x.kode === bibitKini)?.nama || "Bibit"}`
+      : `${hb.ikon} ${hb.label}`;
     if (!targetKini) {
       infoEl.textContent = data && !data.tamu
-        ? `${data.milik_sendiri ? "Berjalanlah ke petak ladang untuk mengolah" : `Mode Hanya Baca · Ladang ${(data.pemilik && data.pemilik.nama) || ""}`}`
-        : "Lahan Liar · Masuk dengan Google untuk membuka ladangmu";
+        ? (data.milik_sendiri ? `${alatTag} · Jalan ke petak ladang` : `Hanya Baca · Ladang ${(data.pemilik && data.pemilik.nama) || ""}`)
+        : "Lahan Liar · Masuk untuk membuka ladangmu";
       return;
     }
     const s = targetKini.sel;
     const [, ket] = ikonSel(s);
-    const own = !data || data.tamu ? "Lahan Liar" : (data.milik_sendiri ? "Milikmu" : `Milik ${(data.pemilik && data.pemilik.nama) || "Tetangga"} (Hanya Baca)`);
+    const own = !data || data.tamu ? "Lahan Liar" : (data.milik_sendiri ? alatTag : `Milik ${(data.pemilik && data.pemilik.nama) || "Tetangga"} (Baca)`);
     infoEl.textContent = `${own} · (${targetKini.gx},${targetKini.gy}) ${ket}`;
   }
 
@@ -859,6 +939,8 @@ const Ladang = (() => {
       btn.type = "button";
       btn.dataset.alat = item.id;
       btn.setAttribute("aria-pressed", String(aktif));
+      btn.setAttribute("aria-label", `${item.label}${terkunci ? " (terkunci)" : ""}`);
+      btn.title = `${item.label}${item.alat && tier > 0 ? ` T${tier}` : ""}`;
       let sub = item.id === "bibit"
         ? (BIBIT_UI.find(x => x.kode === bibitKini)?.nama || "Bibit")
         : (item.alat ? (tier > 0 ? `T${tier}` : "🔒") : item.label);
@@ -867,9 +949,12 @@ const Ladang = (() => {
       baris.append(btn);
     }
 
-    const bQuick = el("button", "tbl ladang-hb-btn kelola", "📋 Kelola cepat");
+    const bQuick = el("button", "tbl ladang-hb-btn kelola");
     bQuick.type = "button";
     bQuick.id = "btn-kelola-cepat";
+    bQuick.setAttribute("aria-label", "Kelola cepat ladang");
+    bQuick.title = "Kelola cepat";
+    bQuick.append(el("span", "hb-ikon", "📋"), el("span", "hb-teks", "Kelola cepat"));
     bQuick.onclick = () => buka({id: blokKini === "selatan" ? "ladang-selatan" : "ladang-utara"});
     baris.append(bQuick);
 

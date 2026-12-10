@@ -25,6 +25,7 @@ const Lukisan = (() => {
   let sedangMuat = new Set();            // texKey sedang diunduh
   let cekJeda = 0;
   let pernahGerak = false;
+  let balikKanopi = false;               // true bila pemain sedang di balik tajuk pohon (alpha ~0.52)
 
   const terdaftar = area => AREA_BAKE.has(area);
   const kunciTex = (area, lapis, id) => `luk-${area}-${lapis}-${id}`;
@@ -90,6 +91,7 @@ const Lukisan = (() => {
     areaAktif = null;
     manifestAktif = null;
     pernahGerak = false;
+    balikKanopi = false;
   }
 
   function unduhKeping(sc, area, lapis, c, gen) {
@@ -176,6 +178,35 @@ const Lukisan = (() => {
     muatZona(adegan, areaAktif, manifestAktif, v.x - pad, v.y - pad, v.right + pad, v.bottom + pad, 640);
   }
 
+  function perbaruiKanopi(px, py) {
+    if (!manifestAktif || !Array.isArray(manifestAktif.kanopi) || !manifestAktif.kanopi.length) {
+      if (balikKanopi) {
+        balikKanopi = false;
+        for (const rec of aktifObj.values()) {
+          if (rec.lapis === "atas" && rec.img && rec.img.active && rec.img.alpha !== 1) rec.img.setAlpha(1);
+        }
+      }
+      return false;
+    }
+    const bx0 = px - 5, by0 = py - 13, bx1 = px + 5, by1 = py - 1;
+    let kena = false;
+    for (const r of manifestAktif.kanopi) {
+      if (bx0 < r[0] + r[2] && bx1 > r[0] && by0 < r[1] + r[3] && by1 > r[1]) {
+        kena = true;
+        break;
+      }
+    }
+    balikKanopi = kena;
+    for (const rec of aktifObj.values()) {
+      if (rec.lapis !== "atas" || !rec.img || !rec.img.active) continue;
+      const c = rec.chunk;
+      const dekatPemain = kena && bx0 < c.x + c.w && bx1 > c.x && by0 < c.y + c.h && by1 > c.y;
+      const targetAlfa = dekatPemain ? 0.52 : 1;
+      if (rec.img.alpha !== targetAlfa) rec.img.setAlpha(targetAlfa);
+    }
+    return kena;
+  }
+
   function tandaiGerak() { pernahGerak = true; }
 
   return {
@@ -183,11 +214,13 @@ const Lukisan = (() => {
     ambilManifest,
     aktifkan,
     perbarui,
+    perbaruiKanopi,
+    diBalikKanopi: () => balikKanopi,
     tandaiGerak,
     bersih,
     ekstensi: () => EKST,
     manifest: area => manifestData.get(area) || null,
     jumlahAktif: () => aktifObj.size,
-    debug: () => ({areaAktif, hasMan: !!manifestAktif, sedang: [...sedangMuat], aktif: [...aktifObj.keys()], gen: generasi}),
+    debug: () => ({areaAktif, hasMan: !!manifestAktif, balikKanopi, kanopiCount: (manifestAktif && manifestAktif.kanopi) ? manifestAktif.kanopi.length : 0, sedang: [...sedangMuat], aktif: [...aktifObj.keys()], gen: generasi}),
   };
 })();

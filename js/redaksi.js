@@ -217,7 +217,7 @@ const Redaksi = (() => {
       const m = titik.find(o => o.name === "meja" && prop(o).agen === def.nama) || {x: 0, y: 0};
       const meja = [Math.floor(m.x / T), Math.floor(m.y / T)];
       const s = sc.add.sprite(m.x, m.y, "orang", Kota.frame(def.karakter, "bawah", 0)).setOrigin(.5, .8);
-      const label = Kota.tempelkan(el("div", "nama", def.nama), () => [s.x, s.y - 14]);
+      const label = Kota.buatNama(s, def.nama, "#ffffff", () => 14);
       return {def, s, label, meja, monitor: [m.x + 3, m.y - 2], jalur: [], hadap: "bawah", arah: "bawah", keadaan: null, siap: false};
     });
     jedaMuat = 0;

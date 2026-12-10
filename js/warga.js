@@ -13,10 +13,13 @@ const Warga = (() => {
 
   let daftar = [], hewanList = [], hewanPeta = {kucing: [0, 1], "kucing-hitam": [2, 3], anjing: [4, 5]};
   let adegan = null, ruang = "kota", grid = null, airGrid = null, komp = null, W = 0, H = 0;
+  let dindingRects = [], pintuRects = [], zonaHewanMap = {};
   let waktuKini = null, jamKini = 0, basahKini = false, cekWaktu = 0;
   let rumah = {};          // nama penghuni -> tile di depan pintu rumahnya
   let tempat = {};         // id titik "tempat" di peta -> tile
   let tamu = [];           // warga tambahan (redaktur CodeIn News yang sedang keliling kota)
+  const MIN_JARAK_NPC = 34;      // >= 2 ubin (32 px) + 2 px margin aman antar NPC
+  const MIN_JARAK_DINDING = 16;  // >= 1 ubin (16 px) dari dinding bangunan & kotak pintu
 
   // Baca metadata hewan.json (15 jenis satwa CC0 + piksel internal)
   fetch("assets/sprites/hewan.json", {headers: {Accept: "application/json"}})
@@ -75,6 +78,8 @@ const Warga = (() => {
       grid[y * W + x] = lajur.has(y * W + x) ? 5 : (dasar && dasar.properties && dasar.properties.rumput) ? 2 : 1;
     }
     // Cap semua kotak objek layer `padat` sebagai 0 (tak boleh dilalui NPC maupun hewan darat)
+    dindingRects = [];
+    pintuRects = [];
     const padatLap = peta.getObjectLayer("padat");
     for (const o of padatLap ? padatLap.objects : []) {
       const x0 = Math.max(0, Math.floor(o.x / T));
@@ -82,6 +87,31 @@ const Warga = (() => {
       const x1 = Math.min(W - 1, Math.floor(Math.max(o.x, o.x + o.width - 1) / T));
       const y1 = Math.min(H - 1, Math.floor(Math.max(o.y, o.y + o.height - 1) / T));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y * W + x] = 0;
+      // Simpan dinding bangunan / lapak besar untuk jaminan jarak >= 1 ubin dari dinding
+      if (o.width >= 24 || o.height >= 24) {
+        dindingRects.push([o.x, o.y, o.x + o.width, o.y + o.height]);
+      }
+    }
+    for (const p of Kota.pintu()) {
+      if (p.tujuan === "ladang" || p.tujuan === "lahan" || p.w > 120 || p.h > 80) continue;
+      pintuRects.push([p.x, p.y, p.x + p.w, p.y + p.h]);
+    }
+    // Baca poligon ketat zona jelajah hewan (`zona_hewan`) dari .tmj
+    zonaHewanMap = {};
+    const zhLap = peta.getObjectLayer("zona_hewan");
+    for (const o of zhLap ? zhLap.objects : []) {
+      const rawPts = Array.isArray(o.polygon) && o.polygon.length >= 3
+        ? o.polygon.map(q => [o.x + q.x, o.y + q.y])
+        : (o.width > 0 && o.height > 0 ? [[o.x, o.y], [o.x + o.width, o.y], [o.x + o.width, o.y + o.height], [o.x, o.y + o.height]] : null);
+      if (!rawPts) continue;
+      const pr = Object.fromEntries((o.properties || []).map(p => [p.name, p.value]));
+      const id = pr.id || o.name;
+      const xs = rawPts.map(p => p[0]), ys = rawPts.map(p => p[1]);
+      zonaHewanMap[id] = {
+        id, pts: rawPts, air: !!pr.air,
+        minX: Math.min(...xs), maxX: Math.max(...xs),
+        minY: Math.min(...ys), maxY: Math.max(...ys),
+      };
     }
     // Komponen terhubung (connected components)
     komp = new Int32Array(W * H).fill(-1);
@@ -99,6 +129,84 @@ const Warga = (() => {
   }
   const biaya = (x, y) => (!grid || x < 0 || y < 0 || x >= W || y >= H) ? 0 : grid[y * W + x];
   const adalahAir = (x, y) => !!(airGrid && x >= 0 && y >= 0 && x < W && y < H && airGrid[y * W + x]);
+
+  function jarakKeRect(px, py, r) {
+    const dx = Math.max(r[0] - px, 0, px - r[2]);
+    const dy = Math.max(r[1] - py, 0, py - r[3]);
+    return Math.hypot(dx, dy);
+  }
+  function bebasDinding(tx, ty) {
+    if (!biaya(tx, ty)) return false;
+    const [px, py] = tengah(tx, ty);
+    for (const r of dindingRects) {
+      if (jarakKeRect(px, py, r) < MIN_JARAK_DINDING) return false;
+    }
+    for (const r of pintuRects) {
+      if (px >= r[0] && px <= r[2] && py >= r[1] && py <= r[3]) return false;
+    }
+    return true;
+  }
+  function terpisahDariLain(px, py, sendiri, minJarak = MIN_JARAK_NPC) {
+    for (const o of daftar) {
+      if (o === sendiri || o.diRumah || !o.s || !o.s.visible) continue;
+      if (Math.hypot(px - o.s.x, py - o.s.y) < minJarak) return false;
+    }
+    return true;
+  }
+  function dalamPoligon(x, y, poly) {
+    if (!poly || x < poly.minX || x > poly.maxX || y < poly.minY || y > poly.maxY) return false;
+    let inside = false;
+    const pts = poly.pts;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const [xi, yi] = pts[i], [xj, yj] = pts[j];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-9) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  function cariTileAman([x0, y0], sendiri, r = 0, minJarak = MIN_JARAK_NPC) {
+    if (!grid) return [x0, y0];
+    const pusat = terdekat([x0, y0], -1, 10) || [x0, y0];
+    const kPusat = komp[pusat[1] * W + pusat[0]];
+    const cocokKetat = (x, y) => {
+      const k = biaya(x, y);
+      if (!k || k > 2 || (kPusat >= 0 && komp[y * W + x] !== kPusat)) return false;
+      if (!bebasDinding(x, y)) return false;
+      const [px, py] = tengah(x, y);
+      return terpisahDariLain(px, py, sendiri, minJarak);
+    };
+    if (r > 0) {
+      for (let i = 0; i < 24; i++) {
+        const x = pusat[0] + Math.round(acak(-r, r)), y = pusat[1] + Math.round(acak(-r, r));
+        if (cocokKetat(x, y)) return [x, y];
+      }
+    } else if (cocokKetat(pusat[0], pusat[1])) {
+      return pusat;
+    }
+    // Pencarian melingkar terdekat yang memenuhi bebasDinding + terpisahDariLain
+    for (let rad = 1; rad <= 10; rad++) {
+      let hasil = null, best = Infinity;
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        const x = pusat[0] + dx, y = pusat[1] + dy;
+        if (!cocokKetat(x, y)) continue;
+        const j = Math.abs(dx) + Math.abs(dy);
+        if (j < best) { best = j; hasil = [x, y]; }
+      }
+      if (hasil) return hasil;
+    }
+    // Cadangan bila ruang sangat padat: minimal walkable & terpisah >= 32 px
+    for (let rad = 0; rad <= 10; rad++) {
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        const x = pusat[0] + dx, y = pusat[1] + dy;
+        if (!biaya(x, y) || (kPusat >= 0 && komp[y * W + x] !== kPusat)) continue;
+        const [px, py] = tengah(x, y);
+        if (terpisahDariLain(px, py, sendiri, 32)) return [x, y];
+      }
+    }
+    return pusat;
+  }
 
   function terdekat([x0, y0], k, maks = 10) {
     if (!grid) return [x0, y0];
@@ -224,24 +332,24 @@ const Warga = (() => {
     if (j.pulang) return rumah[w.def.nama] || null;
     if (basahKini && j.teduh && titik(j.teduh)) {
       w.berteduh = true;
-      return tileSekitar(titik(j.teduh), 1);
+      return cariTileAman(titik(j.teduh), w, 2, MIN_JARAK_NPC + 2);
     }
     w.berteduh = false;
     if (j.rute) {
       const t = titik(j.rute[w.titikRute % j.rute.length]);
       w.titikRute++;
-      return t ? terdekat(t, -1, 10) : null;
+      return t ? cariTileAman(t, w, 1, MIN_JARAK_NPC + 2) : null;
     }
     const base = titik(j.di);
-    return base ? tileSekitar(base, j.r || 0) : null;
+    return base ? cariTileAman(base, w, j.r || 0, MIN_JARAK_NPC + 2) : null;
   }
 
   function tempatkan(w) {
     const j = jadwalKini(w);
-    w.jalur = []; w.titikRute = 0; w.tunggu = acak(300, 2500); w.berteduh = false;
+    w.jalur = []; w.titikRute = 0; w.tunggu = acak(300, 2500); w.berteduh = false; w.buntu = 0;
     if (!j) {
       const pt = titik(w.def.di) || [0, 0];
-      const aman = grid ? (terdekat(pt, -1, 10) || pt) : pt;
+      const aman = grid ? cariTileAman(pt, w, 0, MIN_JARAK_NPC + 2) : pt;
       const [x, y] = tengah(...aman);
       w.s.setPosition(x, y); sembunyi(w, false); return;
     }
@@ -252,7 +360,7 @@ const Warga = (() => {
     }
     const t = targetJadwal(w, j);
     if (!t) { sembunyi(w, true); return; }
-    const aman = grid ? (terdekat(t, -1, 10) || t) : t;
+    const aman = grid ? cariTileAman(t, w, 0, MIN_JARAK_NPC + 2) : t;
     const [x, y] = tengah(...aman);
     w.s.setPosition(x, y); sembunyi(w, false);
   }
@@ -277,15 +385,17 @@ const Warga = (() => {
   }
 
   /* ---------- tiap bingkai ---------- */
-  function gerak(dt) {
+  function gerak(dt, paksaSim = false) {
     const pos = Kota.posisi(), pf = Kota.profil();
-    if (!pos) return;
-    for (const w of daftar) {
-      if (w.def.pedagang && !w.diRumah) {
-        w.label.elemen.hidden = Math.abs(w.s.x - pos.x) > 76 || Math.abs(w.s.y - pos.y) > 60;
+    if (!pos && !paksaSim) return;
+    if (pos) {
+      for (const w of daftar) {
+        if (w.def.pedagang && !w.diRumah) {
+          w.label.elemen.hidden = Math.abs(w.s.x - pos.x) > 76 || Math.abs(w.s.y - pos.y) > 60;
+        }
       }
     }
-    if ((cekWaktu -= dt) <= 0) {
+    if (!paksaSim && (cekWaktu -= dt) <= 0) {
       cekWaktu = 1000;
       const baru = Kota.waktu().kunci, jamBaru = Math.floor(Kota.jam()), basahBaru = sedangBasah();
       if (baru !== waktuKini || jamBaru !== jamKini || basahBaru !== basahKini) {
@@ -298,15 +408,14 @@ const Warga = (() => {
     }
     for (const w of daftar) {
       const s = w.s;
-      s.setDepth(10 + s.y);
-      if (w.diRumah) continue;
+      if (w.diRumah) { s.setDepth(10 + s.y); continue; }
       const j = jadwalKini(w);
-      if (pf && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < JARAK_SAPA) {
+      if (!paksaSim && pf && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < JARAK_SAPA) {
         w.arah = arahDari(pos.x - s.x, pos.y - s.y);
-        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); continue;
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); s.setDepth(10 + s.y); continue;
       }
       if (!j || (!j.rute && !j.r && !w.berteduh && (!w.jalur || !w.jalur.length))) {
-        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, (j && j.hadap) || w.def.hadap || "bawah", 0)); continue;
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, (j && j.hadap) || w.def.hadap || "bawah", 0)); s.setDepth(10 + s.y); continue;
       }
       if (w.tunggu > 0) {
         w.tunggu -= dt;
@@ -314,39 +423,70 @@ const Warga = (() => {
           w.toleh = true;
           if (Math.random() < .5) w.arah = ["bawah", "kiri", "kanan", "atas"][Math.floor(Math.random() * 4)];
         }
-        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); continue;
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); s.setDepth(10 + s.y); continue;
       }
       if (!w.jalur || !w.jalur.length) {
         if (w.jalur && w.sampai) {
           w.sampai = false;
           if (j.pulang) { sembunyi(w, true); continue; }
-          w.tunggu = w.tungguAwal = j.rute ? acak(400, 1600) : acak(2200, 6500); w.toleh = false; w.jalur = []; continue;
+          w.tunggu = w.tungguAwal = j.rute ? acak(400, 1600) : acak(2200, 6500); w.toleh = false; w.jalur = []; s.setDepth(10 + s.y); continue;
         }
         const tujuan = tujuanBerikut(w), dari = tileDari(s);
         w.jalur = tujuan ? jalur(dari, tujuan) : [];
         if (w.jalur === null) {
           w.jalur = [];
-          if (tujuan && !Kota.terlihat(s.x, s.y) && !Kota.terlihat(...tengah(...tujuan))) {
-            const [x, y] = tengah(...tujuan); s.setPosition(x, y);
+          if (tujuan && !paksaSim && !Kota.terlihat(s.x, s.y) && !Kota.terlihat(...tengah(...tujuan))) {
+            const [x, y] = tengah(...tujuan);
+            if (terpisahDariLain(x, y, w, MIN_JARAK_NPC)) s.setPosition(x, y);
           }
         }
-        w.sampai = true;
+        w.sampai = true; w.buntu = 0;
         if (!w.jalur.length) { w.tunggu = w.tungguAwal = acak(1500, 4000); w.toleh = false; }
+        s.setDepth(10 + s.y);
         continue;
       }
       const [tx, ty] = tengah(...w.jalur[0]), dx = tx - s.x, dy = ty - s.y, sisa = Math.hypot(dx, dy);
       const langkah = (j.laju || 26) * dt / 1000;
+      const nx = sisa <= langkah ? tx : s.x + dx / sisa * langkah;
+      const ny = sisa <= langkah ? ty : s.y + dy / sisa * langkah;
+      // Cegah 2 NPC saling menumpuk (< 2 ubin): mengalah atau cari rute alternatif bersih
+      let terhalangNpc = false;
+      for (const o of daftar) {
+        if (o === w || o.diRumah || !o.s || !o.s.visible) continue;
+        const dBaru = Math.hypot(nx - o.s.x, ny - o.s.y);
+        if (dBaru < MIN_JARAK_NPC) {
+          const dLama = Math.hypot(s.x - o.s.x, s.y - o.s.y);
+          if (dBaru <= dLama || dLama >= MIN_JARAK_NPC) { terhalangNpc = true; break; }
+        }
+      }
+      if (terhalangNpc) {
+        w.buntu = (w.buntu || 0) + 1;
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0));
+        if (w.buntu >= 2) {
+          const alt = cariTileAman(tileDari(s), w, 3, MIN_JARAK_NPC + 4);
+          w.jalur = alt ? (jalur(tileDari(s), alt) || []) : [];
+          w.sampai = !w.jalur.length;
+          w.tunggu = w.tungguAwal = acak(400, 1100);
+          w.buntu = 0;
+        } else {
+          w.tunggu = w.tungguAwal = 350;
+        }
+        s.setDepth(10 + s.y);
+        continue;
+      }
+      w.buntu = 0;
       if (sisa <= langkah) { s.setPosition(tx, ty); w.jalur.shift(); }
       else {
-        s.x += dx / sisa * langkah; s.y += dy / sisa * langkah;
+        s.x = nx; s.y = ny;
         w.arah = arahDari(dx, dy);
-        s.anims.play(`${w.animPrefix}-${w.def.karakter}-${w.arah}`, true);
+        if (!paksaSim) s.anims.play(`${w.animPrefix}-${w.def.karakter}-${w.arah}`, true);
       }
+      s.setDepth(10 + s.y);
     }
-    gerakHewan(dt, pos);
+    gerakHewan(dt, pos, paksaSim);
   }
 
-  /* ---------- satwa liar & peliharaan: langkah 1-tile kardinal bebas-tabrakan ---------- */
+  /* ---------- satwa liar & peliharaan: langkah 1-tile kardinal ketat di dalam poligon `zona_hewan` ---------- */
   function hewanTampil(def) {
     if (def.cerahSiang && (waktuKini === "malam" || basahKini)) return false;
     if (def.siangSaja && waktuKini === "malam") return false;
@@ -357,6 +497,12 @@ const Warga = (() => {
       if (h.s && h.s.active) h.s.setVisible(hewanTampil(h.def));
     }
   }
+  function tileDalamZona(tx, ty, poly, air) {
+    if (air ? !adalahAir(tx, ty) : !(biaya(tx, ty) && biaya(tx, ty) <= 2)) return false;
+    if (!poly) return true;
+    const [cx, cy] = tengah(tx, ty);
+    return dalamPoligon(cx, cy, poly);
+  }
   function pilihTetanggaHewan(h, pos) {
     const [cx, cy] = tileDari(h.s);
     const [ax, ay] = h.asalTile;
@@ -364,16 +510,11 @@ const Warga = (() => {
     const calon = [];
     for (const [dx, dy] of ARAH4) {
       const nx = cx + dx, ny = cy + dy;
-      if (Math.abs(nx - ax) > rad || Math.abs(ny - ay) > rad) continue;
-      if (h.def.air) {
-        if (adalahAir(nx, ny)) calon.push([nx, ny]);
-      } else {
-        const k = biaya(nx, ny);
-        if (k && k <= 2) calon.push([nx, ny]);
-      }
+      if (!h.poly && (Math.abs(nx - ax) > rad || Math.abs(ny - ay) > rad)) continue;
+      if (tileDalamZona(nx, ny, h.poly, h.def.air)) calon.push([nx, ny]);
     }
     if (!calon.length) return null;
-    // Kancil pemalu: pilih tetangga yang menjauh dari pemain bila pemain terlalu dekat (< 36 px)
+    // Kancil pemalu: pilih tetangga dalam poligon yang menjauh dari pemain bila pemain terlalu dekat (< 36 px)
     if (h.def.pemalu && pos && Phaser.Math.Distance.Between(h.s.x, h.s.y, pos.x, pos.y) < 36) {
       calon.sort((a, b) => {
         const [axp, ayp] = tengah(...a), [bxp, byp] = tengah(...b);
@@ -383,39 +524,52 @@ const Warga = (() => {
     }
     return calon[Math.floor(Math.random() * calon.length)];
   }
-  function gerakHewan(dt, pos) {
+  function gerakHewan(dt, pos, paksaSim = false) {
     for (const h of hewanList) {
       const s = h.s;
       if (!s || !s.active || !s.visible) continue;
-      s.setDepth(h.def.air ? 2 : 10 + s.y);
-      if (!Kota.terlihat(s.x, s.y)) continue;   // hemat CPU: lewati animasi di luar layar
-      if (h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 36) {
+      if (!paksaSim && !Kota.terlihat(s.x, s.y)) { s.setDepth(h.def.air ? 2 : 10 + s.y); continue; }
+      if (!paksaSim && h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 36) {
         h.tunggu = 0;
       }
       if (h.tunggu > 0) {
         h.tunggu -= dt;
         h.animT += dt;
         if (h.animT > 550) { h.animT = 0; h.fIdx = h.fIdx ? 0 : 1; s.setFrame(h.frames[h.fIdx]); }
+        s.setDepth(h.def.air ? 2 : 10 + s.y);
         continue;
       }
       if (!h.target) {
-        const nextTile = pilihTetanggaHewan(h, pos);
-        if (!nextTile) { h.tunggu = 2500; continue; }
+        const nextTile = pilihTetanggaHewan(h, paksaSim ? null : pos);
+        if (!nextTile) { h.tunggu = 2500; s.setDepth(h.def.air ? 2 : 10 + s.y); continue; }
         h.target = tengah(nextTile[0], nextTile[1]);
       }
       const dx = h.target[0] - s.x, dy = h.target[1] - s.y, sisa = Math.hypot(dx, dy);
-      const laju = (h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 44) ? 26 : (h.def.laju || 12);
+      const laju = (!paksaSim && h.def.pemalu && pos && Phaser.Math.Distance.Between(s.x, s.y, pos.x, pos.y) < 44) ? 26 : (h.def.laju || 12);
       const langkah = laju * dt / 1000;
       if (sisa <= langkah) {
         s.setPosition(h.target[0], h.target[1]);
         h.target = null;
         h.tunggu = acak(1200, 3600);
       } else {
-        s.x += dx / sisa * langkah; s.y += dy / sisa * langkah;
-        if (Math.abs(dx) > 0.2) s.setFlipX(dx < 0);
-        h.animT += dt;
-        if (h.animT > 240) { h.animT = 0; h.fIdx = h.fIdx ? 0 : 1; s.setFrame(h.frames[h.fIdx]); }
+        const nx = s.x + dx / sisa * langkah, ny = s.y + dy / sisa * langkah;
+        if (h.poly && !dalamPoligon(nx, ny, h.poly)) {
+          h.target = null;
+          h.tunggu = 800;
+        } else {
+          s.x = nx; s.y = ny;
+          if (Math.abs(dx) > 0.2) s.setFlipX(dx < 0);
+          h.animT += dt;
+          if (h.animT > 240) { h.animT = 0; h.fIdx = h.fIdx ? 0 : 1; s.setFrame(h.frames[h.fIdx]); }
+        }
       }
+      // Pagar pengaman absolut: 0 hewan boleh keluar poligon `zona_hewan`
+      if (h.poly && !dalamPoligon(s.x, s.y, h.poly)) {
+        const [ax, ay] = tengah(h.asalTile[0], h.asalTile[1]);
+        s.setPosition(ax, ay);
+        h.target = null;
+      }
+      s.setDepth(h.def.air ? 2 : 10 + s.y);
     }
   }
 
@@ -426,21 +580,46 @@ const Warga = (() => {
     const tex = adegan.textures.get("hewan");
     const total = Math.max(0, (tex ? tex.frameTotal - 1 : 0));
     if (total < 2) return;
+    const dipakai = new Set();
     for (const def of KOTA.hewan) {
       if ((def.ruang || "kota") !== ruang) continue;
       const asal = titik(def.di);
-      if (!asal) continue;
+      const poly = (def.zona && zonaHewanMap[def.zona]) || null;
+      if (!asal && !poly) continue;
       const frames = hewanPeta[def.jenis] || [0, 1];
       if (frames[0] >= total || frames[1] >= total) continue;
-      const startTile = def.air ? airTerdekat(asal, 14) : terdekat(asal, -1, 10);
+      let startTile = null;
+      if (poly) {
+        // Kumpulkan semua tile valid strictly di dalam poligon `zona_hewan`
+        const valid = [];
+        const tx0 = Math.max(0, Math.floor(poly.minX / T)), tx1 = Math.min(W - 1, Math.floor(poly.maxX / T));
+        const ty0 = Math.max(0, Math.floor(poly.minY / T)), ty1 = Math.min(H - 1, Math.floor(poly.maxY / T));
+        for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+          if (tileDalamZona(tx, ty, poly, def.air)) valid.push([tx, ty]);
+        }
+        if (valid.length) {
+          const cx = asal ? asal[0] : (tx0 + tx1) / 2, cy = asal ? asal[1] : (ty0 + ty1) / 2;
+          valid.sort((a, b) => {
+            const ua = dipakai.has(`${a[0]},${a[1]}`) ? 1 : 0;
+            const ub = dipakai.has(`${b[0]},${b[1]}`) ? 1 : 0;
+            if (ua !== ub) return ua - ub;
+            return (Math.abs(a[0] - cx) + Math.abs(a[1] - cy)) - (Math.abs(b[0] - cx) + Math.abs(b[1] - cy));
+          });
+          startTile = valid[0];
+        }
+      }
+      if (!startTile && asal) {
+        startTile = def.air ? airTerdekat(asal, 14) : terdekat(asal, -1, 10);
+      }
       if (!startTile) continue;
+      dipakai.add(`${startTile[0]},${startTile[1]}`);
       const [x, y] = tengah(startTile[0], startTile[1]);
       const s = adegan.add.sprite(x, y, "hewan", frames[0])
         .setOrigin(.5, .85)
         .setDepth(def.air ? 2 : 10 + y)
         .setVisible(hewanTampil(def));
       if (def.air) s.setAlpha(0.82);
-      hewanList.push({def, s, frames, asalTile: startTile, fIdx: 0, animT: 0, tunggu: acak(400, 2200), target: null});
+      hewanList.push({def, poly, s, frames, asalTile: startTile, fIdx: 0, animT: 0, tunggu: acak(400, 2200), target: null});
     }
   }
 
@@ -495,12 +674,12 @@ const Warga = (() => {
     const kunciTex = pakaiTambahan ? "orang-tambahan" : "orang";
     const animPrefix = pakaiTambahan ? "jalan-t" : "jalan";
     const s = adegan.add.sprite(0, 0, kunciTex, Kota.frame(def.karakter, def.hadap || "bawah", 0)).setOrigin(.5, .8 + angkat / 16);
-    const label = Kota.tempelkan(el("div", "nama" + (def.redaksi ? " redaktur" : ""), def.label || def.nama), () => [s.x, s.y - 14 - angkat - Kota.angkatNama()]);
-    const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, berteduh: false, hapusBalon: null};
+    const label = Kota.buatNama(s, def.label || def.nama, def.redaksi ? "#BFF0D8" : "#FFFFFF", () => 14 + angkat + Kota.angkatNama());
+    const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, berteduh: false, buntu: 0, hapusBalon: null};
     tempatkan(w);
     if (keluarDariPintu && def.dari) {
       const pt = titik(def.dari) || [0, 0];
-      const aman = grid ? (terdekat(pt, -1, 10) || pt) : pt;
+      const aman = grid ? cariTileAman(pt, w, 1, MIN_JARAK_NPC + 2) : pt;
       const [x, y] = tengah(...aman); s.setPosition(x, y); w.jalur = null; w.tunggu = 0;
     }
     return w;
@@ -612,9 +791,45 @@ const Warga = (() => {
       tx: Math.floor(w.s.x / T), ty: Math.floor(w.s.y / T), diRumah: w.diRumah, berteduh: !!w.berteduh,
     })),
     hewan: () => hewanList.filter(h => h.s && h.s.active && h.s.visible).map(h => ({
-      jenis: h.def.jenis, ruang, air: !!h.def.air, x: Math.round(h.s.x), y: Math.round(h.s.y),
+      jenis: h.def.jenis, zona: h.def.zona || null, ruang, air: !!h.def.air, x: Math.round(h.s.x), y: Math.round(h.s.y),
       tx: Math.floor(h.s.x / T), ty: Math.floor(h.s.y / T),
+      dalamZona: h.poly ? dalamPoligon(h.s.x, h.s.y, h.poly) : true,
     })),
+    zonaHewan: () => Object.values(zonaHewanMap),
+    // Simulasi gerak dipercepat (untuk Gerbang Uji #2 & #3: 5 menit = 300 detik)
+    simulasi(detik = 300, stepMs = 250) {
+      const steps = Math.max(1, Math.round((detik * 1000) / stepMs));
+      let minJarakNpc = Infinity, pasanganTerdekat = null, hewanKabur = 0, npcTakWalkable = 0;
+      for (let i = 0; i < steps; i++) {
+        gerak(stepMs, true);
+        const aktif = daftar.filter(w => !w.diRumah && w.s && w.s.visible);
+        for (let a = 0; a < aktif.length; a++) {
+          const sa = aktif[a].s;
+          if (grid && !biaya(Math.floor(sa.x / T), Math.floor(sa.y / T))) npcTakWalkable++;
+          for (let b = a + 1; b < aktif.length; b++) {
+            const sb = aktif[b].s;
+            const d = Math.hypot(sa.x - sb.x, sa.y - sb.y);
+            if (d < minJarakNpc) {
+              minJarakNpc = d;
+              pasanganTerdekat = [aktif[a].def.nama, aktif[b].def.nama];
+            }
+          }
+        }
+        for (const h of hewanList) {
+          if (!h.s || !h.s.active || !h.s.visible) continue;
+          if (h.poly && !dalamPoligon(h.s.x, h.s.y, h.poly)) hewanKabur++;
+        }
+      }
+      return {
+        ruang, detik, steps,
+        jumlahNpc: daftar.filter(w => !w.diRumah).length,
+        jumlahHewan: hewanList.filter(h => h.s && h.s.visible).length,
+        minJarakNpc: Number.isFinite(minJarakNpc) ? Math.round(minJarakNpc * 10) / 10 : null,
+        pasanganTerdekat,
+        npcTakWalkable,
+        hewanKabur,
+      };
+    },
     dimana(nama) {
       const def = KOTA.warga.find(d => d.nama === nama);
       if (!def) return null;
