@@ -59,10 +59,10 @@ const PetaMini = (() => {
     pantai: [
       {id: "gerbang-kota", nama: "Ke Pusat Kota", kat: "gedung", x: 1004, y: 36, pintuId: "gerbang-kota", ket: "Gerbang Utara -> Pusat Kota"},
       {id: "gerbang-desa", nama: "Ke Desa Warga", kat: "gedung", x: 1680, y: 36, pintuId: "gerbang-desa", ket: "Jalur Pesisir Timur -> Desa Warga"},
-      {id: "gerbang-hutan", nama: "Ke Hutan Bengkulu", kat: "gedung", x: 230, y: 446, pintuId: "gerbang-hutan", ket: "Jalur Pesisir Barat -> Hutan Bengkulu"},
-      {id: "toko-umpan", nama: "Kios Umpan Bu Mina", kat: "gedung", x: 324, y: 448, pintuId: "toko-umpan", ket: "Umpan, jaring & ikan asin"},
-      {id: "toko-pancing", nama: "Toko Pancing Pak Ikan", kat: "gedung", x: 606, y: 442, pintuId: "toko-pancing", ket: "Alat pancing & info ombak"},
-      {id: "toko-tpi", nama: "Bengkel Joran & TPI", kat: "gedung", x: 1486, y: 404, pintuId: "toko-tpi", ket: "Lelang ikan, bengkel joran & Kotak Kirim"},
+      {id: "gerbang-hutan", nama: "Ke Hutan Bengkulu", kat: "gedung", x: 210, y: 478, pintuId: "gerbang-hutan", ket: "Jalur Pesisir Barat -> Hutan Bengkulu"},
+      {id: "toko-umpan", nama: "Kios Umpan Bu Mina", kat: "gedung", x: 324, y: 432, pintuId: "toko-umpan", ket: "Umpan, jaring & ikan asin"},
+      {id: "toko-pancing", nama: "Toko Pancing Pak Ikan", kat: "gedung", x: 608, y: 442, pintuId: "toko-pancing", ket: "Alat pancing & info ombak"},
+      {id: "toko-tpi", nama: "Bengkel Joran & TPI", kat: "gedung", x: 1486, y: 394, pintuId: "toko-tpi", ket: "Lelang ikan, bengkel joran & Kotak Kirim"},
       {id: "mercusuar", nama: "Mercusuar Surya", kat: "gedung", x: 1880, y: 752, pintuId: "mercusuar", ket: "Tanjung batu & sorot lampu malam"},
       {id: "dermaga-utama", nama: "Dermaga Panjang Utama", kat: "acara", x: 992, y: 1180, pintuId: "dermaga-utama", ket: "Spot mancing laut dalam"},
       {id: "dermaga-barat", nama: "Dermaga Nelayan Barat", kat: "gedung", x: 484, y: 864, pintuId: "dermaga-barat", ket: "Pelabuhan kapal nelayan"},
@@ -71,11 +71,11 @@ const PetaMini = (() => {
     perumahan: [
       {id: "gerbang-kota", nama: "Ke Pusat Kota", kat: "gedung", x: 52, y: 820, pintuId: "gerbang-kota", ket: "Gerbang Barat -> Pusat Kota"},
       {id: "gerbang-pantai", nama: "Ke Pantai Panjang", kat: "gedung", x: 976, y: 1656, pintuId: "gerbang-pantai", ket: "Jalur Selatan -> Pantai Panjang"},
-      {id: "balai-desa", nama: "Pendopo Balai Desa", kat: "gedung", x: 930, y: 678, pintuId: "balai-desa", ket: "Pusat desa · Pak Darto & Papan Info"},
-      {id: "warung-sari", nama: "Warung Bu Sari", kat: "gedung", x: 1132, y: 656, pintuId: "warung-sari", ket: "Kelontong & bibit desa"},
-      {id: "kedai-budi", nama: "Kedai Kopi Pak Budi", kat: "gedung", x: 1315, y: 650, pintuId: "kedai-budi", ket: "Kopi hangat & roti desa"},
-      {id: "koperasi-tani", nama: "Koperasi Tani", kat: "gedung", x: 1213, y: 1084, pintuId: "koperasi-tani", ket: "Pos panen & Kotak Kirim"},
-      {id: "lumbung-tani", nama: "Lumbung & Kandang Ayam", kat: "lahan", x: 1434, y: 1384, pintuId: "lumbung-tani", ket: "Ternak ayam & Kotak Kirim"},
+      {id: "balai-desa", nama: "Pendopo Balai Desa", kat: "gedung", x: 944, y: 664, pintuId: "balai-desa", ket: "Pusat desa · Pak Darto & Papan Info"},
+      {id: "warung-sari", nama: "Warung Bu Sari", kat: "gedung", x: 1157, y: 648, pintuId: "warung-sari", ket: "Kelontong & bibit desa"},
+      {id: "kedai-budi", nama: "Kedai Kopi Pak Budi", kat: "gedung", x: 1347, y: 648, pintuId: "kedai-budi", ket: "Kopi hangat & roti desa"},
+      {id: "koperasi-tani", nama: "Koperasi Tani", kat: "gedung", x: 1252, y: 1100, pintuId: "koperasi-tani", ket: "Pos panen & Kotak Kirim"},
+      {id: "lumbung-tani", nama: "Lumbung & Kandang Ayam", kat: "lahan", x: 1374, y: 1394, pintuId: "lumbung-tani", ket: "Ternak ayam & Kotak Kirim"},
       {id: "ladang-utara", nama: "Lahan Buka-Sendiri Utara", kat: "lahan", x: 1868, y: 344, pintuId: "ladang-utara", ket: "Zona bertani bebas Blok Utara"},
       {id: "ladang-selatan", nama: "Lahan Buka-Sendiri Selatan", kat: "lahan", x: 1732, y: 1396, pintuId: "ladang-selatan", ket: "Zona bertani bebas Blok Selatan"},
       {id: "dermaga-teratai", nama: "Danau Teratai Timur", kat: "gedung", x: 1868, y: 912, pintuId: "dermaga-teratai", ket: "Dermaga perahu & mancing danau"},
@@ -84,8 +84,8 @@ const PetaMini = (() => {
 
   // Koordinat 24 rumah warga A01-A24 di Desa Warga v4 (untuk pin Rumah)
   const RUMAH_POS = {
-    A01: [286, 286], A02: [530, 262], A03: [754, 252], A04: [216, 510], A05: [562, 540], A06: [300, 720],
-    A07: [1166, 252], A08: [1372, 260], A09: [1554, 258], A10: [2216, 278], A11: [2266, 522], A12: [1714, 678],
+    A01: [286, 286], A02: [530, 272], A03: [754, 256], A04: [216, 510], A05: [562, 540], A06: [300, 720],
+    A07: [1166, 252], A08: [1372, 260], A09: [1554, 264], A10: [2216, 278], A11: [2266, 522], A12: [1714, 678],
     A13: [1964, 628], A14: [2272, 732], A15: [2266, 1146], A16: [220, 986], A17: [512, 988], A18: [272, 1238],
     A19: [570, 1226], A20: [384, 1522], A21: [724, 1530], A22: [1650, 1120], A23: [2046, 1536], A24: [2216, 1380],
   };
