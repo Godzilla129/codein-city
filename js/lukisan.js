@@ -23,9 +23,19 @@ const Lukisan = (() => {
   let generasi = 0;                      // naik tiap ganti area untuk membatalkan onload lama
   let aktifObj = new Map();              // texKey -> { img, chunk, lapis, area }
   let sedangMuat = new Set();            // texKey sedang diunduh
+  let sisaAwal = new Set();              // texKey awal di sekitar kamera yang masih ditunggu untuk onSiap
+  let onSiapCb = null;                   // dipanggil tepat sekali saat seluruh chunk sekitar kamera selesai dimuat
   let cekJeda = 0;
   let pernahGerak = false;
   let balikKanopi = false;               // true bila pemain sedang di balik tajuk pohon (alpha ~0.52)
+
+  function cekSiapAwal(gen) {
+    if (gen !== generasi || !onSiapCb) return;
+    if (sisaAwal.size > 0) return;
+    const cb = onSiapCb;
+    onSiapCb = null;
+    try { cb(); } catch (_) {}
+  }
 
   const terdaftar = area => AREA_BAKE.has(area);
   const kunciTex = (area, lapis, id) => `luk-${area}-${lapis}-${id}`;
@@ -88,6 +98,8 @@ const Lukisan = (() => {
     }
     aktifObj.clear();
     sedangMuat.clear();
+    sisaAwal.clear();
+    onSiapCb = null;
     areaAktif = null;
     manifestAktif = null;
     pernahGerak = false;
@@ -96,9 +108,16 @@ const Lukisan = (() => {
 
   function unduhKeping(sc, area, lapis, c, gen) {
     const k = kunciTex(area, lapis, c.id);
-    if (aktifObj.has(k) || sedangMuat.has(k)) return;
+    if (aktifObj.has(k)) {
+      sisaAwal.delete(k);
+      cekSiapAwal(gen);
+      return;
+    }
+    if (sedangMuat.has(k)) return;
     if (sc.textures.exists(k)) {
       pasangKeping(sc, area, lapis, c);
+      sisaAwal.delete(k);
+      cekSiapAwal(gen);
       return;
     }
     sedangMuat.add(k);
@@ -111,9 +130,13 @@ const Lukisan = (() => {
         sc.textures.addImage(k, elImg);
       }
       pasangKeping(sc, area, lapis, c);
+      sisaAwal.delete(k);
+      cekSiapAwal(gen);
     };
     elImg.onerror = () => {
       sedangMuat.delete(k);
+      sisaAwal.delete(k);
+      cekSiapAwal(gen);
     };
     elImg.src = urlKeping(area, lapis, c.id);
   }
@@ -139,14 +162,23 @@ const Lukisan = (() => {
     }
   }
 
-  function aktifkan(sc, area, fokusX, fokusY) {
+  function aktifkan(sc, area, fokusX, fokusY, onSiap) {
     bersih(sc);
     adegan = sc;
-    if (!terdaftar(area)) return;
+    if (!terdaftar(area)) {
+      if (typeof onSiap === "function") try { onSiap(); } catch (_) {}
+      return;
+    }
     areaAktif = area;
+    onSiapCb = typeof onSiap === "function" ? onSiap : null;
     const gen = generasi;
     const pasang = man => {
-      if (!man || gen !== generasi || adegan !== sc || areaAktif !== area) return;
+      if (gen !== generasi || adegan !== sc || areaAktif !== area) return;
+      if (!man) {
+        sisaAwal.clear();
+        cekSiapAwal(gen);
+        return;
+      }
       manifestAktif = man;
       const cam = sc.cameras.main;
       const z = cam.zoom || 2;
@@ -156,7 +188,16 @@ const Lukisan = (() => {
       const rawCy = Number.isFinite(fokusY) ? fokusY : (man.spawn ? man.spawn[1] : man.height / 2);
       const cx = Math.min(Math.max(rawCx, halfW), Math.max(halfW, man.width - halfW));
       const cy = Math.min(Math.max(rawCy, halfH), Math.max(halfH, man.height - halfH));
-      muatZona(sc, area, man, cx - halfW - 16, cy - halfH - 16, cx + halfW + 16, cy + halfH + 16, 0);
+      const minX = cx - halfW - 16, minY = cy - halfH - 16, maxX = cx + halfW + 16, maxY = cy + halfH + 16;
+      // Catat seluruh chunk (bawah & atas) di sekitar kamera sebelum diunduh agar onSiap baru jalan setelah semuanya siap
+      sisaAwal.clear();
+      for (const [lapis, daftar] of [["bawah", man.bawah], ["atas", man.atas]]) {
+        for (const c of daftar) {
+          if (intersect(c, minX, minY, maxX, maxY)) sisaAwal.add(kunciTex(area, lapis, c.id));
+        }
+      }
+      muatZona(sc, area, man, minX, minY, maxX, maxY, 0);
+      cekSiapAwal(gen);
     };
     if (manifestData.has(area)) {
       pasang(manifestData.get(area));
@@ -221,6 +262,7 @@ const Lukisan = (() => {
     ekstensi: () => EKST,
     manifest: area => manifestData.get(area) || null,
     jumlahAktif: () => aktifObj.size,
-    debug: () => ({areaAktif, hasMan: !!manifestAktif, balikKanopi, kanopiCount: (manifestAktif && manifestAktif.kanopi) ? manifestAktif.kanopi.length : 0, sedang: [...sedangMuat], aktif: [...aktifObj.keys()], gen: generasi}),
+    siap: () => !!manifestAktif && sisaAwal.size === 0 && sedangMuat.size === 0,
+    debug: () => ({areaAktif, hasMan: !!manifestAktif, balikKanopi, siap: !!manifestAktif && sisaAwal.size === 0 && sedangMuat.size === 0, sisaAwal: sisaAwal.size, kanopiCount: (manifestAktif && manifestAktif.kanopi) ? manifestAktif.kanopi.length : 0, sedang: [...sedangMuat], aktif: [...aktifObj.keys()], gen: generasi}),
   };
 })();

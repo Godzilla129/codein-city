@@ -1561,9 +1561,12 @@ def build_perumahan():
     add_zona_h("zona-kupu-lapangan", [(1180, 868), (1324, 868), (1324, 964), (1180, 964)])
     add_zona_h("zona-ikan-danau", [(1936, 860), (2120, 860), (2120, 1004), (1936, 1004)], {"air": True})
 
-    # Lindungi penuh 2 grid ladang dinamis (Misi 24b) dari padat & masker atas!
+    # Lindungi penuh 2 grid ladang dinamis + cover rumput Ladang.js (Misi 24b & 25b) dari masker `atas`
+    # agar orang-orangan sawah Blok Utara (1872, 308) & lampu tepi tidak pecah/tumpang tindih dengan kanvas dinamis!
     ladang_utara_grid = (109 * TILE_PX, 17 * TILE_PX, 117 * TILE_PX, 23 * TILE_PX)
     ladang_selatan_grid = (96 * TILE_PX, 83 * TILE_PX, 108 * TILE_PX, 89 * TILE_PX)
+    ladang_utara_cover = (108 * TILE_PX, 16 * TILE_PX, 120 * TILE_PX, 26 * TILE_PX)
+    ladang_selatan_cover = (96 * TILE_PX, 1332, 108 * TILE_PX, 92 * TILE_PX)  # mulai y=1332 agar atap Kandang Selatan (y=1296..1330) tetap utuh di atas!
     captured = capture_area_sprites("perumahan")
 
     # protected_rects: hanya lindungi pintu, titik NPC, grid ladang dinamis, dek kayu, & gerbang sempit (agar tiap batang pohon sekitar rumah tetap punya hitbox padat!)
@@ -1591,7 +1594,7 @@ def build_perumahan():
     wood_blocked = block_dense_woods(tw, th, tabrakan, tree_trunks_init, road_protected, radius=25, min_trees=2)
     atas_mask, kanopi, prop_padat, tree_trunks = build_masks_and_props(
         "perumahan", W, H, tw, th, tabrakan, captured, existing_padat_rects, protected_rects,
-        exclude_atas_rects=[ladang_utara_grid, ladang_selatan_grid],
+        exclude_atas_rects=[ladang_utara_cover, ladang_selatan_cover],
     )
     for pname, px0, py0, pw, ph in prop_padat:
         padat.append(make_obj(oid, pname, px0, py0, pw, ph))

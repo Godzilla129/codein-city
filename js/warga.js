@@ -674,7 +674,7 @@ const Warga = (() => {
     const kunciTex = pakaiTambahan ? "orang-tambahan" : "orang";
     const animPrefix = pakaiTambahan ? "jalan-t" : "jalan";
     const s = adegan.add.sprite(0, 0, kunciTex, Kota.frame(def.karakter, def.hadap || "bawah", 0)).setOrigin(.5, .8 + angkat / 16);
-    const label = Kota.buatNama(s, def.label || def.nama, def.redaksi ? "#BFF0D8" : "#FFFFFF", () => 14 + angkat + Kota.angkatNama());
+    const label = Kota.buatNama(s, def.label || def.nama, def.redaksi ? "#BFF0D8" : "#FFFFFF");
     const w = {def, s, label, animPrefix, arah: def.hadap || "bawah", jalur: [], tunggu: 0, tungguAwal: 0, giliran: 0, titikRute: 0, diRumah: false, berteduh: false, buntu: 0, hapusBalon: null};
     tempatkan(w);
     if (keluarDariPintu && def.dari) {

@@ -75,7 +75,7 @@ const Ramai = (() => {
   function pasang(o) {
     if (!adegan || o.s || o.r !== Kota.kamar()) return;
     o.s = adegan.add.sprite(o.x, o.y, "orang", Kota.frame(o.k, ARAH[o.a], 0)).setOrigin(.5, .8);
-    o.label = Kota.buatNama(o.s, o.n, "#C8ECFF", () => 14 + Kota.angkatNama());
+    o.label = Kota.buatNama(o.s, o.n, "#C8ECFF");
   }
   function buang(o) {
     if (o.hapusBalon) { o.hapusBalon(); o.hapusBalon = null; }

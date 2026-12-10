@@ -76,14 +76,21 @@ const Kota = (() => {
     if (sorotMercusuar) sorotMercusuar.setVisible(lampu);
   }
   function aturCuaca(c) { cuacaKini = {...cuacaKini, ...c}; terapkanWaktu(); }
-  // nama di atas kepala naik cukup tinggi saat warga berpayung (puncak payung di s.y - 19), supaya tidak menimpa kanopi payung
-  const angkatNama = () => cuacaKini.payung ? 12 : 0;
+  // Jarak label nama dari puncak kepala harus identik saat cerah maupun hujan (maks <= 12 px layar, tidak dikali zoom)
+  const angkatNama = () => 0;
+  const JARAK_NAMA_LAYAR = 6; // piksel layar tetap di atas puncak kepala karakter (baik z=2 mobile maupun z=4 desktop)
+
+  function puncakKepala(sprite) {
+    return sprite.y - (sprite.displayHeight || T) * (sprite.originY || 0.8) + 2;
+  }
 
   /* ---------- label nama karakter di dalam kanvas Phaser (ikut depth-sort & tertutup tajuk/atap `atas` depth 5000!) ---------- */
-  function buatNama(sprite, teks, warna = "#ffffff", angkatFn = () => 14 + angkatNama(), besar = false) {
+  function buatNama(sprite, teks, warna = "#ffffff", jarakLayarFn = null, besar = false) {
     const sc = adegan;
     const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
-    const txt = sc.add.text(sprite.x, sprite.y - 14, String(teks || ""), {
+    const z = (sc.cameras && sc.cameras.main && sc.cameras.main.zoom) || 2;
+    const gap = Math.min(12, Math.max(0, typeof jarakLayarFn === "function" ? jarakLayarFn() : JARAK_NAMA_LAYAR));
+    const txt = sc.add.text(sprite.x, puncakKepala(sprite) - gap / z, String(teks || ""), {
       fontFamily: '"IBM Plex Sans Condensed", system-ui, sans-serif',
       fontSize: besar ? "13px" : "12px",
       fontStyle: "600",
@@ -92,10 +99,9 @@ const Kota = (() => {
       strokeThickness: 3,
       padding: {left: 1, right: 1, top: 1, bottom: 1},
     }).setOrigin(0.5, 1).setResolution(res);
-    const z = (sc.cameras && sc.cameras.main && sc.cameras.main.zoom) || 2;
     txt.setScale(1 / z).setDepth((sprite.depth || 10) + 0.8);
     const rec = {
-      sprite, txt, angkatFn, sembunyi: false,
+      sprite, txt, jarakLayarFn, sembunyi: false,
       setTeks(v) { txt.setText(String(v || "")); },
       setTampil(ya) { rec.sembunyi = !ya; if (txt.active) txt.setVisible(ya && sprite.visible); },
       // Kompatibilitas kecil bagi modul yang menyetel label.elemen.hidden / textContent
@@ -125,7 +131,8 @@ const Kota = (() => {
         if (r.txt.visible) r.txt.setVisible(false);
         continue;
       }
-      const wx = r.sprite.x, wy = r.sprite.y - r.angkatFn();
+      const gapLayar = Math.min(12, Math.max(0, typeof r.jarakLayarFn === "function" ? r.jarakLayarFn() : JARAK_NAMA_LAYAR));
+      const wx = r.sprite.x, wy = puncakKepala(r.sprite) - gapLayar * invZ;
       const masuk = wx >= minX && wx <= maxX && wy >= minY && wy <= maxY;
       if (!masuk) {
         if (r.txt.visible) r.txt.setVisible(false);
@@ -232,7 +239,10 @@ const Kota = (() => {
   }
   // balon ucapan di atas sebuah sprite; hilang sendiri. Mengembalikan fungsi untuk menghapusnya lebih awal.
   function balon(sprite, teks, lama = 5200) {
-    const b = el("div", "balon", teks), t = tempelkan(b, () => [sprite.x, sprite.y - 24 - angkatNama()]);
+    const b = el("div", "balon", teks), t = tempelkan(b, () => {
+      const z = (adegan && adegan.cameras && adegan.cameras.main && adegan.cameras.main.zoom) || 2;
+      return [sprite.x, puncakKepala(sprite) - 22 / z];
+    });
     const waktu = setTimeout(() => lepaskan(t), lama);
     return () => { clearTimeout(waktu); lepaskan(t); };
   }
@@ -393,7 +403,7 @@ const Kota = (() => {
       for (const o of lapis("padat")) padat.add(this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
       this.physics.add.collider(pemain, padat);
       this.padat = padat;                  // js/perumahan.js menambah kotak tabrakan rumah warga setelah datanya datang
-      this.papanNama = buatNama(pemain, "", "#FFE7A8", () => 14 + angkatNama(), true);
+      this.papanNama = buatNama(pemain, "", "#FFE7A8", null, true);
 
       // papan HTML (baliho, videotron, pengumuman, papan info). Di luar ruangan papan berdiri di atas dua tiang.
       for (const b of papan) {
@@ -511,9 +521,10 @@ const Kota = (() => {
       };
       aturKamera();
       if (dipanggang) {
-        Lukisan.aktifkan(this, ruang, pos.x, pos.y);
-      } else if (typeof Lukisan !== "undefined") {
-        Lukisan.bersih(this);
+        Lukisan.aktifkan(this, ruang, pos.x, pos.y, () => tutupKabar("Memuat area…"));
+      } else {
+        if (typeof Lukisan !== "undefined") Lukisan.bersih(this);
+        tutupKabar("Memuat area…");
       }
       this.scale.on("resize", aturKamera);
       this.events.once("shutdown", () => {
@@ -845,10 +856,18 @@ const Kota = (() => {
   }
   // kabar singkat di tengah atas layar (misalnya "obrolan belum tersambung")
   let waktuKabar = 0;
-  function kabar(teks) {
+  function kabar(teks, lama = 3200) {
     if (!teks) return;
     const k = $("kabar-kota"); k.textContent = teks; k.hidden = false;
-    clearTimeout(waktuKabar); waktuKabar = setTimeout(() => { k.hidden = true; }, 3200);
+    clearTimeout(waktuKabar); waktuKabar = setTimeout(() => { k.hidden = true; }, lama);
+  }
+  function tutupKabar(hanyaJika) {
+    const k = $("kabar-kota");
+    if (!k || k.hidden) return;
+    if (hanyaJika && k.textContent !== hanyaJika) return;
+    clearTimeout(waktuKabar);
+    waktuKabar = 0;
+    k.hidden = true;
   }
   function masuk(id) { const p = pintu.find(x => x.id === id); if (p) lewat(p); }
   // tulisan tombol aksi dihitung ulang (misalnya kavling kosong yang baru saja jadi rumah)
@@ -907,7 +926,7 @@ const Kota = (() => {
 
   return {
     tahan: f => penahan.push(f), ditahan, jeda, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
-    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, buatNama, lepasNama, frame, ARAH, waktu, kabar,
+    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, buatNama, lepasNama, frame, ARAH, waktu, kabar, tutupKabar,
     pintu: () => pintu, ruang: () => ruang, profil: () => profil, adegan: () => adegan, luar: () => LUAR.includes(ruang),
     // nama ruangan untuk layanan obrolan: tiap rumah warga punya ruangannya sendiri (rumah-A07), jadi tamu di rumah yang sama saling terlihat
     kamar: () => ruang === "rumah" && Perumahan.kini() ? "rumah-" + Perumahan.kini() : ruang,
