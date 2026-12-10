@@ -324,6 +324,10 @@ def build_masks_and_props(
         # Jangan potong piksel dari area dynamic farm Blok Utara/Selatan
         if in_excluded_atas(x, y, w, h):
             continue
+        # Sprite kosong (warga/hewan/kendaraan yang kini digerakkan game, lihat v3.DUNIA_HIDUP) tidak boleh
+        # meninggalkan kotak padat tak terlihat di tengah jalan.
+        if sp is not None and sp.getbbox() is None:
+            continue
 
         if cat == "tree":
             # Potong kanopi >= 16 px di atas dasar sprite agar pemain di DEPAN pohon tak ikut tertutup,

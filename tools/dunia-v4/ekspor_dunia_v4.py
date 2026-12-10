@@ -460,7 +460,7 @@ def build_pusat_kota():
         (1376, 1088, 1536, 1136), # SE bridge aligned flush with BOTH dirt roads!
         (918, 882, 1138, 972),  # Warkop riverside wooden deck
         (1372, 738, 1466, 774), # Pasar Kanal timber wharf
-        (1192, 1018, 1236, 1094), # Friday Fishing Tournament dock
+        (1192, 978, 1236, 1054), # Friday Fishing Tournament dock (Des 2026: menjorok ke sungai)
     ]
     stairs = [
         (954, terrace_bottom[124] * CELL - 12, 1030, terrace_bottom[124] * CELL + cliff_h + 14),
@@ -627,7 +627,7 @@ def build_pusat_kota():
     add_pintu("Kebun Kota", 252, 924, 48, 22, {"id": "kebun", "aksi": "panel", "tujuan": "info", "label_x": 304, "label_y": 936})
     add_pintu("Kotak Kirim Kebun", 418, 1066, 26, 24, {"id": "kotak-kirim-kota", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 432, "label_y": 1060, "tanpa_label": 1})
     add_pintu("Kotak Kirim Toko Alat", 1216, 1164, 28, 24, {"id": "kotak-kirim-alat", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1230, "label_y": 1158, "tanpa_label": 1})
-    add_pintu("Dermaga Lomba Jumat", 1196, 1030, 36, 40, {"id": "dermaga-jumat", "aksi": "panel", "tujuan": "dermaga", "label_x": 1214, "label_y": 1014, "tanpa_label": 1})
+    add_pintu("Dermaga Lomba Jumat", 1196, 990, 36, 40, {"id": "dermaga-jumat", "aksi": "panel", "tujuan": "dermaga", "label_x": 1214, "label_y": 974, "tanpa_label": 1})
     add_pintu("Pondok Danau Tenggara", 1764, 1172, 40, 20, {"id": "proyek-2", "aksi": "panel", "tujuan": "proyek", "label_x": 1784, "label_y": 1090})
 
     # Interactive triggers for the 5 painted smart billboards + Papan Pengumuman + Baliho slots
@@ -681,7 +681,7 @@ def build_pusat_kota():
         (932, 514), (1044, 514), (940, 1102), (1040, 1102), (942, 1266), (1042, 1266),
         (428, 638), (618, 636), (1300, 666), (1460, 666),
         (1480, 868), (1672, 868), (1054, 1188), (1274, 1196),
-        (172, 632), (1792, 742), (918, 900), (1132, 900), (1214, 1086), (710, 842), (836, 842),
+        (172, 632), (1792, 742), (918, 900), (1132, 900), (1214, 1046), (710, 842), (836, 842),
     ]
     for lx, ly in lamp_coords:
         add_titik("lampu", lx + 6, ly - 16)

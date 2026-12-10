@@ -79,6 +79,9 @@ const Kota = (() => {
   // Jarak label nama dari puncak kepala harus identik saat cerah maupun hujan (maks <= 12 px layar, tidak dikali zoom)
   const angkatNama = () => 0;
   const JARAK_NAMA_LAYAR = 6; // piksel layar tetap di atas puncak kepala karakter (baik z=2 mobile maupun z=4 desktop)
+  // Label nama selalu di atas atap/kanopi/papan dan lapisan malam (Des 2026): label yang terpotong papan BERITA
+  // atau tenggelam gelap malam lebih membingungkan daripada label yang mengambang di atas atap.
+  const DEPTH_NAMA = 7100;
 
   function puncakKepala(sprite) {
     return sprite.y - (sprite.displayHeight || T) * (sprite.originY || 0.8) + 2;
@@ -99,7 +102,7 @@ const Kota = (() => {
       strokeThickness: 3,
       padding: {left: 1, right: 1, top: 1, bottom: 1},
     }).setOrigin(0.5, 1).setResolution(res);
-    txt.setScale(1 / z).setDepth((sprite.depth || 10) + 0.8);
+    txt.setScale(1 / z).setDepth(DEPTH_NAMA + (sprite.depth || 10) / 1e5);
     const rec = {
       sprite, txt, jarakLayarFn, sembunyi: false,
       setTeks(v) { txt.setText(String(v || "")); },
@@ -139,7 +142,7 @@ const Kota = (() => {
         continue;
       }
       if (!r.txt.visible) r.txt.setVisible(true);
-      r.txt.setScale(invZ).setDepth(r.sprite.depth + 0.8);
+      r.txt.setScale(invZ).setDepth(DEPTH_NAMA + r.sprite.depth / 1e5);
       tampil.push({r, wx, wy, hw: (r.txt.width * invZ) / 2 + 2, h: 13 * invZ});
     }
     // Cegah dua label nama karakter saling bertumpuk di layar
@@ -299,7 +302,7 @@ const Kota = (() => {
       this.load.once("complete", () => { sudahMuat = true; muatDengar.forEach(f => f(1)); });
       // Lazy-load peta non-aktif: muat HANYA peta awal saat preload!
       const awal = this.kunciPeta || "kota";
-      if (!this.cache.tilemap.exists(awal)) this.load.tilemapTiledJSON(awal, `assets/maps/${awal}.tmj`);
+      if (!this.cache.tilemap.exists(awal)) this.load.tilemapTiledJSON(awal, `assets/maps/${awal}.tmj?v=${KOTA.versiPeta}`);
       if (typeof Lukisan !== "undefined" && Lukisan.terdaftar(awal)) Lukisan.ambilManifest(awal);
       if (!this.textures.exists("ubin")) {
         this.load.image("ubin", "assets/tiles/urban.png");
@@ -674,7 +677,7 @@ const Kota = (() => {
       return;
     }
     kabar("Memuat area…");
-    fetch(`assets/maps/${kunci}.tmj`, {headers: {Accept: "application/json"}})
+    fetch(`assets/maps/${kunci}.tmj?v=${KOTA.versiPeta}`, {headers: {Accept: "application/json"}})
       .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(data => {
         if (!adegan) return;

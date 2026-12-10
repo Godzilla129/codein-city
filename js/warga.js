@@ -384,6 +384,30 @@ const Warga = (() => {
     return targetJadwal(w, j);
   }
 
+  /* ---------- celoteh: warga sesekali bergumam sendiri supaya kota terasa hidup (Des 2026) ---------- */
+  const CELOTEH = {
+    pagi:  ["Pagi yang cerah!", "Sarapan dulu, ah.", "Udaranya segar sekali.", "Semangat ngoding hari ini!", "Hari ini mau ke mana, ya?"],
+    siang: ["Panas juga siang ini.", "Lapar... bakso atau nasi, ya?", "Ramai sekali hari ini.", "Istirahat sebentar dulu.", "Kerjaan hampir beres!"],
+    sore:  ["Sore yang tenang.", "Langitnya mulai jingga.", "Habis ini ngopi, ah.", "Capek, tapi senang.", "Pulang lewat sungai, ah."],
+    malam: ["Lampu kotanya cantik.", "Dengar jangkrik, nggak?", "Sudah malam saja.", "Kunang-kunangnya keluar!", "Besok lanjut lagi."],
+    basah: ["Hujan lagi...", "Untung bawa payung.", "Adem kalau hujan begini.", "Tanaman ladang pasti senang."],
+  };
+  let tungguCeloteh = acak(4000, 9000);
+  function celoteh(dt, pos) {
+    if ((tungguCeloteh -= dt) > 0 || !pos || !adegan) return;
+    tungguCeloteh = acak(6500, 13000);
+    const calon = daftar.filter(w => !w.diRumah && w.s.visible && !w.hapusBalonCeloteh && Kota.terlihat(w.s.x, w.s.y)
+      && Phaser.Math.Distance.Between(w.s.x, w.s.y, pos.x, pos.y) > JARAK_SAPA + 8);
+    if (!calon.length) return;
+    const w = calon[Math.floor(Math.random() * calon.length)];
+    const j = jadwalKini(w);
+    const sendiri = ((j && j.ucapan) || []).filter(u => u.length <= 46 && !u.includes("{"));
+    const pool = (basahKini ? CELOTEH.basah : CELOTEH[waktuKini] || CELOTEH.siang).concat(sendiri);
+    const teks = pool[Math.floor(Math.random() * pool.length)];
+    w.hapusBalonCeloteh = Kota.balon(w.s, teks, 3200);
+    setTimeout(() => { w.hapusBalonCeloteh = null; }, 3300);
+  }
+
   /* ---------- tiap bingkai ---------- */
   function gerak(dt, paksaSim = false) {
     const pos = Kota.posisi(), pf = Kota.profil();
@@ -415,7 +439,14 @@ const Warga = (() => {
         s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arah, 0)); s.setDepth(10 + s.y); continue;
       }
       if (!j || (!j.rute && !j.r && !w.berteduh && (!w.jalur || !w.jalur.length))) {
-        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, (j && j.hadap) || w.def.hadap || "bawah", 0)); s.setDepth(10 + s.y); continue;
+        // Penjaga toko/lapak tetap di tempat, tapi sesekali menoleh ke kiri-kanan supaya tidak terlihat seperti patung
+        const hadapAsli = (j && j.hadap) || w.def.hadap || "bawah";
+        w.idle = (w.idle === undefined ? acak(1500, 6000) : w.idle) - dt;
+        if (w.idle <= 0) {
+          if (w.arahIdle && w.arahIdle !== hadapAsli) { w.arahIdle = hadapAsli; w.idle = acak(3500, 9000); }
+          else { w.arahIdle = ["kiri", "kanan", hadapAsli === "bawah" ? "kiri" : "bawah"][Math.floor(Math.random() * 3)]; w.idle = acak(900, 2200); }
+        }
+        s.anims.stop(); s.setFrame(Kota.frame(w.def.karakter, w.arahIdle || hadapAsli, 0)); s.setDepth(10 + s.y); continue;
       }
       if (w.tunggu > 0) {
         w.tunggu -= dt;
@@ -483,6 +514,7 @@ const Warga = (() => {
       }
       s.setDepth(10 + s.y);
     }
+    if (!paksaSim) celoteh(dt, pos);
     gerakHewan(dt, pos, paksaSim);
   }
 
@@ -629,6 +661,7 @@ const Warga = (() => {
       try { Kota.lepaskan(w.label); } catch (e) {}
       try { w.s.destroy(); } catch (e) {}
       if (w.hapusBalon) w.hapusBalon();
+      if (w.hapusBalonCeloteh) { w.hapusBalonCeloteh(); w.hapusBalonCeloteh = null; }
     }
     daftar = [];
   }

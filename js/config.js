@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 8,               // naikkan saat tata letak/tabrakan peta berubah, supaya posisi tersimpan yang lama tidak dipakai
+  versiPeta: 9,               // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -440,5 +440,111 @@ const KOTA = {
               ucapan: ["Sore ramai, banyak yang pulang dari Markas dan Game Center.", "Yang lagi ramai di videotron: {kabar}"]},
       malam: {ruang: "kota", di: "gerobak-bakso", r: 0, ket: "masih jualan bakso di Pasar CodeIn",
               ucapan: ["Bakso malam paling enak ditemani angin alun-alun dan kunang-kunang."]}}},
+
+    // ---------- Warga keliling (Des 2026): pejalan kaki di keempat peta luar supaya kota terasa hidup ----------
+    // Rute = urutan titik "tempat" di peta; warga berjalan dari titik ke titik, berhenti sebentar, lalu lanjut.
+    {nama: "Andi", karakter: 0, jadwal: {
+      pagi:  {ruang: "kota", rute: ["cincin-1", "cincin-2", "cincin-3", "cincin-4"], laju: 40, teduh: "halte", ket: "jogging pagi keliling Alun-alun",
+              ucapan: ["Pagi! Tiga putaran Alun-alun dulu baru ngoding. Badan sehat, kode juga rapi.", "Air mancur Alun-alun paling segar dilihat pagi begini."]},
+      siang: {ruang: "kota", rute: ["depan-warkop", "pasar-2", "depan-toko"], laju: 26, teduh: "teduh-warkop", ket: "cari makan siang di Pasar CodeIn",
+              ucapan: ["Lagi cari makan siang. Bakso atau nasi di Warkop, ya?", "Yang lagi ramai di videotron: {kabar}"]},
+      sore:  {ruang: "perumahan", rute: ["lapangan-desa", "balai-desa", "kedai-budi"], laju: 24, teduh: "kedai-budi", ket: "jalan sore di Desa Warga",
+              ucapan: ["Sore di Desa Warga paling enak. Habis ini ngopi di Kedai Pak Budi."]},
+      malam: {ruang: "perumahan", di: "kedai-budi", r: 2, teduh: "kedai-budi", ket: "nongkrong malam di Kedai Kopi Pak Budi",
+              ucapan: ["Kopi malam Pak Budi juara. Besok jogging lagi, deh."], setelah: {jam: 22, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Sinta", karakter: 7, jadwal: {
+      pagi:  {ruang: "kota", rute: ["pasar-1", "lapak-buah", "pasar-4", "lapak-bunga"], laju: 20, teduh: "teduh-warkop", ket: "belanja pagi di Pasar CodeIn",
+              ucapan: ["Pagi-pagi pasar masih segar. Aku beli buah buat bekal ngoding."]},
+      siang: {ruang: "kota", rute: ["depan-galeri", "depan-galeri-komunitas", "depan-gi"], laju: 22, teduh: "depan-galeri-komunitas", ket: "keliling galeri di Pusat Kota",
+              ucapan: ["Karya di Galeri Showcase makin keren. Kamu sudah pajang proyekmu?", "Galeri Investasi GI FT baru buka, coba mampir!"]},
+      sore:  {ruang: "kota", rute: ["taman-kolam", "tepi-sungai", "depan-warkop"], laju: 20, teduh: "teduh-gazebo", ket: "jalan sore di tepi sungai",
+              ucapan: ["Sore begini sungainya berkilau. Pas buat cari ide."]},
+      malam: {ruang: "kota", di: "alun-alun", r: 3, teduh: "teduh-gazebo", ket: "menikmati malam di Alun-alun",
+              ucapan: ["Malam di Alun-alun, lampunya hangat. Betah lama-lama di sini."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Pak Rudi", karakter: 10, jadwal: {
+      pagi:  {ruang: "kota", rute: ["depan-news", "depan-papan", "depan-markas", "depan-videotron"], laju: 18, teduh: "teduh-news", ket: "baca kabar pagi keliling kota",
+              ucapan: ["Pagi, Nak. Bapak selalu baca Buku Harian CodeIn News sebelum jalan pagi.", "Pengumuman terbaru: {pengumuman}"]},
+      siang: {ruang: "kota", di: "gazebo", r: 2, teduh: "teduh-gazebo", ket: "istirahat siang di gazebo",
+              ucapan: ["Siang terik, Bapak ngadem dulu di gazebo."]},
+      sore:  {ruang: "kota", rute: ["depan-menara", "alun-alun", "dekat-patung"], laju: 18, teduh: "halte", ket: "jalan sore di Alun-alun",
+              ucapan: ["Lampu Menara Jam hijau, artinya server CodeIn sehat. Syukurlah."]},
+      malam: {pulang: true, ruang: "perumahan"}}},
+    {nama: "Reza", karakter: 8, jadwal: {
+      pagi:  {ruang: "kota", rute: ["taman-lapangan", "taman-baliho", "taman-kolam"], laju: 36, teduh: "depan-papan", ket: "main kejar-kejaran di taman",
+              ucapan: ["Kejar aku kalau bisa! Hehe.", "Kakak sudah coba Ular Piksel di Game Center? Rekorku belum ada yang kalahkan!"]},
+      siang: {ruang: "kota", rute: ["depan-arcade", "alun-alun", "depan-arcade", "depan-toko"], laju: 34, teduh: "depan-arcade", ket: "bolak-balik ke Game Center",
+              ucapan: ["Koin arcade-ku tinggal sedikit, harus mancing dulu nih."]},
+      sore:  {ruang: "perumahan", rute: ["lapangan-desa", "danau-teratai", "lapangan-desa"], laju: 34, teduh: "koperasi-tani", ket: "main bola di Lapangan Desa",
+              ucapan: ["Ayo main bola! Kurang satu orang nih."]},
+      malam: {ruang: "perumahan", rute: ["lapangan-desa", "balai-desa", "warung-sari"], laju: 30, teduh: "balai-desa", ket: "main petak umpet di Desa Warga",
+              ucapan: ["Ssst, aku lagi sembunyi! Jangan bilang-bilang, ya."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Kak Nanda", karakter: 6, tambahan: true, jadwal: {
+      pagi:  {ruang: "kota", rute: ["depan-aetheria", "trotoar-utara-1", "depan-menara", "trotoar-utara-2"], laju: 22, teduh: "halte", ket: "jalan pagi di teras atas",
+              ucapan: ["Dari teras atas, kota kelihatan lengkap sampai Pasar Kanal. Cantik banget."]},
+      siang: {ruang: "kota", rute: ["depan-markas", "depan-news-timur", "depan-galeri"], laju: 24, teduh: "teduh-news", ket: "antar berkas ke Markas & Redaksi",
+              ucapan: ["Lagi antar berkas proyek ke Markas. Kak Rani di resepsionis lagi sibuk banget."]},
+      sore:  {ruang: "pantai", rute: ["pelataran-pantai", "piknik-cemara", "api-unggun"], laju: 22, teduh: "kios-umpan", ket: "menikmati sore di Pantai Panjang",
+              ucapan: ["Senja di Pantai Panjang wajib dilihat minimal sekali seminggu!"]},
+      malam: {ruang: "pantai", di: "api-unggun", r: 2, teduh: "kios-umpan", ket: "duduk di api unggun pantai",
+              ucapan: ["Hangat di dekat api unggun. Dengar ombaknya, deh."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Pak Joko", karakter: 4, tambahan: true, jadwal: {
+      pagi:  {ruang: "perumahan", rute: ["ladang-utara", "lumbung-tani", "ladang-selatan"], laju: 18, teduh: "lumbung-tani", ket: "keliling ladang Desa Warga",
+              ucapan: ["Pagi! Cek ladang dulu. Kalau dua hari tidak disiram, tanaman mulai layu, lho.", "Hujan dari langit Bengkulu juga dihitung menyiram. Enak, kan?"]},
+      siang: {ruang: "perumahan", rute: ["koperasi-tani", "lumbung-tani"], laju: 18, teduh: "koperasi-tani", ket: "setor panen ke Koperasi Tani",
+              ucapan: ["Hasil panen bisa dijual ke Bu Sayur di Pasar CodeIn, atau taruh di Kotak Kirim."]},
+      sore:  {ruang: "perumahan", rute: ["ladang-selatan", "danau-teratai"], laju: 18, teduh: "lumbung-tani", ket: "menyiram ladang sore",
+              ucapan: ["Sore enaknya menyiram. Airnya tidak cepat menguap."]},
+      malam: {ruang: "perumahan", di: "balai-desa", r: 2, teduh: "balai-desa", ket: "ngobrol malam di Balai Desa",
+              ucapan: ["Malam begini warga suka kumpul di Balai Desa, cerita soal panen."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Bu Rina", karakter: 11, tambahan: true, jadwal: {
+      pagi:  {ruang: "perumahan", rute: ["warung-sari", "balai-desa", "kedai-budi"], laju: 16, teduh: "warung-sari", ket: "belanja pagi di Desa Warga",
+              ucapan: ["Pagi, Nak. Ibu mau beli lontong di Warung Bu Sari dulu."]},
+      siang: {ruang: "perumahan", di: "danau-teratai", r: 2, teduh: "balai-desa", ket: "duduk di tepi Danau Teratai",
+              ucapan: ["Danau Teratai tenang sekali siang begini. Ikannya sering muncul, coba mancing!"]},
+      sore:  {ruang: "kota", rute: ["pasar-3", "lapak-sayur", "pasar-6"], laju: 16, teduh: "teduh-warkop", ket: "belanja sore di Pasar CodeIn",
+              ucapan: ["Sayur di lapak Bu Sayur paling segar se-Bengkulu."]},
+      malam: {ruang: "perumahan", di: "warung-sari", r: 1, teduh: "warung-sari", ket: "beli gorengan malam di Warung Bu Sari",
+              ucapan: ["Gorengan malam Bu Sari masih hangat, lho."], setelah: {jam: 20, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Dimas", karakter: 5, jadwal: {
+      pagi:  {ruang: "hutan", rute: ["pos-pemandu", "saung-surya", "gardu-pandang"], laju: 24, teduh: "saung-surya", ket: "mendaki pagi di Hutan Bengkulu",
+              ucapan: ["Pagi! Dari Gardu Pandang kelihatan seluruh rimba. Jangan lupa bawa minum."]},
+      siang: {ruang: "hutan", rute: ["curup-kembar", "beringin-purba", "pos-pemandu"], laju: 22, teduh: "saung-surya", ket: "menjelajah Curup Kembar",
+              ucapan: ["Curup Kembar deras banget hari ini. Laguna di bawahnya bagus buat mancing."]},
+      sore:  {ruang: "kota", rute: ["depan-warkop", "alun-alun", "depan-arcade"], laju: 24, teduh: "teduh-warkop", ket: "pulang dari hutan lewat Pusat Kota",
+              ucapan: ["Baru turun dari Hutan Bengkulu. Kakiku pegal, ngopi dulu di Warkop!"]},
+      malam: {pulang: true, ruang: "perumahan"}}},
+    {nama: "Mbak Laras", karakter: 9, tambahan: true, jadwal: {
+      pagi:  {ruang: "hutan", rute: ["rafflesia", "lembah-jamur", "sendang-kancil"], laju: 18, teduh: "saung-surya", ket: "meneliti flora Hutan Bengkulu",
+              ucapan: ["Aku lagi mencatat jamur di Lembah Jamur. Jangan dipetik sembarangan, ya!"]},
+      siang: {ruang: "hutan", rute: ["sendang-kancil", "rafflesia"], laju: 18, teduh: "saung-surya", ket: "mengamati kancil di Sendang Kancil",
+              ucapan: ["Kancil itu pemalu. Jalan pelan-pelan kalau mau lihat dari dekat."]},
+      sore:  {ruang: "hutan", rute: ["beringin-purba", "pos-pemandu"], laju: 18, teduh: "saung-surya", ket: "kembali ke Pos Pemandu",
+              ucapan: ["Data hari ini cukup. Saatnya kembali ke Pos Pemandu."]},
+      malam: {pulang: true, ruang: "perumahan"}}},
+    {nama: "Bang Ucok", karakter: 1, jadwal: {
+      pagi:  {ruang: "pantai", rute: ["dermaga-utama", "tpi-pantai", "pelataran-pantai"], laju: 22, teduh: "tpi-pantai", ket: "bantu nelayan di Pantai Panjang",
+              ucapan: ["Pagi! Bantu angkat ikan dulu di TPI. Lumayan dapat ikan gratis."]},
+      siang: {ruang: "pantai", rute: ["mercusuar", "piknik-cemara", "pelataran-pantai"], laju: 24, teduh: "kios-umpan", ket: "jalan-jalan di Pantai Panjang",
+              ucapan: ["Mercusuar Surya di timur itu tenaga matahari, lho. Keren, kan?"]},
+      sore:  {ruang: "pantai", rute: ["dermaga-utama", "api-unggun", "toko-pancing"], laju: 22, teduh: "tpi-pantai", ket: "mancing sore di dermaga",
+              ucapan: ["Sore begini ikan laut sering menyambar. Ayo lempar kail!"]},
+      malam: {ruang: "pantai", di: "api-unggun", r: 2, teduh: "tpi-pantai", ket: "bakar ikan di api unggun",
+              ucapan: ["Ikan bakar di api unggun, mantap! Mau coba?"], setelah: {jam: 22, pulang: true, ruang: "perumahan"}}}},
+    {nama: "Nadia", karakter: 2, jadwal: {
+      pagi:  {ruang: "pantai", rute: ["piknik-cemara", "pelataran-pantai", "kios-umpan"], laju: 20, teduh: "kios-umpan", ket: "piknik pagi di Pantai Panjang",
+              ucapan: ["Piknik pagi di bawah cemara laut, adem sekali."]},
+      siang: {ruang: "kota", rute: ["depan-toko", "depan-toko-alat", "depan-warkop"], laju: 22, teduh: "teduh-warkop", ket: "belanja ke Toko Mbak Tika",
+              ucapan: ["Aku mau beli lampu lantai buat rumahku di Desa Warga.", "Pengumuman terbaru: {pengumuman}"]},
+      sore:  {ruang: "kota", rute: ["alun-alun", "depan-galeri", "depan-videotron"], laju: 20, teduh: "teduh-gazebo", ket: "jalan sore di Pusat Kota",
+              ucapan: ["Sore di Pusat Kota selalu ramai. Senang lihatnya."]},
+      malam: {pulang: true, ruang: "perumahan"}}},
+    {nama: "Om Hasan", karakter: 10, tambahan: true, jadwal: {
+      pagi:  {ruang: "kota", rute: ["kebun", "depan-toko-alat", "kebun"], laju: 16, teduh: "teduh-gazebo", ket: "merawat Kebun Kota",
+              ucapan: ["Pagi! Kebun Kota ini milik bersama. Rawat baik-baik, ya."]},
+      siang: {ruang: "kota", di: "kebun", r: 2, teduh: "teduh-gazebo", ket: "mencabut gulma di Kebun Kota",
+              ucapan: ["Gulma tumbuh lagi kalau lahan tujuh hari tidak diurus. Rajin-rajin dicek."]},
+      sore:  {ruang: "kota", rute: ["kebun", "taman-kolam", "tepi-sungai"], laju: 16, teduh: "teduh-gazebo", ket: "jalan sore dari Kebun Kota",
+              ucapan: ["Habis berkebun, enaknya duduk di tepi kolam."]},
+      malam: {pulang: true, ruang: "perumahan"}}},
   ],
 };

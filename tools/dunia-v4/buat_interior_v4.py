@@ -42,25 +42,27 @@ def build_room_base(ref, w, h, door_cols):
     for y in range(h):
         for x in range(w):
             idx = y * w + x
-            # Tepian luar & dinding atas (y=0..3)
+            # Tepian luar & dinding atas (y=0..3). GID mengikuti toko.tmj PERSIS (Des 2026: dulu tertukar sehingga
+            # dinding tampil sebagai deretan patok & pita hijau di atas, dan kasir tenggelam di balik meja):
+            #   y=0      : 511 sudut kiri, 507 lis atas, 512 sudut kanan
+            #   y=1..3   : 509 dinding kiri, 498/499/500 tiga baris dinding dalam, 510 dinding kanan
+            #   y=h-1    : 513 sudut kiri bawah, 508 lis bawah (kosong di kolom pintu), 514 sudut kanan bawah
+            #   lainnya  : 509 dinding kiri, 510 dinding kanan
             if y == 0:
-                bangunan[idx] = 498 if x == 0 else (500 if x == w - 1 else 499)
+                bangunan[idx] = 511 if x == 0 else (512 if x == w - 1 else 507)
                 tabrakan[idx] = 223
-            elif y in (1, 2):
-                bangunan[idx] = 507 if x == 0 else (509 if x == w - 1 else 508)
-                tabrakan[idx] = 223
-            elif y == 3:
-                bangunan[idx] = 510 if x == 0 else (512 if x == w - 1 else 511)
+            elif y in (1, 2, 3):
+                bangunan[idx] = 509 if x == 0 else (510 if x == w - 1 else (498, 499, 500)[y - 1])
                 tabrakan[idx] = 223
             elif y == h - 1:
                 if x in door_cols:
                     tanah[idx] = 494
                     tabrakan[idx] = 0
                 else:
-                    bangunan[idx] = 513 if x == 0 else (514 if x == w - 1 else 511)
+                    bangunan[idx] = 513 if x == 0 else (514 if x == w - 1 else 508)
                     tabrakan[idx] = 223
             elif x == 0 or x == w - 1:
-                bangunan[idx] = 510 if x == 0 else 512
+                bangunan[idx] = 509 if x == 0 else 510
                 tabrakan[idx] = 223
             else:
                 tanah[idx] = 491 if (x + y) % 2 == 0 else 492
@@ -168,7 +170,7 @@ def build_toko_alat(ref, valid_frames):
                           {"id": "keluar", "aksi": "keluar", "tujuan": "kota", "ke": "toko-alat", "label_x": 144, "label_y": 156, "tanpa_label": 1}))
     oid += 1
     pintu.append(make_obj(oid, "Kasir Mbak Dewi", 112, 96, 48, 20,
-                          {"id": "kasir-dewi", "aksi": "panel", "tujuan": "sapa", "penghuni": "Mbak Dewi", "label_x": 136, "label_y": 72}))
+                          {"id": "kasir-dewi", "aksi": "panel", "tujuan": "sapa", "penghuni": "Mbak Dewi", "label_x": 136, "label_y": 72, "tanpa_label": 1}))
     oid += 1
     pintu.append(make_obj(oid, "Rak Toko Alat (24 Jam)", 24, 84, 52, 24,
                           {"id": "rak-alat-24j", "aksi": "panel", "tujuan": "toko-alat-rak", "label_x": 50, "label_y": 62}))
@@ -244,7 +246,7 @@ def build_arcade(ref, valid_frames):
                           {"id": "papan-skor", "aksi": "panel", "tujuan": "papan-arcade", "label_x": 154, "label_y": 46}))
     oid += 1
     pintu.append(make_obj(oid, "Meja Tiket Mas Raka", 220, 112, 52, 20,
-                          {"id": "meja-tiket", "aksi": "panel", "tujuan": "tiket-arcade", "label_x": 246, "label_y": 86}))
+                          {"id": "meja-tiket", "aksi": "panel", "tujuan": "tiket-arcade", "label_x": 246, "label_y": 86, "tanpa_label": 1}))
     oid += 1
 
     spawn = (176, 188)

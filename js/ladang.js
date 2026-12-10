@@ -29,7 +29,7 @@ const Ladang = (() => {
     selatan: {
       nama: "Zona Ladang Blok Selatan",
       tx0: 96, ty0: 83, lebar: 12, tinggi: 6,
-      cover: {tx0: 96, ty0: 82, w: 12, h: 10}, // tx 96..107, ty 82..91 (tutup 4 petak contoh diam, jaga jerami/jembatan/kotak kirim/sumur)
+      cover: {tx0: 96, ty0: 82, w: 12, h: 8}, // tx 96..107, ty 82..89 (Des 2026: berhenti 1 ubin di bawah grid supaya jalan desa ty 90..92 tidak tertutup)
       skip: [],
       clearPx: [{x: 1676, y: 82 * 16, w: 29, h: 16}], // potong tepat di piksel dinding Kandang Ayam Selatan (x 1676..1705) agar utuh 100% & petak diam tertutup bersih!
       papan: {x: 102 * 16, y: 82 * 16 - 2},

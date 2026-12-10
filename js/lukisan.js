@@ -23,6 +23,7 @@ const Lukisan = (() => {
   let generasi = 0;                      // naik tiap ganti area untuk membatalkan onload lama
   let aktifObj = new Map();              // texKey -> { img, chunk, lapis, area }
   let sedangMuat = new Set();            // texKey sedang diunduh
+  const gagal = new Map();               // texKey -> waktu gagal terakhir (jeda coba ulang)
   let sisaAwal = new Set();              // texKey awal di sekitar kamera yang masih ditunggu untuk onSiap
   let onSiapCb = null;                   // dipanggil tepat sekali saat seluruh chunk sekitar kamera selesai dimuat
   let cekJeda = 0;
@@ -39,7 +40,10 @@ const Lukisan = (() => {
 
   const terdaftar = area => AREA_BAKE.has(area);
   const kunciTex = (area, lapis, id) => `luk-${area}-${lapis}-${id}`;
-  const urlKeping = (area, lapis, id) => `assets/dunia-v4/${area}/${lapis}/${id}.${EKST}`;
+  // ?v= sidik lukisan dari manifest: kepingan baru otomatis dapat alamat baru, jadi cache Service Worker/peramban
+  // tidak pernah lagi menyajikan lukisan lama setelah peta diperbarui (Des 2026).
+  const versiKeping = area => { const m = manifestData.get(area); return m && m.sha256 ? `?v=${String(m.sha256).slice(0, 12)}` : ""; };
+  const urlKeping = (area, lapis, id) => `assets/dunia-v4/${area}/${lapis}/${id}.${EKST}${versiKeping(area)}`;
 
   async function ambilManifest(area) {
     if (!terdaftar(area)) return null;
@@ -47,7 +51,7 @@ const Lukisan = (() => {
     if (!manifestCache.has(area)) {
       manifestCache.set(
         area,
-        fetch(`assets/dunia-v4/${area}/manifest.json`, {headers: {Accept: "application/json"}})
+        fetch(`assets/dunia-v4/${area}/manifest.json`, {headers: {Accept: "application/json"}, cache: "no-cache"})
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.area) manifestData.set(area, d);
@@ -114,6 +118,12 @@ const Lukisan = (() => {
       return;
     }
     if (sedangMuat.has(k)) return;
+    // Keping yang baru gagal diunduh tidak dicoba ulang tiap bingkai (dulu bisa ratusan permintaan per detik saat jaringan putus)
+    const gagalPada = gagal.get(k);
+    if (gagalPada && performance.now() - gagalPada < 4000) {
+      if (sisaAwal.delete(k)) cekSiapAwal(gen);
+      return;
+    }
     if (sc.textures.exists(k)) {
       pasangKeping(sc, area, lapis, c);
       sisaAwal.delete(k);
@@ -125,6 +135,7 @@ const Lukisan = (() => {
     elImg.decoding = "async";
     elImg.onload = () => {
       sedangMuat.delete(k);
+      gagal.delete(k);
       if (gen !== generasi || adegan !== sc || areaAktif !== area || !sc.textures || !sc.add) return;
       if (!sc.textures.exists(k)) {
         sc.textures.addImage(k, elImg);
@@ -135,6 +146,7 @@ const Lukisan = (() => {
     };
     elImg.onerror = () => {
       sedangMuat.delete(k);
+      gagal.set(k, performance.now());
       sisaAwal.delete(k);
       cekSiapAwal(gen);
     };
