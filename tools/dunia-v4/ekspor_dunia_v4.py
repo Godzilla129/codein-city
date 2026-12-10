@@ -1449,8 +1449,8 @@ def build_perumahan():
     existing_padat_rects = []
     for sx0, sy0, sx1, sy1 in [
         (892, 654, 996, 692),     # Balai Desa base (cx=944)
-        (1110, 632, 1204, 674),   # Warung base (symmetric cx=1157)
-        (1300, 632, 1394, 674),   # Kedai base (symmetric cx=1347)
+        (1110, 592, 1204, 634),   # Warung base (pushed north -40px, symmetric cx=1157)
+        (1300, 592, 1394, 634),   # Kedai base (pushed north -40px, symmetric cx=1347)
         (1199, 1082, 1305, 1126), # Koperasi base (symmetric cx=1252)
         (1330, 1380, 1418, 1422), # Lumbung base (clear of SE road & river!)
         (1662, 286, 1706, 308),   # Pondok Tani Utara base
@@ -1474,8 +1474,8 @@ def build_perumahan():
     # Village center landmarks & shops (tight label_y <= 8 px above actual solid roof!)
     add_pintu("Pendopo Balai Desa", 920, 694, 48, 22, {"id": "balai-desa", "aksi": "panel", "tujuan": "info-desa", "label_x": 944, "label_y": 604})
     add_pintu("Papan Perumahan", 1010, 684, 52, 22, {"id": "info-perumahan", "aksi": "panel", "tujuan": "info", "label_x": 1036, "label_y": 642, "tanpa_label": 1})
-    add_pintu("Warung Bu Sari", 1136, 676, 42, 20, {"id": "warung-sari", "aksi": "panel", "tujuan": "toko-desa", "jenis": "warung", "label_x": 1157, "label_y": 592})
-    add_pintu("Kedai Kopi Pak Budi", 1326, 676, 42, 20, {"id": "kedai-budi", "aksi": "panel", "tujuan": "toko-desa", "jenis": "kedai", "label_x": 1347, "label_y": 592})
+    add_pintu("Warung Bu Sari", 1136, 636, 42, 20, {"id": "warung-sari", "aksi": "panel", "tujuan": "toko-desa", "jenis": "warung", "label_x": 1157, "label_y": 552})
+    add_pintu("Kedai Kopi Pak Budi", 1326, 636, 42, 20, {"id": "kedai-budi", "aksi": "panel", "tujuan": "toko-desa", "jenis": "kedai", "label_x": 1347, "label_y": 552})
     add_pintu("Koperasi Tani", 1230, 1128, 44, 20, {"id": "koperasi-tani", "aksi": "panel", "tujuan": "toko-desa", "jenis": "koperasi", "label_x": 1252, "label_y": 1040})
     add_pintu("Lumbung Tani & Kandang", 1350, 1424, 48, 22, {"id": "lumbung-tani", "aksi": "panel", "tujuan": "kandang", "label_x": 1374, "label_y": 1330})
     add_pintu("Kandang Ayam Selatan", 1672, 1326, 44, 26, {"id": "kandang-selatan", "aksi": "panel", "tujuan": "kandang", "label_x": 1694, "label_y": 1294, "tanpa_label": 1})
@@ -1537,7 +1537,7 @@ def build_perumahan():
     ]:
         add_titik("kunang", kx, ky)
     desa_tempat = {
-        "balai-desa": (944, 768), "warung-sari": (1157, 720), "kedai-budi": (1347, 728),
+        "balai-desa": (944, 768), "warung-sari": (1157, 684), "kedai-budi": (1347, 692),
         "koperasi-tani": (1252, 1170), "lapangan-desa": (1252, 916), "lumbung-tani": (1374, 1464),
         "kandang-lumbung": (1374, 1468), "kandang-utara": (1980, 320),
         "ladang-utara": (1820, 340), "ladang-selatan": (1660, 1380), "danau-teratai": (1828, 912),
@@ -1555,7 +1555,7 @@ def build_perumahan():
     # Poligon ketat kandang ayam Desa Warga (0 ayam masuk ladang atau jalan raya!)
     add_zona_h("kandang-lumbung", [(1332, 1446), (1418, 1446), (1418, 1492), (1332, 1492)])
     add_zona_h("kandang-utara", [(1936, 294), (2018, 294), (2018, 348), (1936, 348)])
-    add_zona_h("zona-kucing-warung", [(1112, 704), (1200, 704), (1200, 756), (1112, 756)])
+    add_zona_h("zona-kucing-warung", [(1112, 664), (1200, 664), (1200, 712), (1112, 712)])
     add_zona_h("zona-anjing-balai", [(896, 744), (996, 744), (996, 800), (896, 800)])
     add_zona_h("zona-katak-danau", [(1812, 888), (1904, 888), (1904, 944), (1812, 944)])
     add_zona_h("zona-kupu-lapangan", [(1180, 868), (1324, 868), (1324, 964), (1180, 964)])
