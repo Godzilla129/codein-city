@@ -297,7 +297,7 @@ def build_masks_and_props(
     prop_padat = []
     tree_trunks = []
 
-    def can_place_padat(r):
+    def can_place_padat(r, longgar=False):
         if r[2] <= r[0] + 2 or r[3] <= r[1] + 2:
             return False
         if r[0] < 0 or r[1] < 0 or r[2] > W or r[3] > H:
@@ -305,7 +305,17 @@ def build_masks_and_props(
         if _tile_fully_blocked(r, tw, th, tabrakan):
             return False
         for pr in protected_rects:
-            if _rects_overlap(r, pr, pad=1):
+            if not _rects_overlap(r, pr, pad=1):
+                continue
+            if not longgar:
+                return False
+            # Mode longgar (papan, lapak, pos, tenda: benda besar yang WAJIB padat): boleh menyentuh zona lindung
+            # asalkan tidak menelan titik tengahnya dan tidak menutup > 45% luasnya (pintu/titik tetap terjangkau).
+            cx, cy = (pr[0] + pr[2]) / 2, (pr[1] + pr[3]) / 2
+            if r[0] <= cx <= r[2] and r[1] <= cy <= r[3]:
+                return False
+            ov = max(0, min(r[2], pr[2]) - max(r[0], pr[0])) * max(0, min(r[3], pr[3]) - max(r[1], pr[1]))
+            if ov > 0.45 * max(1, (pr[2] - pr[0]) * (pr[3] - pr[1])):
                 return False
         for er in existing_padat_rects:
             # Skip kalau sudah tertutup penuh oleh padat bangunan eksisting
@@ -373,6 +383,12 @@ def build_masks_and_props(
             else:
                 roof_cut = min(40, int(h * 0.40))
                 cut_bot = max(24, h - roof_cut)
+            # (Des 2026) Atap/`atas` harus turun sampai tepi atas kotak padat bangunan (+3 px). Kalau ada celah,
+            # karakter yang berdiri tepat di belakang dinding tampil "menempel" di papan nama/dinding.
+            for er in existing_padat_rects:
+                ov = min(x + w, er[2]) - max(x, er[0])
+                if ov >= min(24, w // 3) and y < er[1] < y + h - 6:
+                    cut_bot = min(cut_bot, max(6, (y + h) - (er[1] + 3)))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, cut_bot)
 
         elif cat == "arch":
@@ -384,8 +400,8 @@ def build_masks_and_props(
 
         elif cat == "coop":
             # B6 + B7: Kandang ayam/rumah anjing -> padat di badan bawah, atap segitiga di `atas`!
-            r = (x + 3, y + 14, x + w - 3, y + h - 2)
-            if can_place_padat(r):
+            r = (x + 3, y + 4, x + w - 3, y + h - 2)
+            if can_place_padat(r, longgar=True):
                 prop_padat.append(("padat-kandang", r[0], r[1], r[2] - r[0], r[3] - r[1]))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, max(12, h - 16))
 
@@ -396,14 +412,14 @@ def build_masks_and_props(
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 16)
 
         elif cat == "pos-ronda":
-            r = (x + 5, y + h - 22, x + w - 5, y + h - 3)
-            if can_place_padat(r):
+            r = (x + 5, y + max(4, h - 40), x + w - 5, y + h - 3)
+            if can_place_padat(r, longgar=True):
                 prop_padat.append(("padat-pos", r[0], r[1], r[2] - r[0], r[3] - r[1]))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 22)
 
         elif cat == "billboard":
-            r = (x + 4, y + h - 14, x + w - 4, y + h - 2)
-            if can_place_padat(r):
+            r = (x + 4, y + max(4, h - 30), x + w - 4, y + h - 2)
+            if can_place_padat(r, longgar=True):
                 prop_padat.append(("padat-papan", r[0], r[1], r[2] - r[0], r[3] - r[1]))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 14)
 
@@ -432,8 +448,8 @@ def build_masks_and_props(
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 12)
 
         elif cat == "tent":
-            r = (x + 4, y + h - 20, x + w - 4, y + h - 3)
-            if can_place_padat(r):
+            r = (x + 4, y + max(4, h - 38), x + w - 4, y + h - 3)
+            if can_place_padat(r, longgar=True):
                 prop_padat.append(("padat-tenda", r[0], r[1], r[2] - r[0], r[3] - r[1]))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 20)
 
@@ -441,8 +457,9 @@ def build_masks_and_props(
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 28)
 
         elif cat == "stall":
-            r = (x + 3, y + h - 20, x + w - 3, y + h - 3)
-            if can_place_padat(r):
+            # (Des 2026) seluruh tapak lapak padat: tidak ada yang bisa berdiri di BELAKANG atap lapak (tampil setengah badan)
+            r = (x + 3, y + 4, x + w - 3, y + h - 3)
+            if can_place_padat(r, longgar=True):
                 prop_padat.append((f"padat-{sub or 'lapak'}", r[0], r[1], r[2] - r[0], r[3] - r[1]))
             _paste_sprite_top_alpha(atas_mask, sp, x, y, 20)
 
@@ -469,7 +486,8 @@ def build_masks_and_props(
                 r = (x + 2, y + h - 9, x + w - 2, y + h - 1)
             else:
                 r = (x + 2, y + h - 12, x + w - 2, y + h - 2)
-            if can_place_padat(r):
+            # bangku/peti/meja di dermaga & plaza dulu dilewati begitu saja karena menyentuh zona lindung dek kayu
+            if can_place_padat(r, longgar=cat not in ("bush", "rock", "log", "stump_prop")):
                 prop_padat.append((f"padat-{cat}", r[0], r[1], r[2] - r[0], r[3] - r[1]))
 
         elif cat == "goal":

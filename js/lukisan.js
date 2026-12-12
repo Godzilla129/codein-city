@@ -42,7 +42,7 @@ const Lukisan = (() => {
   const kunciTex = (area, lapis, id) => `luk-${area}-${lapis}-${id}`;
   // ?v= sidik lukisan dari manifest: kepingan baru otomatis dapat alamat baru, jadi cache Service Worker/peramban
   // tidak pernah lagi menyajikan lukisan lama setelah peta diperbarui (Des 2026).
-  const versiKeping = area => { const m = manifestData.get(area); return m && m.sha256 ? `?v=${String(m.sha256).slice(0, 12)}` : ""; };
+  const versiKeping = area => { const m = manifestData.get(area), v = m && (m.versi || m.sha256); return v ? `?v=${String(v).slice(0, 12)}` : ""; };
   const urlKeping = (area, lapis, id) => `assets/dunia-v4/${area}/${lapis}/${id}.${EKST}${versiKeping(area)}`;
 
   async function ambilManifest(area) {

@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 9,               // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
+  versiPeta: 10,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -248,7 +248,7 @@ const KOTA = {
               ucapan: ["Senangnya lihat Alun-alun ramai lentera malam ini. Rak etalase Toko Mbak Tika tetap buka 24 jam, kok!"],
               setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
     // Mbak Dewi: NPC Toko Alat (slot 1 orang_tambahan.png), pagi-sore di Toko Alat, awal malam di depan Toko Alat, pulang >= 21.00
-    {nama: "Mbak Dewi", npcId: "mbak_dewi", karakter: 1, tambahan: true, peran: "toko_alat", jadwal: {
+    {nama: "Mbak Dewi", npcId: "mbak_dewi", karakter: 1, peran: "toko_alat", jadwal: {
       pagi:  {ruang: "toko_alat", di: [8, 4], hadap: "bawah", ket: "menjaga kasir di Toko Alat Tani",
               ucapan: ["Selamat pagi di Toko Alat! Butuh cangkul untuk membuka ladang bebas di Desa Warga, atau kantong bibit musim ini?"]},
       siang: {ruang: "toko_alat", di: [8, 4], hadap: "bawah", ket: "menjaga kasir di Toko Alat Tani",
@@ -311,7 +311,7 @@ const KOTA = {
               ucapan: ["Kopi malam sambil dengar suara jangkrik Desa Warga. Santai dulu, Nak."],
               setelah: {jam: 22, pulang: true, ruang: "perumahan"}}}},
     // Bu Mina: Kios Umpan & Kelapa di Pantai Panjang (pagi-sore)
-    {nama: "Bu Mina", karakter: 7, tambahan: true, jadwal: {
+    {nama: "Bu Mina", karakter: 11, jadwal: {
       pagi:  {ruang: "pantai", di: "kios-umpan", r: 1, teduh: "kios-umpan", ket: "jaga Kios Umpan Bu Mina di Pantai Panjang",
               ucapan: ["Pagi di Pantai Panjang! Angin lautnya segar sekali. Coba pungut kerang dan kelapa muda di sepanjang pasir!"]},
       siang: {ruang: "pantai", di: "kios-umpan", r: 1, teduh: "kios-umpan", ket: "jaga Kios Umpan Bu Mina di Pantai Panjang",
@@ -322,7 +322,7 @@ const KOTA = {
               ucapan: ["Malam di pinggir pantai ditemani api unggun dan sorot mercusuar. Tenang sekali."],
               setelah: {jam: 22, pulang: true, ruang: "perumahan"}}}},
     // Bang Nelayan: TPI & Dermaga Pantai Panjang
-    {nama: "Bang Nelayan", karakter: 2, tambahan: true, jadwal: {
+    {nama: "Bang Nelayan", karakter: 3, jadwal: {
       pagi:  {ruang: "pantai", di: "tpi-pantai", r: 2, teduh: "tpi-pantai", ket: "menurunkan tangkapan di TPI Pantai Panjang",
               ucapan: ["Baru sandar dari melaut! Tangkapan pagi ini melimpah, Pak Ikan sudah ambil sebagian buat Pasar CodeIn."]},
       siang: {ruang: "pantai", di: "dermaga-utama", r: 1, teduh: "tpi-pantai", ket: "merapikan jaring di Dermaga Utama",
@@ -332,7 +332,7 @@ const KOTA = {
       malam: {ruang: "pantai", di: "api-unggun", r: 1, teduh: "tpi-pantai", ket: "duduk santai di api unggun pantai",
               ucapan: ["Sorot Mercusuar Surya di timur sana membantu kapal kami pulang setiap malam."]}}},
     // Mas Rimba: Pemandu Konservasi Hutan Bengkulu
-    {nama: "Mas Rimba", karakter: 3, tambahan: true, jadwal: {
+    {nama: "Mas Rimba", karakter: 6, jadwal: {
       pagi:  {ruang: "hutan", di: "pos-pemandu", r: 2, teduh: "saung-surya", ket: "menjaga Pos Pemandu Hutan Bengkulu",
               ucapan: ["Selamat pagi di Hutan Bengkulu! Ada 4 titik pungut alami di rimba ini dan Cagar Rafflesia di selatan."]},
       siang: {ruang: "hutan", di: "saung-surya", r: 2, teduh: "saung-surya", ket: "beristirahat di Saung Surya Hutan",
@@ -408,7 +408,7 @@ const KOTA = {
      salam: {pagi: "Selamat pagi, selamat datang di Markas CodeIn!", siang: "Selamat siang, selamat datang di Markas CodeIn!",
              sore: "Selamat sore, selamat datang di Markas CodeIn!", malam: "Malam-malam mampir? Markas tetap buka, aku piket malam."}},
     {nama: "Kak Mita", karakter: 1, ruang: "galeri", di: [2, 9], hadap: "bawah", buka: "galeri", ket: "di Galeri Showcase"},
-    {nama: "Mas Raka", karakter: 0, tambahan: true, ruang: "arcade", di: [15, 5], hadap: "bawah", peran: "arcade", ket: "menjaga meja tiket di Game Center CodeIn"},
+    {nama: "Mas Raka", karakter: 8, ruang: "arcade", di: [15, 5], hadap: "bawah", peran: "arcade", ket: "menjaga meja tiket di Game Center CodeIn"},
 
     // ---------- 9 Pedagang Pasar CodeIn + 3 Pembeli + Mas Bakso ----------
     ...[["Pak Buah", 4, "lapak-buah", ["Jeruk manis, pisang, mangga. Mau dicicip dulu?", "Kalau beli sekilo, kukasih bonus satu."]],
@@ -478,7 +478,7 @@ const KOTA = {
               ucapan: ["Ayo main bola! Kurang satu orang nih."]},
       malam: {ruang: "perumahan", rute: ["lapangan-desa", "balai-desa", "warung-sari"], laju: 30, teduh: "balai-desa", ket: "main petak umpet di Desa Warga",
               ucapan: ["Ssst, aku lagi sembunyi! Jangan bilang-bilang, ya."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
-    {nama: "Kak Nanda", karakter: 6, tambahan: true, jadwal: {
+    {nama: "Kak Nanda", karakter: 9, jadwal: {
       pagi:  {ruang: "kota", rute: ["depan-aetheria", "trotoar-utara-1", "depan-menara", "trotoar-utara-2"], laju: 22, teduh: "halte", ket: "jalan pagi di teras atas",
               ucapan: ["Dari teras atas, kota kelihatan lengkap sampai Pasar Kanal. Cantik banget."]},
       siang: {ruang: "kota", rute: ["depan-markas", "depan-news-timur", "depan-galeri"], laju: 24, teduh: "teduh-news", ket: "antar berkas ke Markas & Redaksi",
@@ -487,7 +487,7 @@ const KOTA = {
               ucapan: ["Senja di Pantai Panjang wajib dilihat minimal sekali seminggu!"]},
       malam: {ruang: "pantai", di: "api-unggun", r: 2, teduh: "kios-umpan", ket: "duduk di api unggun pantai",
               ucapan: ["Hangat di dekat api unggun. Dengar ombaknya, deh."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
-    {nama: "Pak Joko", karakter: 4, tambahan: true, jadwal: {
+    {nama: "Pak Joko", karakter: 2, jadwal: {
       pagi:  {ruang: "perumahan", rute: ["ladang-utara", "lumbung-tani", "ladang-selatan"], laju: 18, teduh: "lumbung-tani", ket: "keliling ladang Desa Warga",
               ucapan: ["Pagi! Cek ladang dulu. Kalau dua hari tidak disiram, tanaman mulai layu, lho.", "Hujan dari langit Bengkulu juga dihitung menyiram. Enak, kan?"]},
       siang: {ruang: "perumahan", rute: ["koperasi-tani", "lumbung-tani"], laju: 18, teduh: "koperasi-tani", ket: "setor panen ke Koperasi Tani",
@@ -496,7 +496,7 @@ const KOTA = {
               ucapan: ["Sore enaknya menyiram. Airnya tidak cepat menguap."]},
       malam: {ruang: "perumahan", di: "balai-desa", r: 2, teduh: "balai-desa", ket: "ngobrol malam di Balai Desa",
               ucapan: ["Malam begini warga suka kumpul di Balai Desa, cerita soal panen."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
-    {nama: "Bu Rina", karakter: 11, tambahan: true, jadwal: {
+    {nama: "Bu Rina", karakter: 7, jadwal: {
       pagi:  {ruang: "perumahan", rute: ["warung-sari", "balai-desa", "kedai-budi"], laju: 16, teduh: "warung-sari", ket: "belanja pagi di Desa Warga",
               ucapan: ["Pagi, Nak. Ibu mau beli lontong di Warung Bu Sari dulu."]},
       siang: {ruang: "perumahan", di: "danau-teratai", r: 2, teduh: "balai-desa", ket: "duduk di tepi Danau Teratai",
@@ -513,7 +513,7 @@ const KOTA = {
       sore:  {ruang: "kota", rute: ["depan-warkop", "alun-alun", "depan-arcade"], laju: 24, teduh: "teduh-warkop", ket: "pulang dari hutan lewat Pusat Kota",
               ucapan: ["Baru turun dari Hutan Bengkulu. Kakiku pegal, ngopi dulu di Warkop!"]},
       malam: {pulang: true, ruang: "perumahan"}}},
-    {nama: "Mbak Laras", karakter: 9, tambahan: true, jadwal: {
+    {nama: "Mbak Laras", karakter: 5, jadwal: {
       pagi:  {ruang: "hutan", rute: ["rafflesia", "lembah-jamur", "sendang-kancil"], laju: 18, teduh: "saung-surya", ket: "meneliti flora Hutan Bengkulu",
               ucapan: ["Aku lagi mencatat jamur di Lembah Jamur. Jangan dipetik sembarangan, ya!"]},
       siang: {ruang: "hutan", rute: ["sendang-kancil", "rafflesia"], laju: 18, teduh: "saung-surya", ket: "mengamati kancil di Sendang Kancil",
@@ -538,7 +538,7 @@ const KOTA = {
       sore:  {ruang: "kota", rute: ["alun-alun", "depan-galeri", "depan-videotron"], laju: 20, teduh: "teduh-gazebo", ket: "jalan sore di Pusat Kota",
               ucapan: ["Sore di Pusat Kota selalu ramai. Senang lihatnya."]},
       malam: {pulang: true, ruang: "perumahan"}}},
-    {nama: "Om Hasan", karakter: 10, tambahan: true, jadwal: {
+    {nama: "Om Hasan", karakter: 10, jadwal: {
       pagi:  {ruang: "kota", rute: ["kebun", "depan-toko-alat", "kebun"], laju: 16, teduh: "teduh-gazebo", ket: "merawat Kebun Kota",
               ucapan: ["Pagi! Kebun Kota ini milik bersama. Rawat baik-baik, ya."]},
       siang: {ruang: "kota", di: "kebun", r: 2, teduh: "teduh-gazebo", ket: "mencabut gulma di Kebun Kota",

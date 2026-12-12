@@ -491,7 +491,9 @@ const Kota = (() => {
         }
         // Sorot mercusuar berputar di Pantai Panjang pada malam hari / cuaca gelap
         if (ruang === "pantai") {
-          const merc = titik.find(o => o.name === "tempat" && prop(o).id === "mercusuar");
+          // Sorot berpangkal di ruang lampu puncak menara (titik "mercusuar-sorot" dari ekspor), bukan di pintu bawah
+          const pusatSorot = titik.find(o => o.name === "mercusuar-sorot");
+          const merc = pusatSorot ? {x: pusatSorot.x - 8, y: pusatSorot.y + 44} : titik.find(o => o.name === "tempat" && prop(o).id === "mercusuar");
           if (merc) {
             if (!this.textures.exists("sorot-mercusuar")) {
               const kv = this.textures.createCanvas("sorot-mercusuar", 220, 120), c = kv.getContext();

@@ -188,9 +188,35 @@ def split_bawah_atas(target_rgba, overhead_rects_or_mask):
     return bawah, atas
 
 
+# Ubin "naungan": berdiri di sini membuat badan karakter (19 px di atas telapak) ikut tertutup lapisan `atas`
+# (kanopi, atap, tenda). Pemain boleh lewat; NPC tidak memilihnya sebagai tempat berdiri (Des 2026: NPC setengah badan).
+_NAUNGAN = {}
+
+
+def hitung_naungan(area_key, atas_rgba):
+    W, H = atas_rgba.size
+    tw, th = W // TILE_PX, H // TILE_PX
+    a = atas_rgba.getchannel("A").point(lambda v: 1 if v > 0 else 0)
+    px = a.load()
+    data = [0] * (tw * th)
+    for ty in range(th):
+        kaki = ty * TILE_PX + 12
+        for tx in range(tw):
+            n = tot = 0
+            for yy in range(max(0, kaki - 18), min(H, kaki + 1), 2):
+                for xx in range(tx * TILE_PX + 3, min(W, tx * TILE_PX + 14), 2):
+                    tot += 1
+                    n += px[xx, yy]
+            if tot and n / tot > 0.06:
+                data[ty * tw + tx] = GID_BLOCK
+    _NAUNGAN[area_key] = data
+    return data
+
+
 def export_chunks(area_key, target_rgba, overhead_rects_or_mask, meta_extra=None):
     W, H = target_rgba.size
     bawah, atas = split_bawah_atas(target_rgba, overhead_rects_or_mask)
+    hitung_naungan(area_key, atas)
 
     # Self-verify mathematical 0-diff BEFORE writing chunks
     comp = Image.alpha_composite(bawah, atas).convert("RGB")
@@ -257,6 +283,9 @@ def export_chunks(area_key, target_rgba, overhead_rects_or_mask, meta_extra=None
         "bawah": bawah_list,
         "atas": atas_list,
         "sha256": sha256_ref,
+        # sidik kepingan (lukisan + pembagian bawah/atas): dipakai js/lukisan.js sebagai ?v= supaya cache tidak basi
+        # walau lukisannya sama tapi lapisan `atas` berubah (Des 2026)
+        "versi": hashlib.sha256(ref_rgb.tobytes() + atas.getchannel("A").tobytes()).hexdigest()[:16],
         "preview": {"w": pw, "h": ph},
     }
     if meta_extra:
@@ -273,8 +302,70 @@ def export_chunks(area_key, target_rgba, overhead_rects_or_mask, meta_extra=None
     return manifest
 
 
+# ---------------------------------------------------------------------------
+# Logika dunia (Des 2026): pagar jembatan, jaring voli, perahu di darat, lapak/papan/pos utuh.
+# Dipanggil sekali per area tepat sebelum BFS, jadi BFS ikut memverifikasi hasilnya.
+# ---------------------------------------------------------------------------
+JEMBATAN = {
+    # (x0, y0, x1, y1) jembatan kayu yang MELINTASI air; pagar dipasang di dua sisi panjangnya.
+    "kota": [(528, 212, 640, 252), (1342, 212, 1454, 252), (440, 632, 568, 680), (1316, 666, 1440, 714),
+             (964, 960, 1020, 1106), (1376, 1088, 1536, 1136)],
+    "hutan": [(820, 166, 940, 206), (1062, 164, 1174, 204), (789, 759, 895, 801), (1096, 740, 1208, 784),
+              (752, 920, 856, 956), (1154, 926, 1258, 962), (902, 1178, 1022, 1218)],
+    "pantai": [],
+    "perumahan": [(912, 314, 1024, 358), (608, 770, 728, 822), (1532, 462, 1576, 566), (916, 1106, 964, 1222),
+                  (1468, 1228, 1512, 1332), (1116, 1416, 1228, 1460)],
+}
+TEBAL_PAGAR = 5
+_LOGIKA_SUDAH = set()
+
+
+def logika_dunia(area_key, padat_objs):
+    if area_key in _LOGIKA_SUDAH or padat_objs is None:
+        return
+    _LOGIKA_SUDAH.add(area_key)
+    oid = max([o.get("id", 0) for o in padat_objs] + [5000]) + 1
+
+    def tambah(nama, x, y, w, h):
+        nonlocal oid
+        if w <= 1 or h <= 1:
+            return
+        padat_objs.append(make_obj(oid, nama, int(x), int(y), int(w), int(h)))
+        oid += 1
+
+    # 1) Pagar jembatan: tidak bisa naik/turun jembatan dari samping
+    for x0, y0, x1, y1 in JEMBATAN.get(area_key, ()):
+        if (x1 - x0) >= (y1 - y0):   # jembatan melintang (barat-timur)
+            tambah("padat-pagar-jembatan", x0, y0, x1 - x0, TEBAL_PAGAR)
+            tambah("padat-pagar-jembatan", x0, y1 - TEBAL_PAGAR, x1 - x0, TEBAL_PAGAR)
+        else:                          # jembatan membujur (utara-selatan)
+            tambah("padat-pagar-jembatan", x0, y0, TEBAL_PAGAR, y1 - y0)
+            tambah("padat-pagar-jembatan", x1 - TEBAL_PAGAR, y0, TEBAL_PAGAR, y1 - y0)
+
+    # 2) Benda lukisan yang dulu tembus: jaring voli, perahu di pasir, kincir air
+    try:
+        from ekstrak_sprite_v4 import capture_area_sprites  # noqa: F401  (sudah dimuat oleh build_*)
+    except Exception:
+        pass
+    for tag, x, y, w, h in _TANGKAPAN.get(area_key, ()):
+        cat = tag.split(":")[0]
+        if cat == "net":
+            # jaring melintang: tiang kiri-kanan + jaring di antaranya (garis tipis di pangkal)
+            tambah("padat-jaring-voli", x + 1, y + h - 7, w - 2, 6)
+        elif cat == "boat":
+            tambah("padat-perahu", x + 4, y + h // 3, w - 8, h - h // 3 - 2)
+        elif cat == "waterwheel":
+            tambah("padat-kincir", x + 4, y + 6, w - 8, h - 8)
+        elif cat == "fountain":
+            tambah("padat-air-mancur", x + 4, y + 10, w - 8, h - 12)
+
+
+_TANGKAPAN = {}
+
+
 def bfs_verify(area_key, tw, th, tabrakan, spawn_px, targets, padat_objs=None):
     """Verify every target (name, x, y, w, h) is reachable from spawn_px on the combined tabrakan + padat grid."""
+    logika_dunia(area_key, padat_objs)
     blocked = bytearray(1 if v else 0 for v in tabrakan)
     for o in (padat_objs or ()):
         # Tandai tile sebagai terblokir pada BFS hanya jika kotak padat menutup >= 70% luas tile atau pusat tile
@@ -329,7 +420,51 @@ def bfs_verify(area_key, tw, th, tabrakan, spawn_px, targets, padat_objs=None):
         raise AssertionError(f"{area_key}: {len(unreachable)} unreachable targets!")
 
 
+def rapikan_tempat(area_key, tw, th, tabrakan, pintu_objs, padat_objs, titik_objs, jarak_min=16.0, geser_maks=40):
+    """Titik `tempat` NPC yang kini terlalu dekat dengan benda padat besar (>= 24 px, mis. bangku/lapak yang baru dibuat
+    padat) digeser ke titik bebas terdekat, maksimal `geser_maks` px. Pemain tidak terpengaruh; hanya tempat berdiri NPC."""
+    rects = [(o["x"], o["y"], o["x"] + o["width"], o["y"] + o["height"]) for o in padat_objs]
+    dinding = [r for r in rects if (r[2] - r[0]) >= 24 or (r[3] - r[1]) >= 24]
+    pintu_kecil = [(o["x"], o["y"], o["x"] + o["width"], o["y"] + o["height"]) for o in pintu_objs
+                   if not any(p["name"] == "tujuan" and p["value"] in ("ladang", "lahan") for p in o.get("properties", []))
+                   and o["width"] <= 120 and o["height"] <= 80]
+
+    def jarak(px, py, r):
+        return math.hypot(max(r[0] - px, 0, px - r[2]), max(r[1] - py, 0, py - r[3]))
+
+    def bebas(px, py):
+        tx, ty = int(px // TILE_PX), int(py // TILE_PX)
+        if not (0 <= tx < tw and 0 <= ty < th) or tabrakan[ty * tw + tx]:
+            return False
+        if any(r[0] <= px <= r[2] and r[1] <= py <= r[3] for r in rects):
+            return False
+        if any(r[0] <= px <= r[2] and r[1] <= py <= r[3] for r in pintu_kecil):
+            return False
+        return min((jarak(px, py, r) for r in dinding), default=999) >= jarak_min
+
+    n = 0
+    for o in titik_objs:
+        if o.get("name") != "tempat" or bebas(o["x"], o["y"]):
+            continue
+        terbaik = None
+        for rad in range(2, geser_maks + 1, 2):
+            for k in range(16):
+                a = k * math.pi / 8
+                qx, qy = o["x"] + math.cos(a) * rad, o["y"] + math.sin(a) * rad
+                if bebas(qx, qy):
+                    terbaik = (round(qx), round(qy))
+                    break
+            if terbaik:
+                break
+        if terbaik:
+            o["x"], o["y"] = terbaik
+            n += 1
+    if n:
+        print(f"[TEMPAT {area_key}] {n} titik tempat digeser menjauhi benda padat")
+
+
 def write_thin_tmj(area_key, tw, th, tanah, tabrakan, pintu_objs, padat_objs, titik_objs, papan_objs, rute_objs=None, zona_hewan_objs=None):
+    rapikan_tempat(area_key, tw, th, tabrakan, pintu_objs, padat_objs, titik_objs)
     ts = load_reference_tilesets()
     layers = [
         {
@@ -364,12 +499,15 @@ def write_thin_tmj(area_key, tw, th, tanah, tabrakan, pintu_objs, padat_objs, ti
         {"draworder": "topdown", "id": 8, "name": "rute", "objects": rute_objs or [], "opacity": 1, "type": "objectgroup", "visible": True, "x": 0, "y": 0},
         {"draworder": "topdown", "id": 9, "name": "zona_hewan", "objects": zona_hewan_objs or [], "opacity": 1, "type": "objectgroup", "visible": True, "x": 0, "y": 0},
     ]
+    if area_key in _NAUNGAN and len(_NAUNGAN[area_key]) == tw * th:
+        layers.append({"data": _NAUNGAN[area_key], "height": th, "id": 10, "name": "naungan", "opacity": 1,
+                       "type": "tilelayer", "visible": False, "width": tw, "x": 0, "y": 0})
     tmj = {
         "compressionlevel": -1,
         "height": th,
         "infinite": False,
         "layers": layers,
-        "nextlayerid": 10,
+        "nextlayerid": 11,
         "nextobjectid": 2000,
         "orientation": "orthogonal",
         "renderorder": "right-down",
@@ -723,11 +861,11 @@ def build_pusat_kota():
         "pos-timur": (1760, 740),
         "pos-timur-2": (1820, 760),
         "halte": (1080, 680),
-        "gerobak-bakso": (1564, 766),
+        "gerobak-bakso": (1566, 776),
         "pasar-1": (1568, 662),
         "pasar-2": (1680, 662),
         "pasar-3": (1680, 718),
-        "pasar-4": (1584, 718),
+        "pasar-4": (1500, 718),
         "pasar-5": (1596, 724),
         "pasar-6": (1668, 724),
         "lapak-sayur": (1552, 654),
@@ -739,7 +877,7 @@ def build_pusat_kota():
         "lapak-kain": (1588, 668),
         "lapak-jamu": (1676, 668),
         "lapak-mainan": (1768, 692),
-        "lapak-tahu": (1584, 720),
+        "lapak-tahu": (1600, 740),
         "lapak-bunga": (1678, 720),
         "cincin-1": (910, 620),
         "cincin-2": (1074, 620),
@@ -782,6 +920,7 @@ def build_pusat_kota():
 
     # Ekstrak semua sprite aktual dari mockup v4 -> bangun tabrakan hutan lebat + padat batang/properti + masker atas piksel-eksak!
     captured = capture_area_sprites("kota")
+    _TANGKAPAN["kota"] = [(t, x, y, w, h) for t, x, y, w, h, sp in captured if sp is None or sp.getbbox() is not None]
     stepping_stones = [
         (696, 620), (696, 634), (770, 594), (790, 608), (1208, 606), (1236, 592), (1260, 580),
         (416, 566), (420, 588), (422, 610), (424, 632), (1612, 1008), (1600, 1024),
@@ -1085,6 +1224,7 @@ def build_hutan():
     add_zona_h("zona-ikan-curup", [(912, 464), (1088, 464), (1088, 576), (912, 576)], {"air": True})
 
     captured = capture_area_sprites("hutan")
+    _TANGKAPAN["hutan"] = [(t, x, y, w, h) for t, x, y, w, h, sp in captured if sp is None or sp.getbbox() is not None]
     protected_rects = (
         [(o["x"] - 2, o["y"] - 2, o["x"] + o["width"] + 2, o["y"] + o["height"] + 2) for o in pintu]
         + [(tx - 10, ty - 10, tx + 10, ty + 10) for tx, ty in hutan_tempat.values()]
@@ -1318,6 +1458,7 @@ def build_pantai():
     add_zona_h("zona-ikan-laut", [(840, 1232), (1140, 1232), (1140, 1360), (840, 1360)], {"air": True})
 
     captured = capture_area_sprites("pantai")
+    _TANGKAPAN["pantai"] = [(t, x, y, w, h) for t, x, y, w, h, sp in captured if sp is None or sp.getbbox() is not None]
     protected_rects = (
         [(o["x"] - 2, o["y"] - 2, o["x"] + o["width"] + 2, o["y"] + o["height"] + 2) for o in pintu]
         + [(tx - 10, ty - 10, tx + 10, ty + 10) for tx, ty in pantai_tempat.values()]
@@ -1568,6 +1709,7 @@ def build_perumahan():
     ladang_utara_cover = (108 * TILE_PX, 16 * TILE_PX, 120 * TILE_PX, 26 * TILE_PX)
     ladang_selatan_cover = (96 * TILE_PX, 1332, 108 * TILE_PX, 92 * TILE_PX)  # mulai y=1332 agar atap Kandang Selatan (y=1296..1330) tetap utuh di atas!
     captured = capture_area_sprites("perumahan")
+    _TANGKAPAN["perumahan"] = [(t, x, y, w, h) for t, x, y, w, h, sp in captured if sp is None or sp.getbbox() is not None]
 
     # protected_rects: hanya lindungi pintu, titik NPC, grid ladang dinamis, dek kayu, & gerbang sempit (agar tiap batang pohon sekitar rumah tetap punya hitbox padat!)
     protected_rects = (

@@ -68,6 +68,7 @@ const Warga = (() => {
     }
     const namaBlok = peta.getLayer("tabrakan") ? "tabrakan" : (peta.getLayer("rintangan") ? "rintangan" : null);
     const adaTanah = !!peta.getLayer("tanah");
+    const adaNaungan = !!peta.getLayer("naungan");
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const keras = namaBlok ? peta.getTileAt(x, y, true, namaBlok) : null;
       const dasar = adaTanah ? peta.getTileAt(x, y, true, "tanah") : null;
@@ -76,6 +77,10 @@ const Warga = (() => {
       }
       if (keras && keras.index > 0) { grid[y * W + x] = 0; continue; }
       grid[y * W + x] = lajur.has(y * W + x) ? 5 : (dasar && dasar.properties && dasar.properties.rumput) ? 2 : 1;
+      // Ubin naungan (badan tertutup kanopi/atap/tenda): boleh dilewati, tapi biayanya tinggi dan
+      // tidak dipilih sebagai tempat berdiri (cocokKetat menolak biaya > 2), jadi NPC tidak tampil setengah badan.
+      const teduh = adaNaungan ? peta.getTileAt(x, y, true, "naungan") : null;
+      if (teduh && teduh.index > 0) grid[y * W + x] = Math.max(grid[y * W + x], 4);
     }
     // Cap semua kotak objek layer `padat` sebagai 0 (tak boleh dilalui NPC maupun hewan darat)
     dindingRects = [];
