@@ -151,7 +151,7 @@ const Cuaca = (() => {
     // hujan: lapisan layar (tidak ikut gulir kamera), dibuat sedikit lebih besar dari layar
     const n = intensitas();
     if (n) {
-      const lapis = n === 1 ? [["hujan-jauh", .7, 110]] : [["hujan-jauh", .75, 130], ["hujan-dekat", n === 3 ? .95 : .7, n === 3 ? 260 : 200]];
+      const lapis = (n === 1 || Kota.hemat()) ? [["hujan-jauh", .7, 110]] : [["hujan-jauh", .75, 130], ["hujan-dekat", n === 3 ? .95 : .7, n === 3 ? 260 : 200]];
       for (const [kunci, alfa, laju] of lapis) {
         const t = simpan(sc.add.tileSprite(0, 0, 10, 10, kunci).setScrollFactor(0).setDepth(7005).setAlpha(alfa).setName(kunci));
         t.laju = laju; efek.hujan.push(t);

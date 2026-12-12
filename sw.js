@@ -3,7 +3,7 @@
      dari manifest, jadi lukisan baru selalu punya alamat baru dan tidak pernah tertukar dengan versi lama.
    - manifest.json, peta .tmj, dan pratinjau: network-first (cadangan cache saat luring). Dulu semuanya cache-first
      tanpa versi, sehingga pengunjung lama terus melihat lukisan & tabrakan lama setelah peta diperbarui. */
-const VERSI = "codein-dunia-v4-2";
+const VERSI = "codein-dunia-v4-3";
 
 self.addEventListener("install", e => {
   e.waitUntil(self.skipWaiting());

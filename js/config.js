@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 10,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
+  versiPeta: 11,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).

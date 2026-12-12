@@ -902,15 +902,34 @@ const Kota = (() => {
   function bukaNews(jalur) { if (pemain) pergi(KOTA.news.replace(/\/+$/, "") + (jalur || "/"), pemain.x, pemain.y); }
   function ucap(teks) { if (!pemain) return null; if (balonSaya) balonSaya(); balonSaya = balon(pemain, teks, 6000); return balonSaya; }
 
+  // Perangkat hemat (Des 2026): RAM <= 3 GB, inti CPU <= 2, mode hemat data, atau ?hemat=1. Efek hiasan dikurangi
+  // (hujan 1 lapis, tanpa burung/asap, kendaraan lebih sedikit) dan bingkai dibatasi 60 fps supaya HP murah tetap lancar & dingin.
+  const HEMAT = (() => {
+    try {
+      if (new URLSearchParams(location.search).get("hemat") === "1") return true;
+      const mem = navigator.deviceMemory, cpu = navigator.hardwareConcurrency, c = navigator.connection;
+      return (mem && mem <= 3) || (cpu && cpu <= 2) || !!(c && c.saveData);
+    } catch (e) { return false; }
+  })();
+  document.documentElement.classList.toggle("hemat", HEMAT);
+
   function nyalakan() {
     const game = new Phaser.Game({
       type: Phaser.AUTO, parent: "game", backgroundColor: "#141830", pixelArt: true, roundPixels: true, banner: false,
       scale: {mode: Phaser.Scale.RESIZE}, audio: {noAudio: true}, input: {keyboard: false},
+      fps: HEMAT ? {target: 60, limit: 60} : {target: 60},
+      render: {powerPreference: HEMAT ? "low-power" : "default", antialias: false},
       // fixedStep false: fisika maju sekali tiap bingkai layar dengan selang waktu sebenarnya. Dengan langkah tetap 60 Hz,
       // layar HP 90/120 Hz menggerakkan pemain hanya di sebagian bingkai, sehingga jalannya terlihat bergetar.
       physics: {default: "arcade", arcade: {fixedStep: false}}, scene: [Adegan],
     });
     gameRef = game;
+    // Putar layar (potret <-> lanskap) dan bilah alamat ponsel yang muncul/hilang: beberapa peramban (iOS Safari, WebView)
+    // melaporkan ukuran baru terlambat, sehingga kanvas tetap berukuran lama. Ukur ulang beberapa kali setelah perubahan.
+    const ukurUlang = () => { for (const t of [60, 300, 800]) setTimeout(() => { try { game.scale.refresh(); } catch (e) { /* adegan belum siap */ } }, t); };
+    window.addEventListener("orientationchange", ukurUlang);
+    if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener("change", ukurUlang);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", ukurUlang);
     // Hemat baterai & CPU ponsel: jeda adegan saat tab tersembunyi (visibilitychange)
     document.addEventListener("visibilitychange", () => {
       if (!adegan) return;
@@ -940,5 +959,6 @@ const Kota = (() => {
     terlihat: (x, y) => { if (!adegan) return false; const v = adegan.cameras.main.worldView; return x > v.x - 48 && x < v.right + 48 && y > v.y - 48 && y < v.bottom + 48; },
     orang: () => pemain ? [pemain, ...Warga.sprites()] : [],                // semua yang perlu dihindari kendaraan
     saatSiap: f => saatSiapList.push(f), tiapBingkai: f => tiapBingkaiList.push(f),
+    hemat: () => HEMAT,
   };
 })();

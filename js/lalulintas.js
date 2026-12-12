@@ -18,14 +18,29 @@ const LaluLintas = (() => {
   const gambar = (j, arah, langkah = 0) => ["benda", `mobil-${JENIS[j].atlas}-${arah}${langkah ? "-1" : ""}`];
   const LANGKAH = {delman: 7, sepeda: 5};       // piksel per pergantian langkah
   const RUANG = {kota: 4, perumahan: 2};   // peta yang punya lalu lintas (pantai: jalannya pasir pantai, jadi tanpa kendaraan)
+  // Zona pejalan kaki (Misi 28): plaza tempat warga berkumpul tidak boleh dilewati delman/sepeda.
+  // [x0, y0, x1, y1] dalam piksel dunia. Kendaraan memakai jalan pinggir kota saja.
+  const PEJALAN = {
+    kota: [
+      [800, 440, 1224, 812],    // Alun-alun (lingkaran plaza + tangga utara + bangku)
+      [846, 176, 1144, 372],    // Plaza Menara Jam
+      [1484, 524, 1764, 726],   // Pasar Kanal (lapak, beringin, gerobak); jalan di selatannya tetap terbuka
+      [648, 760, 812, 860],     // Halaman Arcade
+    ],
+    perumahan: [
+      [826, 696, 1064, 844],    // Plaza Balai Desa
+    ],
+  };
   const T = KOTA.ubin;
   let MAKS = 4;
   let adegan = null, rute = [], mobil = [], tunggu = 0;
+  let ruangKini = "";
   Kota.saatSiap(({adegan: sc, ruang, peta}) => {
+    ruangKini = ruang;
     mobil = [];                                   // sprite lama ikut hilang saat peta berganti
     adegan = RUANG[ruang] ? sc : null;
     if (!adegan) return;
-    MAKS = RUANG[ruang];
+    MAKS = Kota.hemat() ? Math.ceil(RUANG[ruang] / 2) : RUANG[ruang];
     const lapis = peta.getObjectLayer("rute");
     rute = (lapis ? lapis.objects : []).filter(o => o.polyline).map(o => o.polyline.map(q => ({x: o.x + q.x, y: o.y + q.y})));
     if (!rute.length) {
@@ -47,12 +62,19 @@ const LaluLintas = (() => {
     }
     // 1 = jalan/plaza/jembatan, 2 = rumput yang bisa dilalui (hanya untuk menyambung celah pendek antar-jalan)
     const jalan = new Uint8Array(W * H);
+    for (const [x0, y0, x1, y1] of PEJALAN[ruangKini] || []) {
+      for (let y = Math.max(0, Math.floor(y0 / T)); y <= Math.min(H - 1, Math.floor(y1 / T)); y++)
+        for (let x = Math.max(0, Math.floor(x0 / T)); x <= Math.min(W - 1, Math.floor(x1 / T)); x++) blokir[y * W + x] = 1;
+    }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = peta.getTileAt(x, y, true, "tanah"), k = peta.getLayer("tabrakan") ? peta.getTileAt(x, y, true, "tabrakan") : null;
       if (!t || t.index <= 0 || (t.properties && t.properties.air) || t.index === 562) continue;
       if ((k && k.index > 0) || blokir[y * W + x]) continue;
       jalan[y * W + x] = (t.index === 1 || t.index === 487) ? 1 : 2;
     }
+    // rumput hanya boleh dipakai paling jauh 2 ubin dari jalan (menyambung celah pendek, misalnya memutari pohon di tepi jalan), bukan memotong lapangan
+    const dekatJalan = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < W && b < H && jalan[b * W + a] === 1) return true; } return false; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (jalan[y * W + x] === 2 && !dekatJalan(x, y)) jalan[y * W + x] = 0;
     // ubin jalan dengan tetangga jalan di keempat sisi = tengah jalan (lebih murah), tepi jalan lebih mahal, rumput mahal sekali
     const biaya = (x, y) => {
       if (x < 0 || y < 0 || x >= W || y >= H || !jalan[y * W + x]) return 0;

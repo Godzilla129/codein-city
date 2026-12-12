@@ -213,10 +213,119 @@ def hitung_naungan(area_key, atas_rgba):
     return data
 
 
+# ---------------------------------------------------------------------------
+# Pagar air (Misi 28): sel 8x8 piksel di petak yang bisa diinjak tetapi lukisannya air (>= 70% piksel biru air) dibuat padat,
+# supaya pemain tidak bisa berdiri di sungai/kolam (mis. sekitar batu titian Sendang Kancil, ujung jembatan, sudut tepi air).
+# Lorong selebar 14 px di sepanjang rantai batu titian dibiarkan terbuka supaya penyeberangan tetap bisa dilewati.
+# ---------------------------------------------------------------------------
+_AIR = {}
+SEL_AIR = 8
+BATU_TITIAN = {
+    "hutan": [[(1370, 1018), (1382, 1034), (1394, 1050), (1396, 1074)], [(402, 666), (378, 638), (354, 608), (332, 578), (310, 548), (288, 520)],
+              [(310, 1066), (328, 1066)], [(1720, 246), (1720, 260)]],
+    "pantai": [[(310, 492), (310, 512), (310, 532)], [(456, 514), (456, 544), (456, 574), (456, 604), (456, 626)],
+               [(748, 526), (760, 548), (772, 572)], [(1516, 514), (1516, 548), (1516, 586), (1516, 624), (1516, 654)]],
+    "kota": [[(1620, 1114), (1646, 1126), (1672, 1138), (1698, 1152), (1724, 1166), (1750, 1174)],
+             [(262, 796), (288, 804), (314, 814), (340, 822)], [(1140, 774), (1166, 788), (1192, 802), (1216, 814)]],
+}
+
+
+def hitung_air(area_key, target_rgba):
+    W, H = target_rgba.size
+    rgb = target_rgba.convert("RGB")
+    r, g, b = [c.load() for c in rgb.split()]
+    cw, ch = W // SEL_AIR, H // SEL_AIR
+    sel = bytearray(cw * ch)
+    for cy in range(ch):
+        for cx in range(cw):
+            n = 0
+            for yy in range(cy * SEL_AIR, cy * SEL_AIR + SEL_AIR, 2):
+                for xx in range(cx * SEL_AIR, cx * SEL_AIR + SEL_AIR, 2):
+                    bb = b[xx, yy]
+                    if bb > 170 and bb > r[xx, yy] + 90 and g[xx, yy] > 120:
+                        n += 1
+            if n >= 12:   # 12 dari 16 sampel = 75%
+                sel[cy * cw + cx] = 1
+    _AIR[area_key] = (cw, ch, sel)
+
+
+def _dekat_titian(area_key, x, y, lebar=14.0):
+    for rantai in BATU_TITIAN.get(area_key, ()):
+        for (ax, ay), (bx, by) in zip(rantai, rantai[1:]):
+            dx, dy = bx - ax, by - ay
+            t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / float(dx * dx + dy * dy or 1)))
+            if math.hypot(ax + t * dx - x, ay + t * dy - y) <= lebar:
+                return True
+    return False
+
+
+# Petak yang dibuka paksa (tabrakan = 0): ujung jembatan yang tertutup petak hutan/semak hasil generator
+BUKA_PETAK = {
+}
+
+
+def pagar_air(area_key, tw, th, tabrakan, padat_objs):
+    for x0, y0, x1, y1 in BUKA_PETAK.get(area_key, ()):
+        for ty in range(y0 // TILE_PX, y1 // TILE_PX + 1):
+            for tx in range(x0 // TILE_PX, x1 // TILE_PX + 1):
+                tabrakan[ty * tw + tx] = 0
+    if area_key not in _AIR or padat_objs is None:
+        return 0
+    cw, ch, sel = _AIR[area_key]
+    jemb = JEMBATAN.get(area_key, ())
+    blok = []
+    for cy in range(ch):
+        for cx in range(cw):
+            if not sel[cy * cw + cx]:
+                continue
+            x, y = cx * SEL_AIR, cy * SEL_AIR
+            tx, ty = x // TILE_PX, y // TILE_PX
+            if tx >= tw or ty >= th or tabrakan[ty * tw + tx]:
+                continue
+            mx, my = x + SEL_AIR / 2, y + SEL_AIR / 2
+            # jembatan + 16 px di kedua ujungnya (sambungan jembatan ke tepi, sering tergambar sebagai air dangkal)
+            if any((x0 - 16 <= mx <= x1 + 16 and y0 <= my <= y1) if (x1 - x0) >= (y1 - y0) else (x0 <= mx <= x1 and y0 - 16 <= my <= y1 + 16)
+                   for x0, y0, x1, y1 in jemb):
+                continue
+            if _dekat_titian(area_key, mx, my):
+                continue
+            blok.append((cx, cy))
+    # gabungkan jadi persegi: deret mendatar dulu, lalu deret yang sama persis di baris berikutnya
+    baris = {}
+    for cx, cy in sorted(blok, key=lambda c: (c[1], c[0])):
+        rs = baris.setdefault(cy, [])
+        if rs and rs[-1][1] == cx:
+            rs[-1][1] = cx + 1
+        else:
+            rs.append([cx, cx + 1])
+    terbuka = {}
+    rects = []
+    for cy in sorted(baris):
+        baru = {}
+        for a, b_ in baris[cy]:
+            k = (a, b_)
+            if k in terbuka and terbuka[k][1] == cy:
+                y0, _ = terbuka.pop(k)
+                baru[k] = (y0, cy + 1)
+            else:
+                baru[k] = (cy, cy + 1)
+        for k, v in terbuka.items():
+            rects.append((k, v))
+        terbuka = baru
+    rects += list(terbuka.items())
+    oid = max([o.get("id", 0) for o in padat_objs] + [5000]) + 1
+    for (a, b_), (y0, y1) in rects:
+        padat_objs.append(make_obj(oid, "padat-air", a * SEL_AIR, y0 * SEL_AIR, (b_ - a) * SEL_AIR, (y1 - y0) * SEL_AIR))
+        oid += 1
+    print(f"[PAGAR AIR] {area_key}: {len(blok)} sel air, {len(rects)} kotak padat")
+    return len(rects)
+
+
 def export_chunks(area_key, target_rgba, overhead_rects_or_mask, meta_extra=None):
     W, H = target_rgba.size
     bawah, atas = split_bawah_atas(target_rgba, overhead_rects_or_mask)
     hitung_naungan(area_key, atas)
+    hitung_air(area_key, target_rgba)
 
     # Self-verify mathematical 0-diff BEFORE writing chunks
     comp = Image.alpha_composite(bawah, atas).convert("RGB")
@@ -311,7 +420,7 @@ JEMBATAN = {
     "kota": [(528, 212, 640, 252), (1342, 212, 1454, 252), (440, 632, 568, 680), (1316, 666, 1440, 714),
              (964, 960, 1020, 1106), (1376, 1088, 1536, 1136)],
     "hutan": [(820, 166, 940, 206), (1062, 164, 1174, 204), (789, 759, 895, 801), (1096, 740, 1208, 784),
-              (752, 920, 856, 956), (1154, 926, 1258, 962), (902, 1178, 1022, 1218)],
+              (752, 920, 856, 956), (1154, 926, 1258, 962), (890, 1178, 1054, 1218)],
     "pantai": [],
     "perumahan": [(912, 314, 1024, 358), (608, 770, 728, 822), (1532, 462, 1576, 566), (916, 1106, 964, 1222),
                   (1468, 1228, 1512, 1332), (1116, 1416, 1228, 1460)],
@@ -361,11 +470,15 @@ def logika_dunia(area_key, padat_objs):
 
 
 _TANGKAPAN = {}
+_PAGAR_SUDAH = set()
 
 
 def bfs_verify(area_key, tw, th, tabrakan, spawn_px, targets, padat_objs=None):
     """Verify every target (name, x, y, w, h) is reachable from spawn_px on the combined tabrakan + padat grid."""
     logika_dunia(area_key, padat_objs)
+    if area_key not in _PAGAR_SUDAH:
+        _PAGAR_SUDAH.add(area_key)
+        pagar_air(area_key, tw, th, tabrakan, padat_objs)
     blocked = bytearray(1 if v else 0 for v in tabrakan)
     for o in (padat_objs or ()):
         # Tandai tile sebagai terblokir pada BFS hanya jika kotak padat menutup >= 70% luas tile atau pusat tile
@@ -861,7 +974,7 @@ def build_pusat_kota():
         "pos-timur": (1760, 740),
         "pos-timur-2": (1820, 760),
         "halte": (1080, 680),
-        "gerobak-bakso": (1566, 776),
+        "gerobak-bakso": (1526, 772),
         "pasar-1": (1568, 662),
         "pasar-2": (1680, 662),
         "pasar-3": (1680, 718),
@@ -1050,7 +1163,7 @@ def build_hutan():
         (1096, 740, 1208, 784),   # Main east bridge
         (752, 920, 856, 956),     # Island west bridge
         (1154, 926, 1258, 962),   # Island east bridge
-        (902, 1178, 1022, 1218),  # South bridge
+        (890, 1178, 1070, 1218),  # South bridge (Misi 28: dipanjangkan + landasan timur 16 px)
         (1654, 258, 1778, 338),   # Gardu Pandang viewing balcony
         (874, 556, 922, 650),     # Curup Kembar fishing pier
         (314, 1050, 546, 1084),   # Cagar Rafflesia elevated boardwalk

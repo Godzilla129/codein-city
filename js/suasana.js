@@ -30,7 +30,7 @@ const Suasana = (() => {
   Kota.saatSiap(({adegan: sc, ruang: r, peta}) => {
     objek = []; asal = [];
     adegan = LUAR.includes(r) ? sc : null; ruang = r;
-    if (!adegan || tenang) return;
+    if (!adegan || tenang || Kota.hemat()) { adegan = null; return; }   // perangkat hemat: tanpa hiasan
     tekstur(sc);
     tungguBurung = 6000 + Math.random() * 10000;
     tungguAsap = 600;

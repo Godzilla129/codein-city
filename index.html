@@ -12,6 +12,10 @@
 <meta name="theme-color" content="#141830">
 <link rel="icon" href="assets/ikon.png">
 <link rel="apple-touch-icon" href="assets/ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
@@ -32,6 +36,7 @@
 <header id="hud" hidden>
   <div class="merek"><b><img class="logo-kecil" src="assets/logo/codein-logo.png" alt="" width="235" height="212">CodeIn City</b><span id="jam"></span><span id="ramai" hidden><i class="titik"></i><span id="ramai-teks"></span></span></div>
   <div class="tombol-hud">
+    <button type="button" class="tbl" id="btn-layar" hidden aria-pressed="false" title="Layar penuh"><span class="ikon-layar" aria-hidden="true"></span><span class="sr">Layar penuh</span></button>
     <button type="button" class="tbl" id="btn-musik" aria-pressed="true"><span class="ikon-px" data-ikon="ikon-musik" data-cadangan="♪" aria-hidden="true"></span><span class="teks-musik">Musik</span></button>
     <button type="button" class="tbl" id="btn-tas" hidden><span class="ikon-px" data-ikon="ikon-tas" data-cadangan="Tas" aria-hidden="true"></span><span id="hud-koin"></span><span class="sr"> koin, buka tas</span></button>
     <button type="button" class="tbl" id="btn-tempat"><span class="ikon-px" data-ikon="ikon-tempat" data-cadangan="" aria-hidden="true"></span><span class="teks">Peta</span></button>
@@ -239,6 +244,7 @@
 <script src="js/redaksi.js"></script>
 <script src="js/lalulintas.js"></script>
 <script src="js/suasana.js"></script>
+<script src="js/layar.js"></script>
 <script src="js/ramai.js"></script>
 <script src="js/musik.js"></script>
 <script src="js/judul.js"></script>
