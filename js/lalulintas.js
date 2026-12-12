@@ -24,7 +24,8 @@ const LaluLintas = (() => {
     kota: [
       [800, 440, 1224, 812],    // Alun-alun (lingkaran plaza + tangga utara + bangku)
       [846, 176, 1144, 372],    // Plaza Menara Jam
-      [1484, 524, 1764, 726],   // Pasar Kanal (lapak, beringin, gerobak); jalan di selatannya tetap terbuka
+      [1500, 524, 1764, 668],   // Plaza Bursa (pelataran Galeri Investasi GI FT); jalan timur di selatannya tetap terbuka
+      [1672, 800, 1976, 1008],  // Pasar CodeIn (dua baris lapak)
       [648, 760, 812, 860],     // Halaman Arcade
     ],
     perumahan: [

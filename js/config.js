@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 11,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
+  versiPeta: 12,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -480,7 +480,7 @@ const KOTA = {
               ucapan: ["Ssst, aku lagi sembunyi! Jangan bilang-bilang, ya."], setelah: {jam: 21, pulang: true, ruang: "perumahan"}}}},
     {nama: "Kak Nanda", karakter: 9, jadwal: {
       pagi:  {ruang: "kota", rute: ["depan-aetheria", "trotoar-utara-1", "depan-menara", "trotoar-utara-2"], laju: 22, teduh: "halte", ket: "jalan pagi di teras atas",
-              ucapan: ["Dari teras atas, kota kelihatan lengkap sampai Pasar Kanal. Cantik banget."]},
+              ucapan: ["Dari teras atas, kota kelihatan lengkap sampai Pasar CodeIn. Cantik banget."]},
       siang: {ruang: "kota", rute: ["depan-markas", "depan-news-timur", "depan-galeri"], laju: 24, teduh: "teduh-news", ket: "antar berkas ke Markas & Redaksi",
               ucapan: ["Lagi antar berkas proyek ke Markas. Kak Rani di resepsionis lagi sibuk banget."]},
       sore:  {ruang: "pantai", rute: ["pelataran-pantai", "piknik-cemara", "api-unggun"], laju: 22, teduh: "kios-umpan", ket: "menikmati sore di Pantai Panjang",

@@ -35,7 +35,7 @@ const PetaMini = (() => {
       {id: "proyek-1", nama: "Rumah Karya", kat: "rumah", x: 416, y: 496, pintuId: "proyek-1", ket: "Etalase situs proyek anggota"},
       {id: "galeri-komunitas", nama: "Galeri Komunitas", kat: "gedung", x: 1248, y: 552, pintuId: "galeri-komunitas", ket: "Foto kegiatan komunitas CodeIn"},
       {id: "galeri-investasi", nama: "Galeri Investasi GI FT", kat: "gedung", x: 1632, y: 476, pintuId: "galeri-investasi", ket: "Edukasi pasar modal & kuis Cek 2L"},
-      {id: "pasar", nama: "Pasar Kanal", kat: "gedung", x: 1632, y: 668, pintuId: "pasar", ket: "Bu Sayur & lapak panen warga"},
+      {id: "pasar", nama: "Pasar CodeIn", kat: "gedung", x: 1824, y: 888, pintuId: "pasar", ket: "11 lapak warga, Bu Sayur & Mas Bakso"},
       {id: "toko", nama: "Toko Mbak Tika", kat: "gedung", x: 1612, y: 944, pintuId: "toko", ket: "Perabot rumah & jual hasil"},
       {id: "toko-alat", nama: "Toko Alat Mbak Dewi", kat: "gedung", x: 1110, y: 1152, pintuId: "toko-alat", ket: "Alat tani, upgrade, bibit musim & pakan"},
       {id: "kebun", nama: "Kebun Kota (K01-K12)", kat: "lahan", x: 296, y: 1054, pintuId: "kebun", ket: "12 lahan sewa kebun tengah kota"},

@@ -698,7 +698,13 @@ def build_pusat_kota():
     pk4.stamp_disc(cobble, 124, 82, 24.5, 19.5)
     pk4.stamp_disc(cobble, 124, 35, 18.0, 12.0)
     pk4.paint_curve_mask(cobble, [(124, 52), (124, 65)], 4.8, smooth=False)
-    pk4.stamp_disc(cobble, 204, 78, 17.5, 13.5)
+    # Misi 28b: Plaza Bursa (pelataran GI FT) + Pasar CodeIn di lapangan timur (cermin generator)
+    pk4.stamp_disc(cobble, 204, 73, 15.5, 7.6)
+    pk4.paint_curve_mask(cobble, [(204, 78), (204, 85)], 3.2, smooth=False)
+    for _y in range(pk4.PASAR_Y0 // CELL, pk4.PASAR_Y1 // CELL):
+        for _x in range(pk4.PASAR_X0 // CELL, pk4.PASAR_X1 // CELL):
+            cobble[_y][_x] = True
+    pk4.paint_curve_mask(cobble, [(222, 96), (222, 101)], 3.0, smooth=False)
     pk4.stamp_disc(cobble, 96, 102, 12.5, 8.2)
 
     # Walkable bridges, decks, piers, and stairs (pixel boxes: x0, y0, x1, y1)
@@ -742,13 +748,7 @@ def build_pusat_kota():
         (1744, 1118, 1824, 1172), # SE lakeside cabin
         (992 - 22, 656 - 22, 992 + 22, 656 + 18), # Alun-alun fountain
         (348, 808, 404, 842),     # Taman Kolam Rindang pond
-        (1538, 610, 1568, 634),   # lapak-sayur
-        (1618, 592, 1648, 616),   # lapak-buah
-        (1698, 610, 1728, 634),   # lapak-kue
-        (1518, 682, 1548, 706),   # lapak-ikan
-        (1718, 682, 1748, 706),   # lapak-rempah
-        (1618, 732, 1648, 756),   # lapak-kelapa
-        (1619, 658, 1645, 678),   # Pasar Kanal center beringin trunk (cx=1632)
+    ] + [(sx + 2, sy + 8, sx + 30, sy + 32) for _n, sx, sy in pk4.PASAR_LAPAK] + [   # 11 lapak Pasar CodeIn
         (1144, 926, 1166, 954),   # Micro-hydro waterwheel
     ]
 
@@ -874,7 +874,7 @@ def build_pusat_kota():
     add_pintu("Toko Alat Mbak Dewi", 1090, 1188, 40, 20, {"id": "toko-alat", "aksi": "masuk", "tujuan": "toko_alat", "label_x": 1110, "label_y": 1114})
 
     # Additional showcase slots + Pasar + Kebun info + Kotak Kirim
-    add_pintu("Pasar CodeIn", 1600, 692, 64, 22, {"id": "pasar", "aksi": "panel", "tujuan": "info", "label_x": 1632, "label_y": 576})
+    add_pintu("Pasar CodeIn", 1796, 866, 64, 22, {"id": "pasar", "aksi": "panel", "tujuan": "info", "label_x": 1828, "label_y": 794})
     add_pintu("Kebun Kota", 252, 924, 48, 22, {"id": "kebun", "aksi": "panel", "tujuan": "info", "label_x": 304, "label_y": 936})
     add_pintu("Kotak Kirim Kebun", 418, 1066, 26, 24, {"id": "kotak-kirim-kota", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 432, "label_y": 1060, "tanpa_label": 1})
     add_pintu("Kotak Kirim Toko Alat", 1216, 1164, 28, 24, {"id": "kotak-kirim-alat", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1230, "label_y": 1158, "tanpa_label": 1})
@@ -931,8 +931,9 @@ def build_pusat_kota():
         (850, 588), (1126, 588), (850, 718), (1126, 718),
         (932, 514), (1044, 514), (940, 1102), (1040, 1102), (942, 1266), (1042, 1266),
         (428, 638), (618, 636), (1300, 666), (1460, 666),
-        (1480, 868), (1672, 868), (1054, 1188), (1274, 1196),
+        (1480, 868), (1054, 1188), (1274, 1196),
         (172, 632), (1792, 742), (918, 900), (1132, 900), (1214, 1046), (710, 842), (836, 842),
+        (1540, 650), (1724, 650), (pk4.PASAR_X0 + 6, pk4.PASAR_Y1 - 2), (pk4.PASAR_X1 - 12, pk4.PASAR_Y1 - 2),   # Misi 28b
     ]
     for lx, ly in lamp_coords:
         add_titik("lampu", lx + 6, ly - 16)
@@ -940,8 +941,8 @@ def build_pusat_kota():
     # Fireflies around mini-forests & riverbank
     for kx, ky in [
         (180, 390), (480, 740), (600, 810), (760, 1090), (1260, 820), (1410, 910),
-        (1780, 940), (1860, 440), (740, 140), (1240, 140), (350, 830), (1300, 1280),
-        (580, 1050), (830, 1270), (1450, 1260), (1710, 1250), (150, 790), (1620, 660),
+        (1830, 1048), (1860, 440), (740, 140), (1240, 140), (350, 830), (1300, 1280),
+        (580, 1050), (830, 1270), (1450, 1260), (1710, 1250), (150, 790), (1470, 600),
     ]:
         add_titik("kunang", kx, ky)
 
@@ -974,24 +975,12 @@ def build_pusat_kota():
         "pos-timur": (1760, 740),
         "pos-timur-2": (1820, 760),
         "halte": (1080, 680),
-        "gerobak-bakso": (1526, 772),
-        "pasar-1": (1568, 662),
-        "pasar-2": (1680, 662),
-        "pasar-3": (1680, 718),
-        "pasar-4": (1500, 718),
-        "pasar-5": (1596, 724),
-        "pasar-6": (1668, 724),
-        "lapak-sayur": (1552, 654),
-        "lapak-buah": (1632, 636),
-        "lapak-ikan": (1532, 726),
-        "lapak-kue": (1712, 654),
-        "lapak-rempah": (1732, 726),
-        "lapak-kelapa": (1632, 774),
-        "lapak-kain": (1588, 668),
-        "lapak-jamu": (1676, 668),
-        "lapak-mainan": (1768, 692),
-        "lapak-tahu": (1600, 740),
-        "lapak-bunga": (1678, 720),
+        # Pasar CodeIn (Misi 28b): pedagang berdiri tepat di depan lapaknya masing-masing
+        "gerobak-bakso": (pk4.PASAR_GEROBAK[0] + 18, pk4.PASAR_GEROBAK[1] + 52),
+        # pembeli: lorong tengah (di antara dua pedagang) & lorong selatan, >= 34 px dari tempat pedagang
+        "pasar-1": (1728, 888), "pasar-2": (1872, 888), "pasar-3": (1872, 992),
+        "pasar-4": (1776, 788), "pasar-5": (1824, 888), "pasar-6": (1776, 992),
+        **{n: (sx + 16, sy + 50) for n, sx, sy in pk4.PASAR_LAPAK},
         "cincin-1": (910, 620),
         "cincin-2": (1074, 620),
         "cincin-3": (1074, 712),
@@ -1025,7 +1014,7 @@ def build_pusat_kota():
 
     add_zona_h("kandang-kebun", [(318, 1148), (406, 1148), (406, 1184), (318, 1184)])
     add_zona_h("zona-kucing-markas", [(656, 628), (740, 628), (740, 672), (656, 672)])
-    add_zona_h("zona-kucing-pasar", [(1568, 706), (1696, 706), (1696, 730), (1568, 730)])
+    add_zona_h("zona-kucing-pasar", [(1700, 880), (1950, 880), (1950, 896), (1700, 896)])
     add_zona_h("zona-anjing-gazebo", [(1556, 1026), (1652, 1026), (1652, 1086), (1556, 1086)])
     add_zona_h("zona-burung-alun", [(912, 612), (1076, 612), (1076, 728), (912, 728)])
     add_zona_h("zona-kupu-baliho", [(864, 276), (952, 276), (952, 330), (864, 330)])
@@ -1057,7 +1046,7 @@ def build_pusat_kota():
             if tanah[ty * tw + tx] in (GID_STONE, GID_WOOD) and tabrakan[ty * tw + tx] == 0:
                 road_protected.append((tx * TILE_PX, ty * TILE_PX, (tx + 1) * TILE_PX, (ty + 1) * TILE_PX))
     # Tambah halaman Kebun Kota & Pasar Kanal & Taman Kolam & Toko Alat ke road_protected
-    road_protected.extend([(144, 960, 464, 1184), (1496, 584, 1756, 776), (324, 792, 418, 872), (1168, 1120, 1264, 1208)])
+    road_protected.extend([(144, 960, 464, 1184), (1486, 540, 1772, 790), (pk4.PASAR_X0 - 14, pk4.PASAR_Y0 - 40, pk4.PASAR_X1 + 6, pk4.PASAR_Y1 + 30), (324, 792, 418, 872), (1168, 1120, 1264, 1208)])
 
     # Ambil semua posisi batang pohon untuk memblokir interior hutan lebat di tabrakan
     tree_trunks_init = [(x + w // 2, y + h - 8) for tag, x, y, w, h, _ in captured if tag.startswith("tree:")]
