@@ -30,9 +30,12 @@ const Kota = (() => {
   const saatSiapList = [], tiapBingkaiList = [];      // dipanggil berkas lain (lalulintas.js, ramai.js)
 
   /* ---------- waktu: siang dan malam mengikuti jam WIB ---------- */
-  function jamWIB() {
+  const JAM_PAKSA = (() => {
     const paksa = new URLSearchParams(location.search).get("jam");       // ?jam=21 untuk mencoba suasana malam
-    if (paksa !== null && paksa !== "" && Number.isFinite(+paksa)) return ((+paksa % 24) + 24) % 24;
+    return (paksa !== null && paksa !== "" && Number.isFinite(+paksa)) ? ((+paksa % 24) + 24) % 24 : null;
+  })();
+  function jamWIB() {
+    if (JAM_PAKSA !== null) return JAM_PAKSA;
     const d = new Date();
     return (d.getUTCHours() + 7 + d.getUTCMinutes() / 60) % 24;
   }
@@ -142,7 +145,9 @@ const Kota = (() => {
         continue;
       }
       if (!r.txt.visible) r.txt.setVisible(true);
-      r.txt.setScale(invZ).setDepth(DEPTH_NAMA + r.sprite.depth / 1e5);
+      const dp = DEPTH_NAMA + r.sprite.depth / 1e5;
+      if (r._invZ !== invZ) { r._invZ = invZ; r.txt.setScale(invZ); }
+      if (r._dp !== dp) { r._dp = dp; r.txt.setDepth(dp); }
       tampil.push({r, wx, wy, hw: (r.txt.width * invZ) / 2 + 2, h: 13 * invZ});
     }
     // Cegah dua label nama karakter saling bertumpuk di layar
@@ -163,20 +168,33 @@ const Kota = (() => {
         }
         it.y = y;
         dipasang.push(it);
-        it.r.txt.setPosition(it.wx, y);
+        if (it.r._x !== it.wx || it.r._y !== y) { it.r._x = it.wx; it.r._y = y; it.r.txt.setPosition(it.wx, y); }
       }
     } else if (tampil.length === 1) {
-      tampil[0].r.txt.setPosition(tampil[0].wx, tampil[0].wy);
+      const it = tampil[0];
+      if (it.r._x !== it.wx || it.r._y !== it.wy) { it.r._x = it.wx; it.r._y = it.wy; it.r.txt.setPosition(it.wx, it.wy); }
     }
   }
 
   /* ---------- teks HTML yang menempel pada titik di dunia (viewport culling + jepit tepi + anti-tumpuk) ---------- */
-  function tempelkan(elemen, ambilPosisi) { $("label").append(elemen); const t = {elemen, ambilPosisi, _tampil: undefined}; tempel.push(t); return t; }
+  function tempelkan(elemen, ambilPosisi) {
+    $("label").append(elemen);
+    const cls = elemen.classList;
+    const t = {elemen, ambilPosisi, _tampil: undefined, _w: 0, _h: 0, _teks: "", _sx: NaN, _sy: NaN,
+               _papan: cls.contains("papan"), _balon: cls.contains("balon")};
+    tempel.push(t);
+    return t;
+  }
   function lepaskan(t) {
     if (!t) return;
     if (t.txt) { lepasNama(t); return; }
     t.elemen.remove();
     tempel = tempel.filter(x => x !== t);
+  }
+  function aturPosTempel(t, x, y) {
+    if (t._sx === x && t._sy === y) return;
+    t._sx = x; t._sy = y;
+    t.elemen.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
   function perbaruiTempel() {
     perbaruiNamaKanvas();
@@ -191,11 +209,14 @@ const Kota = (() => {
         if (t._tampil !== false) { t._tampil = false; t.elemen.style.display = "none"; }
         continue;
       }
-      if (t._tampil !== true) { t._tampil = true; t.elemen.style.display = ""; }
+      if (t._tampil !== true) { t._tampil = true; t.elemen.style.display = ""; t._sx = NaN; }
       let sx = Math.round((wx - v.x) * z), sy = Math.round((wy - v.y) * z);
-      const cls = t.elemen.classList;
-      if (cls.contains("papan")) {
-        const w = t.elemen.offsetWidth || 84, h = t.elemen.offsetHeight || 22;
+      if (t._papan) {
+        const teks = t.elemen.textContent;
+        if (!t._w || t._teks !== teks) {
+          t._w = t.elemen.offsetWidth || 84; t._h = t.elemen.offsetHeight || 22; t._teks = teks;
+        }
+        const w = t._w, h = t._h;
         // Jepit horizontal & vertikal ringan hanya untuk label yang jangkarnya memang di dalam layar agar tak terpotong tepi viewport
         const dalamLayar = wx >= v.x && wx <= v.right && wy >= v.y && wy <= v.bottom;
         if (dalamLayar) {
@@ -203,13 +224,15 @@ const Kota = (() => {
           sy = Math.max(h + 62, Math.min(viewH - 8, sy));
         }
         papanAktif.push({t, sx, sy, w, h, syAsal: sy});
-      } else if (cls.contains("balon")) {
-        const w = t.elemen.offsetWidth || 120;
+      } else if (t._balon) {
+        const teks = t.elemen.textContent;
+        if (!t._w || t._teks !== teks) { t._w = t.elemen.offsetWidth || 120; t._teks = teks; }
+        const w = t._w;
         sx = Math.max(Math.ceil(w / 2) + 8, Math.min(viewW - Math.ceil(w / 2) - 8, sx));
         sy = Math.max(58, Math.min(viewH - 12, sy));
-        t.elemen.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+        aturPosTempel(t, sx, sy);
       } else {
-        t.elemen.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
+        aturPosTempel(t, sx, sy);
       }
     }
     // Anti-tumpuk vertikal ringan antar label bangunan (.papan) yang berdekatan di layar
@@ -233,11 +256,11 @@ const Kota = (() => {
         }
         p.y = y;
         ditempatkan.push(p);
-        p.t.elemen.style.transform = `translate(${p.sx}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+        aturPosTempel(p.t, p.sx, Math.round(y));
       }
     } else if (papanAktif.length === 1) {
       const p = papanAktif[0];
-      p.t.elemen.style.transform = `translate(${p.sx}px, ${p.sy}px) translate(-50%, -100%)`;
+      aturPosTempel(p.t, p.sx, p.sy);
     }
   }
   // balon ucapan di atas sebuah sprite; hilang sendiri. Mengembalikan fungsi untuk menghapusnya lebih awal.
@@ -402,8 +425,13 @@ const Kota = (() => {
       pemain.setCollideWorldBounds(true);
       this.physics.add.collider(pemain, tabrakan);
       // kotak tabrakan kecil di kaki benda (tiang lampu, batang pohon, kaki perabot, dinding gedung): atap dan puncaknya bisa dilewati di belakangnya
+      // Dikeluarkan dari display list (this.children) agar ~600 Zone tak ikut disortir/dirender Phaser tiap bingkai; fisikanya tetap aktif di padat.
       const padat = this.physics.add.staticGroup();
-      for (const o of lapis("padat")) padat.add(this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
+      for (const o of lapis("padat")) {
+        const z = this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height);
+        padat.add(z);
+        this.children.remove(z);
+      }
       this.physics.add.collider(pemain, padat);
       this.padat = padat;                  // js/perumahan.js menambah kotak tabrakan rumah warga setelah datanya datang
       this.papanNama = buatNama(pemain, "", "#FFE7A8", null, true);
@@ -517,10 +545,22 @@ const Kota = (() => {
       const cam = this.cameras.main;
       cam.setRoundPixels(true);
       const aturKamera = () => {
-        const z = Phaser.Math.Clamp(Math.floor(Math.min(this.scale.width / 352, this.scale.height / 208)), 2, 4);
+        const sw = this.scale.width, sh = this.scale.height;
+        let z;
+        if (sh > sw) {
+          // Potret (HP): jamin minimal ~20 ubin mendatar (>= 320 px dunia) agar tidak sempit
+          z = Phaser.Math.Clamp(Math.floor((sw / 320) * 20) / 20, 1, 2.5);
+        } else if (sh <= 520) {
+          // Ponsel mendatar: ~35 ubin mendatar x ~16 ubin vertikal
+          z = Phaser.Math.Clamp(Math.round(Math.min(sw / 540, sh / 260) * 4) / 4, 1.25, 2);
+        } else {
+          // Laptop & tablet mendatar: ~38-40 ubin mendatar di 1080p/1846px (z=3 integer, bukan z=4 terlalu dekat)
+          z = Phaser.Math.Clamp(Math.round(Math.min(sw / 620, sh / 320) * 4) / 4, 1.5, 3.5);
+        }
         cam.setZoom(z);
         $("label").style.setProperty("--z", z);       // ukuran papan HTML mengikuti zoom kamera
-        const lv = this.scale.width / z, tv = this.scale.height / z;
+        for (const t of tempel) { t._w = 0; t._h = 0; t._sx = NaN; t._sy = NaN; }
+        const lv = sw / z, tv = sh / z;
         cam.setBounds(Math.min(0, (lebar - lv) / 2), Math.min(0, (tinggi - tv) / 2), Math.max(lebar, lv), Math.max(tinggi, tv));
         cam.startFollow(pemain, true);
       };
@@ -899,6 +939,7 @@ const Kota = (() => {
     if (!adegan || !adegan.padat) return null;
     const z = adegan.add.zone(x + w / 2, y + h / 2, w, h);
     adegan.padat.add(z);
+    adegan.children.remove(z);
     return z;
   }
   // Semua pendaftaran lewat Kak Rani: dari mana pun, pemain diantar ke depan meja resepsionis Markas

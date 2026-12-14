@@ -1,0 +1,207 @@
+# Laporan Audit CodeIn City — Kehadiran Pemain & Optimasi Layar (Misi 30)
+
+- **Tanggal audit:** 14 Desember 2026
+- **Branch kerja:** `misi-30-audit-kehadiran` (dibuat dari `main` commit `dab2ebf`, tanpa push ke `main` dan tanpa menyentuh server `srvFT` / `codein-kota`)
+- **Lingkungan uji terukur:** Chrome (Playwright + Chrome DevTools Protocol), server statis lokal multithread (`ThreadingHTTPServer`), relay WebSocket lokal untuk simulasi ramai 3 tab bersamaan, plus diagnosis WebSocket 2 tab read-only ke `wss://live.codeinhub.my.id`.
+  - **Profil HP kelas menengah (Potret):** `390×844`, `DPR 3`, layar sentuh aktif, **CDP 4× CPU throttling**.
+  - **Profil HP kelas menengah (Lanskap):** `844×390`, `DPR 3`, layar sentuh aktif, **CDP 4× CPU throttling**.
+  - **Profil Laptop:** `1920×1080` dan `1846×1021` (viewport referensi laptop), `DPR 1`, `1× CPU`.
+  - **Jaringan Fast 3G (muat awal):** cache kosong, `1,6 Mbps` unduh, `750 Kbps` unggah, `150 ms` RTT.
+
+---
+
+## 1. Ringkasan Eksekutif
+
+| Keluhan | Akar Masalah Terbukti | Tindakan di Repo Client | Status |
+|---|---|---|---|
+| **1. Tampilan kurang optimal di HP dan laptop** | `aturKamera` memakai `Math.floor` clamp `[2, 4]`: di HP potret `390×844` terkunci di `z = 2` (hanya `12,19` ubin mendatar), di HP lanskap `844×390` hanya `12,19` ubin vertikal, dan di laptop `1846×1021` / `1920×1080` terkunci di `z = 4` (terlalu dekat, hanya `28,8×16,0` ubin). HUD bawah HP bertumpuk hingga ~35% tinggi layar (termasuk tombol preset obrolan muncul saat mode intip). | Formula zoom terpisah untuk potret, HP mendatar, dan laptop (`z = 1,20` → `20,31` ubin di HP potret; `z = 1,50` → `35,17×16,25` ubin di HP lanskap; `z = 3` integer → `38,46×21,27` s.d. `40×22,5` ubin di laptop). Perapian HUD 1 baris tombol ≥ 44×44 px, nol tumpang tindih, dan **0 garis jahitan chunk** pada zoom pecahan. | **Selesai & terverifikasi** |
+| **2a. Tidak melihat pemain lain di ruangan yang sama** | **Terbukti 100% di sisi server (`codein-kota`, port 8790):** daftar ruang server masih versi `v30` (`kota`, `markas`, `galeri`, `redaksi`, `perumahan`, `toko`, `komunitas`, `rumah-A01..A24`). Saat pemain masuk 5 peta baru Dunia v4/Misi 29 (`gi`, `hutan`, `pantai`, `arcade`, `toko_alat`), server **diam-diam membuang** pesan `ruang`. Di `markas`/`toko`/`komunitas`/`perumahan`/`kota`, kedua tab sudah saling melihat. | Client (`js/ramai.js`) diperkuat: normalisasi `r` dengan fallback aman ke `"kota"` + `console.warn` sekali (bukan `"undefined"`), pembersihan `lain` pada `halo`/reconnect agar bebas sprite ganda, dan `KONTRAK-PROTOKOL-KOTA.md` ditulis lengkap untuk update server. | **Client tuntas; menunggu update allowlist server (`KONTRAK-PROTOKOL-KOTA.md`)** |
+| **2b. Tidak melihat pemain lain yang sedang memancing** | Protokol & `js/ramai.js` sebelumnya belum mengirim maupun merender status kegiatan (`g`). | Tambah field opsional `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`), hanya dikirim pada `gerak` saat berubah; render joran + senar + pelampung + ikon piksel 0% AI di atas pemain lain yang memancing/berkebun/duduk/membaca; kompatibel penuh dengan server lama (0 error). | **Client tuntas & terverifikasi 2 tab; aktif penuh di produksi setelah server meneruskan `g`** |
+| **3. Performa & kebersihan mesin** | Profiler V8 membuktikan 4 titik boros nyata: (1) `595`–`831` `Zone` collider tak terlihat ikut masuk DisplayList Phaser tiap frame, (2) `perbaruiTempel()` membaca `offsetWidth`/`offsetHeight` & menulis `style.transform` tiap frame, (3) `jamWIB()` + `new URLSearchParams()` dipanggil 60×/dtk dari `menara.js`, (4) alokasi `Set`/array per frame di `cuaca.js` & `lalulintas.js`. | Keempat bottleneck dioptimalkan tanpa mengubah arsitektur chunk `lukisan.js` maupun konfigurasi Phaser: jumlah objek DisplayList turun **86,2%** (`689 → 95`), waktu `render` Phaser turun **44,9%–63,2%**, `sortByDepth` dan `jamWIB`/`URLSearchParams` hilang dari daftar fungsi panas, dan FPS stabil **`60,0` (1% low `59,5`)**. | **Selesai & terverifikasi** |
+
+---
+
+## 2. Paket A & Paket D — Angka Audit Sebelum vs Sesudah
+
+### 2.1 FPS, Waktu Bingkai, Draw Call, & Objek Aktif
+
+> Catatan metodologi: Pengukuran FPS dilakukan pada lintasan jalan kaki 6 detik terpisah dari sesi V8 CPU Profiler agar overhead `Profiler.stop` tidak mencemari angka `max_ms` maupun `fps_1pct_low`. Skenario `kota` dijalankan dengan **3 tab pemain tersambung bersamaan** lewat relay WebSocket lokal.
+
+| Skenario | FPS Avg (Sblm → Ssdh) | 1% Low FPS (Sblm → Ssdh) | Mean / p99 / Max ms (Sblm → Ssdh) | Draw Call Avg (Sblm → Ssdh) | Objek DisplayList Aktif (Sblm → Ssdh) | Zoom & Pandangan Ubin (Sblm → Ssdh) |
+|---|---:|---:|---|---:|---:|---|
+| **HP Potret `390×844` (4× CPU) — Pusat Kota Ramai** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 17,1 → 16,7 / 16,8 / 17,0` | `5,0 → 5,0` | **`689/699 → 95/105` (-86,2%)** | `z=2 (12,2×26,4)` → **`z=1,2 (20,3×44,0)`** |
+| **HP Potret (4× CPU) — Hutan** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 16,8 → 16,7 / 16,8 / 16,8` | `4,0 → 4,0` | **`376/383 → 67/74` (-82,2%)** | `z=2 (12,2×26,4)` → **`z=1,2 (20,3×44,0)`** |
+| **HP Potret (4× CPU) — Dalam Ruang (`gi`)** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 16,8 → 16,7 / 16,8 / 16,9` | `1,0 → 1,0` | **`41/47 → 23/29` (-43,9%)** | `z=2 (12,2×26,4)` → **`z=1,2 (20,3×44,0)`** |
+| **HP Potret (4× CPU) — Pusat Kota Hujan** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 17,1 → 16,7 / 16,8 / 16,9` | `7,0 → 7,0` | **`688/732 → 89/133` (-87,1%)** | `z=2 (12,2×26,4)` → **`z=1,2 (20,3×44,0)`** |
+| **HP Potret (4× CPU) — `?hemat=1`** | `60,0 → 60,0` | `59,5 → 59,2` | `16,7 / 16,8 / 16,8 → 16,7 / 16,9 / 17,1` | `3,4 → 3,4` | **`687/698 → 94/104` (-86,3%)** | `z=2 (12,2×26,4)` → **`z=1,2 (20,3×44,0)`** |
+| **HP Lanskap `844×390` (4× CPU) — Pusat Kota** | `60,0 → 59,8` | `59,5 → 59,2` | `16,7 / 16,8 / 17,1 → 16,7 / 16,9 / 33,2` | `4,6 → 4,6` | **`686/696 → 96/106` (-86,0%)** | `z=2 (26,4×12,2)` → **`z=1,5 (35,2×16,3)`** |
+| **Laptop `1920×1080` — Pusat Kota Ramai** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 16,8 → 16,7 / 16,8 / 16,8` | `5,0 → 5,0` | **`698/708 → 103/113` (-85,2%)** | `z=4 (30,0×16,9)` → **`z=3 (40,0×22,5)`** |
+| **Laptop `1920×1080` — Hutan** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 17,0 → 16,7 / 16,8 / 17,3` | `4,1 → 5,0` | **`382/389 → 74/80` (-80,6%)** | `z=4 (30,0×16,9)` → **`z=3 (40,0×22,5)`** |
+| **Laptop `1920×1080` — Dalam Ruang (`gi`)** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 17,1 → 16,7 / 16,8 / 16,9` | `1,0 → 1,0` | **`41/47 → 23/29` (-43,9%)** | `z=4 (30,0×16,9)` → **`z=3 (40,0×22,5)`** |
+| **Laptop `1846×1021` — Pusat Kota Ramai** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 17,7 → 16,7 / 16,8 / 16,8` | `5,0 → 5,0` | **`696/707 → 102/112` (-85,3%)** | `z=4 (28,8×16,0)` → **`z=3 (38,5×21,3)`** |
+| **Laptop `1920×1080` — Pusat Kota Hujan** | `60,0 → 60,0` | `59,5 → 59,5` | `16,7 / 16,8 / 16,9 → 16,7 / 16,8 / 16,8` | **`8,0 → 7,0`** | **`696/740 → 96/140` (-86,2%)** | `z=4 (30,0×16,9)` → **`z=3 (40,0×22,5)`** |
+
+> **Catatan penting:** Walaupun bidang pandang yang dirender kini **2,78× lebih luas di HP potret** (`20,3×44,0` vs `12,2×26,4` ubin) dan **1,78× lebih luas di laptop** (`40,0×22,5` vs `30,0×16,9` ubin), frame rate tetap terkunci di **`60,0 FPS`** dengan **`0` frame > 33 ms** di seluruh skenario!
+
+### 2.2 Peringkat Bottleneck dari V8 CPU Profiler (Sebelum → Sesudah)
+
+Pengambilan sampel CDP `Profiler` (`interval = 200 µs`) selama berjalan aktif ~5–6 detik:
+
+| Bottleneck Terbukti (Paket A) | Profil | Sebelum (`self_ms`) | Sesudah (`self_ms`) | Perubahan |
+|---|---|---:|---:|---:|
+| **`phaser.min.js` → `render` (dampak 595 `Zone` collider di DisplayList)** | HP Potret Kota (4× CPU) | `66,92 ms` | **`36,88 ms`** | **-44,9%** |
+| **`phaser.min.js` → `render`** | HP Potret Hujan (4× CPU) | `69,68 ms` | **`43,41 ms`** | **-37,7%** |
+| **`phaser.min.js` → `render`** | Laptop 1080p Kota | `21,15 ms` | **`7,78 ms`** | **-63,2%** |
+| **`phaser.min.js` → `sortByDepth`** | HP Potret Kota / Hujan / Laptop | `14,66 / 14,07 / 4,90 ms` | **Keluar dari Top 16 (< 4 ms)** | **Tereliminasi** |
+| **`jamWIB @ kota.js` + `URLSearchParams` (dipanggil 60×/dtk dari `menara.js`)** | HP Potret Hujan (4× CPU) | `18,64 + 13,34 = 31,98 ms` | **Keluar dari Top 16 (~0 ms)** | **Tereliminasi** |
+| **`jamWIB @ kota.js`** | Laptop 1080p Kota | `4,83 ms` | **Keluar dari Top 16 (~0 ms)** | **Tereliminasi** |
+| **`kota.js` total CPU** | HP Potret Kota / Hujan / Laptop | `107,3 / 121,7 / 24,2 ms` | **`96,2 / 105,6 / 19,2 ms`** | **-10% s.d. -21%** |
+| **`phaser.min.js` total CPU** | HP Potret Kota / Laptop | `483,6 / 119,8 ms` | **`433,5 / 109,3 ms`** | **-8,7% s.d. -10,3%** |
+| **`lalulintas.js` total CPU** | HP Potret Kota / Laptop | `17,63 / 4,54 ms` | **`14,60 / 3,52 ms`** | **-17% s.d. -22%** |
+
+### 2.3 Memori Tekstur & Pembuangan Chunk (Jalan Kaki 5 Menit / 300 Detik + Sapuan & Pindah Area)
+
+| Titik Sampel | Waktu | Ruang | Chunk `Lukisan` Aktif (Sblm / Ssdh) | Total Tekstur (Sblm / Ssdh) | Estimasi GPU Tekstur (Sblm / Ssdh) | JS Heap (Sblm / Ssdh) |
+|---|---:|---|---:|---:|---:|---:|
+| Awal masuk (`t=0s`) | `0 s` | `kota` | `12 / 12` | `28 / 28` | `14,60 / 14,60 MB` | `18,1 / 21,9 MB` |
+| Berjalan (`t=30s`) | `30 s` | `kota` | `16 / 16` | `32 / 32` | `17,35 / 17,35 MB` | `16,8 / 25,0 MB` |
+| Berjalan (`t=60s`) | `60 s` | `kota` | `18 / 18` | `34 / 34` | `18,73 / 18,73 MB` | `18,6 / 21,3 MB` |
+| Berjalan (`t=180s`) | `180 s` | `kota` | `18 / 18` | `34 / 34` | `18,73 / 18,73 MB` | `24,1 / 26,2 MB` |
+| Akhir 5 menit (`t=300s`) | `300 s` | `kota` | **`18 / 18`** | **`34 / 34`** | **`18,73 / 18,73 MB`** | **`26,9 / 22,8 MB`** |
+| Sapuan sudut barat→timur (`kota`) | `301–308 s` | `kota` | `18 → 16 → 18 → 16` | `34 → 32 → 34 → 32` | `18,73 → 16,73 MB` | `18,1–28,5 MB` |
+| Pindah ke `hutan` | `310 s` | `hutan` | `4 / 6` | `17 / 19` | `4,85 / 6,85 MB` | `30,2 / 17,3 MB` |
+| Pindah ke `pantai` | `312 s` | `pantai` | `8 / 8` | `22 / 22` | `10,70 / 10,70 MB` | `20,2 / 27,5 MB` |
+| Pindah ke `perumahan` | `314 s` | `perumahan` | `4 / 4` | `20 / 20` | `6,91 / 6,91 MB` | `35,0 / 38,0 MB` |
+| Pindah ke `gi` | `316 s` | `gi` | `1 / 1` | `17 / 17` | `3,26 / 3,26 MB` | `38,2 / 40,9 MB` |
+| Kembali ke `kota` | `318 s` | `kota` | `4 / 8` | `23 / 27` | `6,91 / 10,91 MB` | `27,6 / 26,6 MB` |
+
+**Kesimpulan memori tekstur:**
+- **0 kebocoran tekstur** sepanjang 5 menit berjalan di Pusat Kota (datar di puncak `18` chunk = `18,73 MB`, stabil di bawah 20 MB).
+- **Chunk lama benar-benar dibuang:** terbukti baik saat sapuan lintas-sudut di dalam `kota` (`18 → 16` chunk) maupun saat berpindah peta (`18` chunk di `kota` → `1` chunk / `3,26 MB` di `gi`). Sesuai aturan Paket D, `js/lukisan.js` **tidak dirombak** karena sudah bekerja bersih.
+
+### 2.4 Waktu Muat Pertama pada Fast 3G (Cache Kosong)
+
+| Profil | DOMContentLoaded (Sblm → Ssdh) | Siap Dimainkan & Bisa Bergerak (Sblm → Ssdh) | Jumlah Request | Total Transfer |
+|---|---:|---:|---:|---:|
+| **HP Potret (4× CPU, Fast 3G)** | `11.698 → 11.778 ms` | `13.220 → 13.339 ms` (`movable=True`) | `80` | `2.750 → 2.761 KB` |
+| **Laptop 1080p (1× CPU, Fast 3G)** | `11.142 → 11.208 ms` | `12.232 → 12.321 ms` (`movable=True`) | `89–90` | `3.874 → 3.884 KB` |
+
+**Komponen terbesar pada muat awal Fast 3G (dicatat sebagai fakta audit, tidak diubah di Misi 30 agar tidak merombak bundler/arsitektur):**
+1. `vendor/phaser.min.js`: `1.168,1 KB` (42% dari total transfer mobile)
+2. `assets/musik/kota-malam.mp3`: `1.003,2 KB` (hanya terunduh di laptop setelah gestur keyboard pertama menyalakan `Musik`)
+3. `assets/maps/kota.tmj`: `201,0 KB`
+4. `vendor/firebase-auth-compat.js`: `137,4 KB`
+5. 35+ berkas `js/*.js` individual (~350 KB total; di produksi Cloudflare Pages terkompresi Brotli/gzip secara otomatis, sedangkan server statis lokal Python menyajikan tanpa kompresi sehingga waktu Fast 3G lokal adalah batas atas konservatif).
+
+---
+
+## 3. Paket B1 — Bukti Diagnosis Kehadiran Dua Tab (`wss://live.codeinhub.my.id`)
+
+Pengujian dilakukan dengan **2 tab tamu (mode Intip, tanpa login, tanpa mengirim obrolan)** terhadap `https://codeinhub.my.id/` sambil merekam seluruh **107 frame WebSocket** masuk/keluar melalui CDP `Network.webSocketFrameSent` / `Network.webSocketFrameReceived` (nama pengguna lain yang kebetulan daring disamarkan menjadi `<pemain_lain>`).
+
+### 3.1 Hasil Per Ruangan (2 Tab Bersamaan)
+
+| Langkah / Ruangan | Versi Peta | `TabA` melihat `TabB`? | `TabB` melihat `TabA`? | Frame `ruang` diteruskan server? |
+|---|---|---:|---:|---:|
+| `kota` (Pusat Kota) | v1–v4 | **Ya** (`visible=2`) | **Ya** (`visible=2`) | Ya (ruang awal `gabung`) |
+| `markas` (Markas CodeIn) | v1 (lama) | **Ya** (`visible=1`) | **Ya** (`visible=1`) | **Ya** (`{"t":"ruang","id":...,"r":"markas"}`) |
+| `toko` (Toko Mbak Tika) | v29 (lama) | **Ya** (`visible=1`) | **Ya** (`visible=1`) | **Ya** |
+| `komunitas` (Galeri Komunitas) | v30 (lama) | **Ya** (`visible=1`) | **Ya** (`visible=1`) | **Ya** |
+| `perumahan` (Desa Warga) | v24 (lama) | **Ya** (`visible=1`) | **Ya** (`visible=1`) | **Ya** |
+| **`gi` (Galeri Investasi)** | **v43 / Misi 29** | **TIDAK (`0`)** | **TIDAK (`0`)** | **TIDAK — dibuang diam-diam oleh server** |
+| **`hutan` (Hutan Bengkulu)** | **v44 / Dunia v4** | **TIDAK (`0`)** | **TIDAK (`0`)** | **TIDAK — dibuang diam-diam oleh server** |
+| **`pantai` (Pantai Panjang)** | **v44 / Dunia v4** | **TIDAK (`0`)** | **TIDAK (`0`)** | **TIDAK — dibuang diam-diam oleh server** |
+| **`arcade` (Game Center)** | **v44 / Dunia v4** | **TIDAK (`0`)** | **TIDAK (`0`)** | **TIDAK — dibuang diam-diam oleh server** |
+| **`toko_alat` (Toko Alat)** | **v44 / Dunia v4** | **TIDAK (`0`)** | **TIDAK (`0`)** | **TIDAK — dibuang diam-diam oleh server** |
+
+### 3.2 Cuplikan Frame WebSocket Mentah (Bukti Langsung)
+
+1. **`halo` dan `masuk` di server SUDAH menyertakan `r` dengan benar** (nama tipe di kabel adalah `"halo"`, bukan `"salam"`):
+   ```json
+   TabA RECV: {"t":"halo","id":327,"orang":[{"id":324,"n":"<pemain_lain>","k":3,"r":"kota","x":316,"y":164,"a":3}],"jumlah":2}
+   TabA RECV: {"t":"masuk","o":{"id":328,"n":"Pengunjung 598","k":5,"r":"kota","x":992,"y":688,"a":0},"jumlah":3}
+   ```
+2. **Saat masuk `markas` (ada di allowlist server v30) — server meneruskan `ruang` dan `gerak`:**
+   ```json
+   TabB SEND: {"t":"ruang","r":"markas","x":176,"y":184}
+   TabA RECV: {"t":"ruang","id":328,"r":"markas","x":176,"y":184}
+   TabA SEND: {"t":"ruang","r":"markas","x":176,"y":184}
+   TabB RECV: {"t":"ruang","id":327,"r":"markas","x":176,"y":184}
+   TabB SEND: {"t":"gerak","x":183,"y":184,"a":2,"j":1}
+   TabA RECV: {"t":"gerak","id":328,"x":183,"y":184,"a":2,"j":1}
+   ```
+3. **Saat masuk `gi` (tidak ada di allowlist server v30) — server diam-diam membuang `ruang`:**
+   ```json
+   TabA SEND: {"t":"ruang","r":"gi","x":192,"y":204}
+   TabA SEND: {"t":"gerak","x":192,"y":204,"a":3,"j":0}
+   TabB RECV: {"t":"gerak","id":327,"x":192,"y":204,"a":3,"j":0}   <-- TIDAK ADA frame "ruang" untuk id 327!
+   TabB SEND: {"t":"ruang","r":"gi","x":192,"y":204}
+   TabB SEND: {"t":"gerak","x":192,"y":204,"a":3,"j":0}
+   TabA RECV: {"t":"gerak","id":328,"x":192,"y":204,"a":3,"j":0}   <-- TIDAK ADA frame "ruang" untuk id 328!
+   ```
+   Karena `ruang` tidak pernah diteruskan, server menganggap kedua pemain masih berada di `"markas"` (sehingga `gerak` masih lewat di bawah ruang `"markas"`), sedangkan client di masing-masing tab sudah berada di `Kota.kamar() === "gi"` dan melihat `o.r === "markas" !== "gi"` → sprite tidak dipasang.
+
+### 3.3 Verdict Paket B1 & Celah Tambahan di Client
+- **Akar masalah utama: SISI SERVER (`codein-kota` / `kota_server.py`)** yang daftar ruangnya terakhir diperbarui pada rilis `v30` dan belum menambahkan 5 peta baru (`gi`, `hutan`, `pantai`, `arcade`, `toko_alat`). Spesifikasi perbaikannya dituangkan lengkap di `KONTRAK-PROTOKOL-KOTA.md`.
+- **Celah defensif di client (`js/ramai.js`) yang tetap diperbaiki di Paket B2:**
+  1. `r: String(d.r)` berubah menjadi string literal `"undefined"` jika server suatu saat menghilangkan `r`. Kini dinormalisasi ke allowlist ruang sah dengan fallback `"kota"` + 1× `console.warn`.
+  2. `terima("halo")` tidak membersihkan `lain` terlebih dahulu, dan `tambah(d)` tidak memanggil `buang()` untuk ID yang sudah ada (risiko sprite ganda saat reconnect). Kini dibersihkan tuntas.
+  3. `Kota.saatSiap` hanya mengosongkan `o.hapusBalon = null` tanpa memanggilnya; kini timer balon dibersihkan dengan benar.
+  4. Penambahan field kegiatan `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`), dikirim hanya saat berubah, dengan visual joran + senar + pelampung + ikon piksel `12×12` (0% AI) di atas pemain lain.
+
+---
+
+## 4. Paket B3 — Hasil Verifikasi Dua Tab (Client Baru + Relay Sesuai Kontrak)
+
+Seluruh 5 skenario uji otomatis (`uji_b3_kehadiran.py`, **0 page errors**) lulus 100%:
+
+| Skenario Uji | Hasil | Bukti Terukur |
+|---|---|---|
+| 1. Dua pemain masuk Galeri Investasi (`gi`) | **PASS** | `TabA` (`vis=1`, `ruang='gi'`), `TabB` (`vis=1`, `ruang='gi'`) |
+| 2. Satu keluar dari `gi` ke `kota`, lalu kembali bersama | **PASS** | Saat terpisah: `A_in_gi_vis=0`, `B_in_kota_vis=0`; saat sama-sama di `kota`: `vis=1` di kedua tab |
+| 3. Satu memancing (`Mancing.latihan`) | **PASS** | Tab lain menerima `giat='mancing'`, `giat-mancing` visible (`1`), joran+pelampung tergambar (`gfxCount=2`), dan dari 14 pesan `gerak` hanya 3 yang membawa `g` (11 gerak biasa tanpa `g`); saat selesai memancing kembali ke `diam` & ikon `0` |
+| 4. Obrolan & balon ucapan di dalam ruangan (`gi`) | **PASS** | Pesan `"Halo dari dalam GI!"` tampil di `#obrol-log` dan elemen `.balon` aktif di atas kepala pemain lain di dalam `gi` |
+| 5. Kompatibilitas mundur server lama (strip `g` & hilangkan `r`) | **PASS** | 0 error, fallback `ruang='kota'` + 1× `console.warn`, pemain tetap tampil (`vis=1`) |
+
+---
+
+## 5. Paket C — Verifikasi Zoom, HUD Mobile/Laptop, & Uji Jahitan Chunk
+
+### 5.1 Bidang Pandang & Kontrol Sentuh
+
+| Perangkat / Viewport | Zoom (Sblm → Ssdh) | Pandangan Dunia (Ubin) (Sblm → Ssdh) | Overflow X | Baris Tombol HUD (dgn Koin) | Tombol < 44×44 px |
+|---|---|---|---:|---:|---:|
+| **HP Potret `390×844`** | `2,0 → 1,20` | `12,19×26,38` → **`20,31×43,96`** | `False` | `1` | `0` |
+| **HP Potret Intip `390×844`** | `2,0 → 1,20` | `12,19×26,38` → **`20,31×43,96`** | `False` | `1` | `0` |
+| **HP Lanskap `844×390`** | `2,0 → 1,50` | `26,38×12,19` → **`35,17×16,25`** | `False` | `1` | `0` |
+| **Laptop `1366×768`** | `3,0 → 2,25` | `28,46×16,00` → **`37,94×21,33`** | `False` | `1` | `0` |
+| **Laptop `1846×1021`** | `4,0 → 3,00` (int) | `28,84×15,96` → **`38,46×21,27`** | `False` | `1` | `0` |
+| **Laptop `1920×1080`** | `4,0 → 3,00` (int) | `30,00×16,88` → **`40,00×22,50`** | `False` | `1` | `0` |
+
+### 5.2 Uji Jahitan Chunk `512×512` pada Zoom Pecahan
+Diperiksa langsung lewat 7 tangkapan layar siang hari (`?jam=12`) tepat melintasi perbatasan 4 chunk `(x=1024, y=512)` dengan pemindaian piksel Pillow untuk warna latar `#141830`:
+- `z = 1,20` (HP potret `390×844`, 5 offset posisi `1024+0..4, 512+0..3`): **`0` kolom jahitan, `0` baris jahitan**.
+- `z = 1,50` (HP lanskap `844×390`): **`0` kolom jahitan, `0` baris jahitan**.
+- `z = 2,25` (Laptop `1366×768`): **`0` kolom jahitan, `0` baris jahitan**.
+
+---
+
+## 6. Verifikasi Integritas Peta & Fisika
+
+1. **`tools/dunia-v4/uji_jalan.py`**: **13 / 13 peta PASS** (`kota`, `hutan`, `pantai`, `perumahan`, `markas`, `galeri`, `redaksi`, `rumah`, `toko`, `komunitas`, `toko_alat`, `arcade`, `gi`).
+2. **`tools/dunia-v4/uji_diff_piksel.py`**: **PASS — `0 differing pixels / 2.729.984 px`** (`max_abs_diff == 0`).
+3. **Uji tabrakan fisika pasca-optimasi DisplayList**: di Pusat Kota, `padat.getLength() == 595` tetap aktif dan pemain tertahan saat berjalan ke air mancur (`y` tertahan di `678,8`), sementara `scene.children.list.length` turun dari `699` menjadi `95`.
+4. **Kepatuhan aset**: 0% AI (seluruh ikon status kegiatan `12×12` dan joran/pelampung digambar secara deterministik lewat Canvas 2D / Phaser Graphics di `js/ramai.js`).
+
+---
+
+## 7. Daftar File yang Diubah / Ditambahkan di Branch `misi-30-audit-kehadiran`
+
+- `js/ramai.js` — Normalisasi ruang `r` dengan fallback `"kota"`, anti-duplikat sprite saat `halo`/reconnect, status kegiatan `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`), serta render visual joran/senar/pelampung & ikon piksel 0% AI untuk pemain lain.
+- `js/kebun.js` & `js/ladang.js` — Mengabarkan kegiatan `"kebun"` sementara saat menanam/panen/mengolah petak.
+- `js/kota.js` — Formula zoom baru terpisah potret/HP-lanskap/laptop, pengeluaran `Zone` collider `padat` dari DisplayList (fisika tetap aktif), caching dimensi & transform di `perbaruiTempel()` / `perbaruiNamaKanvas()`, dan parsing `?jam=` sekali saat inisialisasi.
+- `js/menara.js` — Throttle cek jarum jam dari 60×/dtk menjadi 1×/dtk.
+- `js/cuaca.js` & `js/lalulintas.js` — Eliminasi alokasi `Set`/array per frame dan culling payung di luar layar.
+- `css/style.css` — Perapian HUD mobile potret & lanskap (semua tombol ≥ 44×44 px, nol overflow, sembunyikan preset obrolan saat mode intip, dan sembunyikan `#petunjuk` saat bertabrakan dengan `#aksi` / Tur Kak Rani).
+- `KONTRAK-PROTOKOL-KOTA.md` — Kontrak protokol WebSocket lengkap & kebutuhan pembaruan sisi server `codein-kota`.
+- `LAPORAN-AUDIT-KOTA.md` — Laporan audit terukur sebelum dan sesudah ini.

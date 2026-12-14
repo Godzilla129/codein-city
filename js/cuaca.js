@@ -205,27 +205,33 @@ const Cuaca = (() => {
         sc.tweens.add({targets: c, scaleX: 1.2, scaleY: 1.2, alpha: 0, duration: 320, onComplete: () => { c.sibuk = false; }});
       }
     }
-    // payung untuk warga, pemain, dan pengunjung lain selama hujan
-    const orang = basah() ? [...Kota.orang(), ...(typeof Ramai !== "undefined" ? Ramai.orang() : [])] : [];
-    const ada = new Set();
-    for (const s of orang) {
-      if (!s || !s.active || !s.visible) continue;
-      ada.add(s);
-      let p = efek.payung.get(s);
-      if (!p) {
-        p = sc.add.image(0, 0, "payung-0").setOrigin(7.5 / 14, 1);
-        p.warna = efek.payung.size % PAYUNG.length;
-        efek.payung.set(s, p); efek.semua.push(p);
-      }
-      // genggaman di tangan sesuai arah hadap (kolom orang.png: 0 kiri, 1 bawah, 2 atas, 3 kanan).
-      // Menghadap depan/belakang: payung di sisi kepala, tangkainya tidak menutupi wajah. Menghadap samping: tangkai
-      // di balik badan, jadi kanopinya tampak tepat di atas kepala.
-      const kolom = Number(s.frame.name) % 4, langkah = Math.floor(Number(s.frame.name) / 4) % 3;
-      const goyang = langkah === 1 ? -1 : 0;
+    // payung untuk warga, pemain, dan pengunjung lain selama hujan (hindari alokasi Set/array tiap bingkai & skip di luar layar)
+    const ada = efek.payungAktif || (efek.payungAktif = new Set());
+    ada.clear();
+    if (basah()) {
       const TANGAN = [[-1, -.5], [5, .5], [-5, .5], [1, -.5]];
-      const [dx, lapis] = TANGAN[kolom] || TANGAN[1];
-      if (p.texture.key !== `payung-${p.warna}`) p.setTexture(`payung-${p.warna}`);
-      p.setPosition(Math.round(s.x + dx), Math.round(s.y - 2 + goyang)).setDepth(s.depth + lapis).setVisible(true);
+      const proses = daftar => {
+        for (let i = 0; i < daftar.length; i++) {
+          const s = daftar[i];
+          if (!s || !s.active || !s.visible || !Kota.terlihat(s.x, s.y)) continue;
+          ada.add(s);
+          let p = efek.payung.get(s);
+          if (!p) {
+            p = sc.add.image(0, 0, "payung-0").setOrigin(7.5 / 14, 1);
+            p.warna = efek.payung.size % PAYUNG.length;
+            efek.payung.set(s, p); efek.semua.push(p);
+          }
+          const fn = Number(s.frame.name);
+          const kolom = fn % 4, langkah = Math.floor(fn / 4) % 3;
+          const goyang = langkah === 1 ? -1 : 0;
+          const [dx, lapis] = TANGAN[kolom] || TANGAN[1];
+          const key = `payung-${p.warna}`;
+          if (p.texture.key !== key) p.setTexture(key);
+          p.setPosition(Math.round(s.x + dx), Math.round(s.y - 2 + goyang)).setDepth(s.depth + lapis).setVisible(true);
+        }
+      };
+      proses(Kota.orang());
+      if (typeof Ramai !== "undefined") proses(Ramai.orang());
     }
     for (const [s, p] of efek.payung) if (!ada.has(s)) { p.setVisible(false); if (!s.active) { p.destroy(); efek.payung.delete(s); } }
   }

@@ -151,22 +151,24 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border:2px solid var(--tin
 #obrol-isi{flex:1;min-width:0;min-height:44px;padding:0 10px;background:rgba(252,248,241,.95);border:3px solid var(--tinta);border-radius:10px;font-size:16px}
 #obrol-isi::placeholder{color:#6E5A49}
 body:has(#obrol:not([hidden])) #petunjuk{left:auto;right:12px}
-body.mengintip #obrol{bottom:calc(126px + env(safe-area-inset-bottom))}
-body.mengintip .aksi{bottom:calc(186px + env(safe-area-inset-bottom))}
+body.mengintip #obrol{bottom:calc(74px + env(safe-area-inset-bottom))}
+body.mengintip .aksi{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (min-width:1100px){
   body.mengintip .aksi{bottom:calc(26px + env(safe-area-inset-bottom))}
 }
 /* layar sempit: HUD 2 baris rapi, tombol aksi di atas obrolan/intip, kabar kota & log obrolan terpisah vertikal */
 @media (max-width:700px){
-  body:has(#obrol:not([hidden])) .aksi{bottom:calc(126px + env(safe-area-inset-bottom))}
-  body.mengintip .aksi{bottom:calc(136px + env(safe-area-inset-bottom))}
-  #obrol-log{position:fixed;left:12px;top:calc(80px + env(safe-area-inset-top));width:min(300px, calc(100vw - 24px));max-height:20vh}
-  body:has(#kabar-kota:not([hidden])) #obrol-log{top:calc(132px + env(safe-area-inset-top));max-height:17vh}
+  body:has(#obrol:not([hidden])) .aksi{bottom:calc(114px + env(safe-area-inset-bottom))}
+  body.mengintip .aksi{bottom:calc(82px + env(safe-area-inset-bottom))}
+  #obrol-log{position:fixed;left:10px;top:calc(88px + env(safe-area-inset-top));width:min(300px, calc(100vw - 20px));max-height:18vh}
+  body:has(#kabar-kota:not([hidden])) #obrol-log{top:calc(134px + env(safe-area-inset-top));max-height:15vh}
 }
 @media (max-width:720px), (hover:none){
-  #petunjuk{left:12px!important;right:12px!important;width:auto;max-width:440px;margin:0 auto;text-align:center;bottom:calc(136px + env(safe-area-inset-bottom))}
+  #petunjuk{left:12px!important;right:12px!important;width:auto;max-width:360px;margin:0 auto;text-align:center;bottom:calc(14px + env(safe-area-inset-bottom));font-size:12px;padding:3px 9px}
+  body:has(#obrol:not([hidden])) #petunjuk{bottom:calc(114px + env(safe-area-inset-bottom))}
+  body.mengintip #petunjuk{bottom:calc(78px + env(safe-area-inset-bottom))}
   body:has(#aksi:not([hidden])) #petunjuk,
-  body.mengintip #petunjuk{bottom:calc(194px + env(safe-area-inset-bottom))}
+  body:has(.tur-rani:not([hidden])) #petunjuk{display:none}
 }
 
 /* Tur orientasi Kak Rani (js/tur.js) */
@@ -249,7 +251,8 @@ body.di-gerbang #game, body.di-gerbang #label{filter:blur(3px) saturate(1.25) br
 .intip-bar{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(420px, calc(100vw - 24px));display:flex;align-items:center;gap:10px;
   background:var(--kertas);border:3px solid var(--tinta);border-radius:12px;box-shadow:0 4px 0 var(--tinta);padding:8px 10px 8px 14px;font-size:14px;line-height:1.35;z-index:5}
 .intip-bar .tbl{flex:none;min-height:44px}
-body.mengintip #obrol-form{display:none}
+body.mengintip #obrol-form,
+body.mengintip #obrol-preset{display:none}
 /* layar memuat sebelum skrip kota siap */
 .memuat-awal{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--malam, #141830);color:#fbf7ea;z-index:50;font-weight:600}
 .memuat-awal img{width:72px;height:auto;animation:denyut 1.4s ease-in-out infinite}
@@ -271,9 +274,9 @@ body.mengintip #obrol-form{display:none}
   .gerbang-pratinjau{aspect-ratio:1200/520}
   .intip-bar{width:auto;right:12px}
   .intip-bar .intip-lagi{display:none}
-  body.mengintip #obrol{bottom:calc(78px + env(safe-area-inset-bottom))}
-  /* tombol aksi naik ke atas bilah ajakan & preset obrolan */
-  body.mengintip .aksi{bottom:calc(134px + env(safe-area-inset-bottom))}
+  body.mengintip #obrol{bottom:calc(74px + env(safe-area-inset-bottom))}
+  /* tombol aksi naik ke atas bilah ajakan */
+  body.mengintip .aksi{bottom:calc(82px + env(safe-area-inset-bottom))}
 }
 @media (max-width:480px){
   .tirai.gerbang{padding-top:118px}             /* lencana merek dan cuaca turun jadi dua baris */
@@ -402,31 +405,44 @@ body.mengintip #obrol-form{display:none}
 #tata .baris-tombol{margin:0}
 #tata .baris-tombol .redup{flex-basis:100%;margin:2px 0 0}
 @media (max-width:560px){
-  #hud{flex-direction:column;align-items:stretch;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 0}
-  .merek{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;white-space:nowrap;min-width:0;overflow:hidden}
+  #hud{flex-direction:column;align-items:stretch;gap:5px;padding:calc(6px + env(safe-area-inset-top)) 8px 0}
+  .merek{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:3px 10px;white-space:nowrap;min-width:0;overflow:hidden;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
   .merek b,.merek span{overflow:hidden;text-overflow:ellipsis}
-  .merek b{font-size:15px} .merek span{font-size:11px}
-  .tombol-hud{flex:none;flex-wrap:nowrap;justify-content:flex-end;gap:6px}
-  .tombol-hud .tbl{min-height:44px;padding:0 10px;font-size:14px;gap:5px}
+  .merek b{font-size:14.5px} .merek span{font-size:11px}
+  .tombol-hud{flex:none;flex-wrap:nowrap;justify-content:flex-end;gap:5px}
+  .tombol-hud .tbl{min-height:44px;min-width:44px;padding:0 9px;font-size:13.5px;gap:5px;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
   #hud-nama{display:none}
   .teks-profil{display:inline}
   #btn-profil{max-width:none}
   #btn-profil .muka{--s:1.5}
   #btn-tempat{min-width:44px}
   #btn-tempat .teks{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap}
-  #btn-tas{padding:0 10px;gap:4px}
-  #btn-musik{min-width:44px}
+  #btn-tas{padding:0 9px;gap:4px}
+  #btn-musik{min-width:44px;padding:0}
+  #btn-layar{min-width:44px;padding:0}
   #btn-musik .teks-musik{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  #kabar-kota{top:calc(104px + env(safe-area-inset-top));font-size:14px;padding:6px 12px}
-  #obrol-log{left:10px;top:calc(106px + env(safe-area-inset-top));width:min(300px, calc(100vw - 20px));max-height:17vh}
-  body:has(#kabar-kota:not([hidden])) #obrol-log{top:calc(154px + env(safe-area-inset-top));max-height:15vh}
+  #obrol{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px);gap:4px}
+  body.mengintip #obrol{bottom:calc(74px + env(safe-area-inset-bottom))}
+  #obrol-preset{gap:5px}
+  .obrol-cepat{min-height:44px;min-width:44px;padding:0 9px;font-size:13px;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
+  #obrol-form{gap:5px}
+  #obrol-isi{min-height:44px;border-width:2px;font-size:15px}
+  #obrol-form .tbl{min-height:44px;border-width:2px;box-shadow:0 2px 0 var(--tinta);padding:0 12px}
+  #kabar-kota{top:calc(94px + env(safe-area-inset-top));font-size:13.5px;padding:5px 10px}
+  #obrol-log{left:8px;top:calc(94px + env(safe-area-inset-top));width:min(300px, calc(100vw - 16px));max-height:16vh}
+  body:has(#kabar-kota:not([hidden])) #obrol-log{top:calc(138px + env(safe-area-inset-top));max-height:14vh}
+  .tur-rani{top:calc(94px + env(safe-area-inset-top))}
 }
 @media (max-width:480px){
   .karakter{grid-template-columns:repeat(4,1fr)} .kar .muka{--s:3}
 }
+@media (max-width:420px){
+  body:has(#btn-tas:not([hidden])) .teks-profil{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body:has(#btn-tas:not([hidden])) #btn-profil{padding:0 8px}
+}
 @media (max-width:400px){
-  #hud{padding-left:8px;padding-right:8px}
-  .tombol-hud{gap:5px} .tombol-hud .tbl{padding:0 8px;font-size:13.5px}
+  #hud{padding-left:6px;padding-right:6px}
+  .tombol-hud{gap:4px} .tombol-hud .tbl{padding:0 8px;font-size:13px}
   .merek{padding:3px 8px} .merek b{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){ .tbl:active{transform:none} .layar.ganti .pw-judul,.layar.ganti .pw-kaki{animation:none} #obrol-log li{transition:none} }
@@ -683,20 +699,20 @@ body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-b
   .merek{flex-direction:column;padding:2px 10px;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
   .merek b{font-size:14px} .merek span{font-size:10.5px}
   .tombol-hud{flex-wrap:nowrap;gap:6px}
-  .tombol-hud .tbl{min-height:40px;padding:0 10px;font-size:13.5px;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
+  .tombol-hud .tbl{min-height:44px;min-width:44px;padding:0 10px;font-size:13.5px;border-width:2px;box-shadow:0 2px 0 var(--tinta)}
   #btn-profil{max-width:26vw}
   #btn-profil .muka{--s:1.5}
   #petunjuk{left:auto!important;right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
     width:auto;max-width:min(330px,42vw);margin:0;font-size:12px;text-align:left;padding:3px 8px}
-  body:has(#aksi:not([hidden])) #petunjuk, body.mengintip #petunjuk{display:none}
+  body:has(#aksi:not([hidden])) #petunjuk, body.mengintip #petunjuk, body:has(.tur-rani:not([hidden])) #petunjuk{display:none}
   .aksi, body:has(#obrol:not([hidden])) .aksi, body.mengintip .aksi{left:auto;right:calc(14px + env(safe-area-inset-right));transform:none;
     bottom:calc(14px + env(safe-area-inset-bottom));min-height:46px;padding:0 16px;font-size:16px}
   .aksi:active{transform:translateY(2px)}
   #obrol{left:calc(10px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:min(320px, 40vw)}
-  #obrol-log{position:static;width:auto;max-height:26vh}
-  body:has(#kabar-kota:not([hidden])) #obrol-log{top:auto;max-height:22vh}
-  .obrol-cepat{min-height:38px;font-size:13px}
-  #obrol-isi{min-height:40px}
+  #obrol-log{position:static;width:auto;max-height:24vh}
+  body:has(#kabar-kota:not([hidden])) #obrol-log{top:auto;max-height:20vh}
+  .obrol-cepat{min-height:44px;min-width:44px;font-size:13px}
+  #obrol-isi{min-height:44px}
   #kabar-kota{top:calc(56px + env(safe-area-inset-top));font-size:13px;padding:4px 10px}
   .tur-rani{top:calc(56px + env(safe-area-inset-top));left:auto;right:calc(10px + env(safe-area-inset-right));width:min(340px, 46vw);padding:8px 10px}
   .tur-rani p{font-size:13px;margin-bottom:6px}
@@ -733,7 +749,7 @@ body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-b
 /* layar sangat pendek (HP kecil mendatar, ~320-360 px) */
 @media (orientation:landscape) and (max-height:380px){
   .merek span{display:none}
-  .tombol-hud .tbl{min-height:36px;font-size:13px;padding:0 8px}
+  .tombol-hud .tbl{min-height:44px;min-width:44px;font-size:13px;padding:0 8px}
   #obrol-preset{display:none}
   #obrol-log{max-height:20vh}
 }

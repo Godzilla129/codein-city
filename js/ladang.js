@@ -809,6 +809,7 @@ const Ladang = (() => {
       const payload = {aksi: hb.aksi, blok, gx, gy};
       if (hb.aksi === "tanam") payload.bibit = bibitKini;
       const h = await Akun.kirim("/api/ladang/aksi", payload);
+      if (typeof Ramai !== "undefined" && Ramai.aturGiat) Ramai.aturGiat("kebun", 2600);
       if (typeof Suara !== "undefined") Suara.putar(hb.aksi === "panen" ? "hadiah" : "ui-klik", 0.45);
       const col = {bersih: 0x74d048, cangkul: 0xb07a4a, tanam: 0xffe26a, siram: 0x52c4f7, panen: 0xffe478}[hb.aksi] || 0xffe478;
       for (const [nx, ny] of (h.terkena || [[gx, gy]])) {

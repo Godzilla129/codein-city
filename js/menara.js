@@ -58,7 +58,12 @@ const Menara = (() => {
     });
     gambarJarum();
   });
-  Kota.tiapBingkai(() => gambarJarum());
+  let jedaJarum = 0;
+  Kota.tiapBingkai(dt => {
+    if ((jedaJarum -= dt) > 0) return;
+    jedaJarum = 1000;
+    gambarJarum();
+  });
 
   function buka() {
     const h = Kota.jam(), jj = String(Math.floor(h)).padStart(2, "0"), mm = String(Math.floor(h % 1 * 60)).padStart(2, "0");
