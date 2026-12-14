@@ -4,7 +4,7 @@
    100% bebas bentrok Phaser LoaderPlugin, ramah Service Worker, dan bersih melepas tekstur saat pindah peta. */
 
 const Lukisan = (() => {
-  const AREA_BAKE = new Set(["kota", "hutan", "pantai", "perumahan"]);
+  const AREA_BAKE = new Set(["kota", "hutan", "pantai", "perumahan", "gi"]);
   const EKST = (() => {
     try {
       const c = document.createElement("canvas");

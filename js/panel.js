@@ -69,6 +69,7 @@ const Panel = (() => {
     ["markas", "Markas CodeIn"],
     ["galeri", "Galeri Showcase"],
     ["galeri-komunitas", "Galeri Komunitas"],
+    ["galeri-investasi", "Galeri Investasi GI FT"],
     ["pasar", "Pasar CodeIn"],
     ["toko", "Toko Mbak Tika"],
     ["kebun", "Kebun Kota"],
@@ -209,7 +210,7 @@ const Panel = (() => {
     }
 
     const judul = {kota: "Tempat di CodeIn City", markas: "Tempat di Markas CodeIn", galeri: "Tempat di Galeri Showcase", redaksi: "Tempat di Kantor Redaksi", toko: "Di Toko Mbak Tika",
-                   perumahan: "Tempat di Perumahan CodeIn", rumah: "Di dalam rumah", komunitas: "Di Galeri Komunitas"}[ruangKini] || "Tempat";
+                   perumahan: "Tempat di Perumahan CodeIn", rumah: "Di dalam rumah", komunitas: "Di Galeri Komunitas", gi: "Di Galeri Investasi GI FT"}[ruangKini] || "Tempat";
     buka(judul, isi, [{teks: "Tutup"}]);
   }
 

@@ -17,7 +17,7 @@ const Kota = (() => {
   const KOLOM = {kiri: 0, bawah: 1, atas: 2, kanan: 3};          // kolom arah di orang.png (susunan karakter Kenney)
   const ARAH = ["bawah", "kiri", "kanan", "atas"];               // nomor arah yang dikirim lewat jaringan
   const muatDengar = []; let sudahMuat = false;        // kemajuan memuat aset pertama kali (ditampilkan di gerbang)
-  const PETA = ["kota", "markas", "galeri", "redaksi", "perumahan", "rumah", "toko", "komunitas", "hutan", "pantai", "toko_alat", "arcade"];
+  const PETA = ["kota", "markas", "galeri", "redaksi", "perumahan", "rumah", "toko", "komunitas", "hutan", "pantai", "toko_alat", "arcade", "gi"];
   const LUAR = ["kota", "perumahan", "hutan", "pantai"];         // peta di luar ruangan: ada langit malam dan lampu jalan
   // assets/sprites/orang.png (tools/gambar_orang.py): tiap karakter 4 kolom arah x 3 baris langkah, k = urutan karakter
   const frame = (k, arah, langkah) => (k * 3 + langkah) * 4 + KOLOM[arah];
@@ -584,7 +584,7 @@ const Kota = (() => {
     if (!adegan || !adegan.peta) return "langkah-batu";
     const peta = adegan.peta, tx = Math.floor(px / T), ty = Math.floor(py / T);
     if (!LUAR.includes(ruang)) {
-      return (ruang === "galeri" || ruang === "komunitas") ? "langkah-batu" : "langkah-kayu";
+      return (ruang === "galeri" || ruang === "komunitas" || ruang === "gi") ? "langkah-batu" : "langkah-kayu";
     }
     const jln = peta.getLayer("jalan") ? peta.getTileAt(tx, ty, false, "jalan") : null;
     if (jln && jln.index > 0) {
@@ -615,6 +615,10 @@ const Kota = (() => {
             menara: () => "Lihat jam dan server", album: () => "Buka katalog album", foto: () => "Lihat foto",
             "ruang-album": () => "Masuk ruang album",
             "galeri-investasi": () => "Lihat Galeri Investasi",
+            "gi-istilah": () => "Buka Papan Istilah",
+            "gi-kuis": () => "Buka Meja Kuis & SPM",
+            "gi-jadwal": () => "Lihat Jadwal SPM",
+            "gi-latihan": () => "Buka Meja Latihan",
             pungut: () => `Pungut ${p.nama}`,
             rafflesia: () => "Dokumentasikan Rafflesia",
             "kotak-kirim": () => "Buka Kotak Kirim",
@@ -740,6 +744,10 @@ const Kota = (() => {
       else if (p.tujuan === "mesin-arcade" && typeof Arcade !== "undefined") Arcade.bukaMesin(p.id);
       else if (p.tujuan === "papan-arcade" && typeof Arcade !== "undefined") Arcade.bukaPapan();
       else if (p.tujuan === "tiket-arcade" && typeof Arcade !== "undefined") Arcade.bukaTokoTiket();
+      else if (p.tujuan === "gi-istilah" && typeof GI !== "undefined") GI.buka("istilah");
+      else if (p.tujuan === "gi-kuis" && typeof GI !== "undefined") GI.buka("kuis");
+      else if (p.tujuan === "gi-jadwal" && typeof GI !== "undefined") GI.buka("spm");
+      else if (p.tujuan === "gi-latihan" && typeof GI !== "undefined") GI.bukaLatihan();
       else if (p.tujuan === "toko-pantai") {
         Panel.buka(p.nama, [el("p", null, "Kios perlengkapan pancing dan tangkapan segar Pantai Panjang. Lempar kail dari dermaga kayu di selatan, lalu jual ikanmu ke Pak Ikan atau Kotak Kirim Pantai!")], [{teks: "Tutup"}]);
       }

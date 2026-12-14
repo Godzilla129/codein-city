@@ -19,6 +19,7 @@ const PetaMini = (() => {
     komunitas: ["kota", "galeri-komunitas", "Galeri Komunitas"],
     toko_alat: ["kota", "toko-alat", "Toko Alat Mbak Dewi"],
     arcade: ["kota", "game-center", "Game Center CodeIn"],
+    gi: ["kota", "galeri-investasi", "Galeri Investasi GI FT"],
     rumah: ["perumahan", null, "Rumah Warga"],
   };
 

@@ -49,10 +49,33 @@ const Judul = (() => {
     $("nama").value = p && !(Akun.keadaan() === "warga" && /^Pengunjung \d+$/.test(p.nama)) ? p.nama : "";
     tandai();
   }
+  function tulisLencanaProfil() {
+    const box = $("profil-lencana");
+    if (!box || typeof Profil === "undefined" || !Profil.lencana) return;
+    const daftar = Profil.lencana();
+    box.hidden = !daftar.length;
+    if (!daftar.length) { box.replaceChildren(); return; }
+    const kepala = el("p", "kecil", "Lencana diraih");
+    const ul = el("ul", "lencana-daftar");
+    for (const l of daftar) {
+      const li = el("li", "lencana-baris");
+      const im = el("img");
+      im.src = l.kode === "lulus-spm-gi-ft" || l.kode === "melek-pasar-modal"
+        ? "assets/sprites/lencana/badge-investasi.png"
+        : "assets/sprites/lencana/badge-sharing.png";
+      im.alt = ""; im.width = 40; im.height = 40; im.onerror = () => im.remove();
+      const meta = el("div", "lencana-meta");
+      meta.append(el("b", null, l.nama || l.kode), el("span", "redup", l.deskripsi || ""));
+      li.append(im, meta);
+      ul.append(li);
+    }
+    box.replaceChildren(kepala, ul);
+  }
   // pesanAwal: misalnya "Pilih nama wargamu dulu" saat warga baru belum punya nama
   function tampil(p, pesanAwal) {
     isi(p);
     $("pesan-nama").textContent = pesanAwal || "";
+    tulisLencanaProfil();
     tulisAkun(); $("hud").hidden = true; $("judul").hidden = false;
     if (pesanAwal) $("nama").focus();
   }
@@ -118,7 +141,7 @@ const Judul = (() => {
   $("form-judul").addEventListener("submit", async e => {
     e.preventDefault();
     if (sibuk) return;
-    if (Akun.keadaan() !== "warga" && !Gerbang.lewati) {          // masuk kota wajib login
+    if (Akun.keadaan() !== "warga" && !Gerbang.lewati && !Gerbang.mengintip()) {          // masuk kota wajib login (kecuali sedang mode intip/uji)
       $("pesan-nama").textContent = "Masuk dengan akun Google dulu, lewat tombol di bawah.";
       $("btn-akun").focus(); return;
     }

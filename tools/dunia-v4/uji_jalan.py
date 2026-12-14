@@ -27,7 +27,7 @@ MOCKUP_V4_DIR = r"d:\Pribadi\SuperAI\riset\23b-rombak-peta\mockups-v4"
 DEBUG_OUT = r"d:\Pribadi\SuperAI\laporan\25-debug\peta-collision-sesudah.png"
 
 EXTERIOR = ["kota", "hutan", "pantai", "perumahan"]
-INTERIOR = ["markas", "galeri", "redaksi", "rumah", "toko", "komunitas", "toko_alat", "arcade"]
+INTERIOR = ["markas", "galeri", "redaksi", "rumah", "toko", "komunitas", "toko_alat", "arcade", "gi"]
 TILE_PX = 16
 GID_WATER = 562
 
@@ -322,7 +322,7 @@ def main():
 
     if not all_ok:
         sys.exit(1)
-    print("ALL 12 MAPS PASSED uji_jalan.py (Gerbang Uji #1 & #5)!")
+    print(f"ALL {len(EXTERIOR) + len(INTERIOR)} MAPS PASSED uji_jalan.py (Gerbang Uji #1 & #5)!")
 
 
 if __name__ == "__main__":

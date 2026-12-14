@@ -5,7 +5,7 @@
 const KOTA = {
   nama: "CodeIn City",
   ubin: 16,                  // ukuran satu tile dalam piksel
-  versiPeta: 12,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
+  versiPeta: 13,              // naikkan saat tata letak/tabrakan peta berubah: posisi tersimpan lama dibuang & .tmj dimuat ulang (?v=)
   kecepatan: 74,             // kecepatan jalan pemain (piksel dunia per detik)
 
   // Alamat CodeIn News. Isi baliho dan videotron diambil dari sini, pengajuan baliho juga dikirim ke sini (lihat js/papan.js).
@@ -136,9 +136,8 @@ const KOTA = {
       tombol: [{teks: "Tutup"}],
     },
     "galeri-investasi": {
-      judul: "Galeri Investasi",
-      isi: ["Galeri Investasi sedang dibangun bersama GIBEI (Galeri Investasi Bursa Efek Indonesia).",
-            "Nanti di sini warga bisa belajar mengenal pasar modal dan investasi bareng komunitas. Pengumumannya menyusul di Papan Pengumuman dan Instagram CodeIn."],
+      judul: "Galeri Investasi GI FT",
+      isi: ["Galeri Investasi GI FT sudah dibuka untuk belajar literasi pasar modal, kuis prinsip 2L OJK, dan Sekolah Pasar Modal (SPM) 5 pertemuan."],
       tombol: [{teks: "Tutup"}],
     },
     "kunci-tambang": {
@@ -408,6 +407,11 @@ const KOTA = {
      salam: {pagi: "Selamat pagi, selamat datang di Markas CodeIn!", siang: "Selamat siang, selamat datang di Markas CodeIn!",
              sore: "Selamat sore, selamat datang di Markas CodeIn!", malam: "Malam-malam mampir? Markas tetap buka, aku piket malam."}},
     {nama: "Kak Mita", karakter: 1, ruang: "galeri", di: [2, 9], hadap: "bawah", buka: "galeri", ket: "di Galeri Showcase"},
+    {nama: "Kak Nadya", karakter: 5, ruang: "gi", di: [8, 11], hadap: "bawah", peran: "gi_pengurus", ket: "menjaga meja edukasi di Galeri Investasi GI FT",
+     salam: {pagi: "Selamat pagi! Selamat datang di Galeri Investasi GI FT.",
+             siang: "Selamat siang! Selamat datang di Galeri Investasi GI FT.",
+             sore: "Selamat sore! Selamat datang di Galeri Investasi GI FT.",
+             malam: "Selamat malam! Galeri Investasi GI FT tetap terbuka untuk belajar literasi pasar modal."}},
     {nama: "Mas Raka", karakter: 8, ruang: "arcade", di: [15, 5], hadap: "bawah", peran: "arcade", ket: "menjaga meja tiket di Game Center CodeIn"},
 
     // ---------- 9 Pedagang Pasar CodeIn + 3 Pembeli + Mas Bakso ----------

@@ -2,7 +2,7 @@
    Tidak ada data yang dikirim ke server. */
 
 const Profil = (() => {
-  const KUNCI = "codein-city-profil", KUNCI_POSISI = "codein-city-posisi-2";
+  const KUNCI = "codein-city-profil", KUNCI_POSISI = "codein-city-posisi-2", KUNCI_LENCANA = "codein-city-lencana";
 
   // Kata yang tidak boleh ada di nama. Kata pendek dicek per kata utuh, kata panjang dicek sebagai potongan.
   const KASAR_PANJANG = ["anjing", "anjir", "anjay", "bangsat", "bajingan", "kontol", "memek", "ngentot", "jancok", "jancuk",
@@ -47,5 +47,29 @@ const Profil = (() => {
   }
   const simpanPosisi = (x, y) => tulis(KUNCI_POSISI, {x: Math.round(x), y: Math.round(y), t: Date.now(), v: KOTA.versiPeta});
 
-  return {cekNama, muat, simpan, muatPosisi, simpanPosisi};
+  // Lencana lokal di profil (termasuk Lulus SPM GI FT sebagai cadangan lokal bila server belum memperbarui /api/profil)
+  function lencana() {
+    const d = baca(KUNCI_LENCANA);
+    return Array.isArray(d) ? d.filter(x => x && typeof x.kode === "string") : [];
+  }
+  function punyaLencana(kode) {
+    return lencana().some(x => x.kode === kode);
+  }
+  function tambahLencana(item) {
+    if (!item || !item.kode) return false;
+    const daftar = lencana();
+    if (daftar.some(x => x.kode === item.kode)) return false;
+    daftar.push({
+      kode: String(item.kode),
+      nama: String(item.nama || item.kode),
+      deskripsi: String(item.deskripsi || ""),
+      tingkat: item.tingkat || 3,
+      tingkat_label: String(item.tingkat_label || "Emas"),
+      diraih: item.diraih || new Date().toISOString().slice(0, 10),
+    });
+    tulis(KUNCI_LENCANA, daftar);
+    return true;
+  }
+
+  return {cekNama, muat, simpan, muatPosisi, simpanPosisi, lencana, punyaLencana, tambahLencana};
 })();

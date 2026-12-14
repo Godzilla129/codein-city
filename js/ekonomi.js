@@ -78,6 +78,7 @@ const Ekonomi = (() => {
     "penghuni-subdomain": "assets/sprites/lencana/badge-proyek.png",
     "kreator-baliho": "assets/sprites/lencana/badge-proyek.png",
     "melek-pasar-modal": "assets/sprites/lencana/badge-investasi.png",
+    "lulus-spm-gi-ft": "assets/sprites/lencana/badge-investasi.png",
     "hadir-acara": "assets/sprites/lencana/badge-sharing.png",
   };
   let tabKini = "semua", pilihKini = null;
@@ -201,8 +202,11 @@ const Ekonomi = (() => {
   }
 
   function isiLencana() {
-    if (!profilKini) return [el("p", "redup", "Memuat lencana pencapaian…")];
-    const daftar = Array.isArray(profilKini.lencana) ? profilKini.lencana : [];
+    const lokalLencana = (typeof Profil !== "undefined" && Profil.lencana) ? Profil.lencana() : [];
+    if (!profilKini && !lokalLencana.length) return [el("p", "redup", "Memuat lencana pencapaian…")];
+    const dariServer = (profilKini && Array.isArray(profilKini.lencana)) ? profilKini.lencana : [];
+    const ada = new Set(dariServer.map(l => l.kode));
+    const daftar = [...dariServer, ...lokalLencana.filter(l => !ada.has(l.kode))];
     const out = [el("p", "redup", "Lencana Pencapaian bertingkat (Perunggu / Perak / Emas) — tanpa XP atau level.")];
     if (!daftar.length) {
       out.push(el("p", null, "Belum ada lencana. Mancing, berkebun, ikut acara, atau kirim karya untuk meraih lencana pertamamu!"));

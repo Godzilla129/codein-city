@@ -8,7 +8,7 @@ const Warga = (() => {
   const ARAH4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const NAMA_RUANG = {
     kota: "Pusat Kota", perumahan: "Desa Warga", hutan: "Hutan Bengkulu", pantai: "Pantai Panjang",
-    toko: "Toko Mbak Tika", toko_alat: "Toko Alat", markas: "Markas CodeIn", galeri: "Galeri Showcase", arcade: "Game Center",
+    toko: "Toko Mbak Tika", toko_alat: "Toko Alat", markas: "Markas CodeIn", galeri: "Galeri Showcase", arcade: "Game Center", gi: "Galeri Investasi GI FT",
   };
 
   let daftar = [], hewanList = [], hewanPeta = {kucing: [0, 1], "kucing-hitam": [2, 3], anjing: [4, 5]};
@@ -791,6 +791,21 @@ const Warga = (() => {
     if (w.def.peran === "resepsionis") { resepsionis(w); return; }
     if (w.def.redaksi) { Redaksi.buka(w.def.redaksi); return; }
     if (w.def.buka) { Papan.tangani({id: w.def.buka, tujuan: ""}); return; }
+    if (w.def.peran === "gi_pengurus") {
+      const kunci = Kota.waktu().kunci;
+      const salam = (w.def.salam && w.def.salam[kunci]) || "Selamat datang di Galeri Investasi GI FT!";
+      Panel.buka("Kak Nadya · Pengurus GI FT", [
+        el("p", null, salam),
+        el("p", null, "Aku Nadya, pengurus GI FT. Sebelum percaya tawaran investasi apa pun, selalu ingat prinsip 2L OJK: Legal (berizin resmi dari OJK/otoritas berwenang) dan Logis (imbal hasil masuk akal serta sesuai risiko pasar)."),
+        el("p", "redup", "Di ruangan ini kamu bisa baca Papan Istilah, kerjakan 5 pertemuan Sekolah Pasar Modal di Meja Kuis, cek Jadwal SPM tatap muka, atau kunjungi Meja Latihan."),
+      ], [
+        {teks: "Buka Papan Istilah", utama: true, aksi: () => typeof GI !== "undefined" && GI.buka("istilah")},
+        {teks: "Meja Kuis & SPM (5 Pertemuan)", aksi: () => typeof GI !== "undefined" && GI.buka("kuis")},
+        {teks: "Lihat Jadwal SPM", aksi: () => typeof GI !== "undefined" && GI.buka("spm")},
+        {teks: "Tutup"},
+      ]);
+      return;
+    }
     if (w.def.peran === "arcade") {
       if (typeof Arcade !== "undefined" && Arcade.bukaTokoTiket) { Arcade.bukaTokoTiket(); return; }
       Panel.buka("Mas Raka · Game Center", [el("p", null, "Halo! Mainkan 3 mesin arcade di sini untuk kumpulkan koin (maks 15/hari) dan Tiket Arcade!")], [{teks: "Tutup"}]);

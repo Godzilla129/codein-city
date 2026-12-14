@@ -679,33 +679,7 @@ def build_pusat_kota():
     pk4.stamp_disc(water, 118, 125, 13.0, 8.2)
     pk4.stamp_disc(water, 152, 121, 10.0, 7.2)
 
-    dirt = [[False] * mw for _ in range(mh)]
-    pk4.paint_curve_mask(dirt, [(0, 84), (24, 86), (48, 82), (76, 82), (102, 82)], 4.0)
-    pk4.paint_curve_mask(dirt, [(24, 86), (28, 100), (34, 112), (34, 118)], 2.8)
-    pk4.paint_curve_mask(dirt, [(24, 86), (34, 102), (48, 112), (61, 120), (62, 136), (62, 146), (86, 149), (112, 150)], 2.9)
-    pk4.paint_curve_mask(dirt, [(56, 134), (62, 134)], 2.6, smooth=False)
-    pk4.paint_curve_mask(dirt, [(124, 104), (124, 134), (124, 152), (124, 172)], 4.5)
-    pk4.paint_curve_mask(dirt, [(154, 86), (186, 86), (214, 90), (232, 96), (248, 96)], 4.0)
-    pk4.paint_curve_mask(dirt, [(198, 96), (188, 108), (186, 120), (195, 130), (199, 139), (191, 139)], 3.0)
-    pk4.paint_curve_mask(dirt, [(173, 139), (168, 139), (164, 146), (156, 154), (138, 154), (124, 154)], 2.9)
-    pk4.paint_curve_mask(dirt, [(34, 30), (62, 28), (94, 32), (124, 34), (154, 32), (186, 28), (215, 30)], 3.1)
-    pk4.paint_curve_mask(dirt, [(41, 30), (41, 46)], 2.6, smooth=False)
-    pk4.paint_curve_mask(dirt, [(215, 30), (215, 46)], 2.6, smooth=False)
-    pk4.paint_curve_mask(dirt, [(41, 47), (41, 65), (41, 83)], 2.3, smooth=False)
-    pk4.paint_curve_mask(dirt, [(215, 47), (217, 64), (217, 84)], 2.4)
-
-    cobble = [[False] * mw for _ in range(mh)]
-    pk4.stamp_disc(cobble, 124, 82, 24.5, 19.5)
-    pk4.stamp_disc(cobble, 124, 35, 18.0, 12.0)
-    pk4.paint_curve_mask(cobble, [(124, 52), (124, 65)], 4.8, smooth=False)
-    # Misi 28b: Plaza Bursa (pelataran GI FT) + Pasar CodeIn di lapangan timur (cermin generator)
-    pk4.stamp_disc(cobble, 204, 73, 15.5, 7.6)
-    pk4.paint_curve_mask(cobble, [(204, 78), (204, 85)], 3.2, smooth=False)
-    for _y in range(pk4.PASAR_Y0 // CELL, pk4.PASAR_Y1 // CELL):
-        for _x in range(pk4.PASAR_X0 // CELL, pk4.PASAR_X1 // CELL):
-            cobble[_y][_x] = True
-    pk4.paint_curve_mask(cobble, [(222, 96), (222, 101)], 3.0, smooth=False)
-    pk4.stamp_disc(cobble, 96, 102, 12.5, 8.2)
+    _dirt4, dirt, cobble = pk4.build_road_and_plaza_masks(water, terrace_bottom, cliff_h, W, H)
 
     # Walkable bridges, decks, piers, and stairs (pixel boxes: x0, y0, x1, y1)
     wood_decks = [
@@ -869,7 +843,7 @@ def build_pusat_kota():
     add_pintu("CodeIn News", 178, 598, 44, 24, {"id": "news", "aksi": "masuk", "tujuan": "redaksi", "label_x": 202, "label_y": 526})
     add_pintu("Rumah Karya", 396, 542, 40, 20, {"id": "proyek-1", "aksi": "panel", "tujuan": "proyek", "label_x": 416, "label_y": 452})
     add_pintu("Galeri Komunitas", 1228, 588, 40, 20, {"id": "galeri-komunitas", "aksi": "masuk", "tujuan": "komunitas", "label_x": 1244, "label_y": 486})
-    add_pintu("Galeri Investasi GI FT", 1612, 514, 40, 20, {"id": "galeri-investasi", "aksi": "panel", "tujuan": "galeri-investasi", "label_x": 1632, "label_y": 412})
+    add_pintu("Galeri Investasi GI FT", 1612, 538, 40, 20, {"id": "galeri-investasi", "aksi": "masuk", "tujuan": "gi", "label_x": 1632, "label_y": 412})
     add_pintu("Toko Mbak Tika", 1592, 992, 40, 20, {"id": "toko", "aksi": "masuk", "tujuan": "toko", "label_x": 1612, "label_y": 886})
     add_pintu("Toko Alat Mbak Dewi", 1090, 1188, 40, 20, {"id": "toko-alat", "aksi": "masuk", "tujuan": "toko_alat", "label_x": 1110, "label_y": 1114})
 
@@ -931,9 +905,9 @@ def build_pusat_kota():
         (850, 588), (1126, 588), (850, 718), (1126, 718),
         (932, 514), (1044, 514), (940, 1102), (1040, 1102), (942, 1266), (1042, 1266),
         (428, 638), (618, 636), (1300, 666), (1460, 666),
-        (1480, 868), (1054, 1188), (1274, 1196),
-        (172, 632), (1792, 742), (918, 900), (1132, 900), (1214, 1046), (710, 842), (836, 842),
-        (1540, 650), (1724, 650), (pk4.PASAR_X0 + 6, pk4.PASAR_Y1 - 2), (pk4.PASAR_X1 - 12, pk4.PASAR_Y1 - 2),   # Misi 28b
+        (1474, 868), (1054, 1188), (1274, 1196),
+        (172, 632), (1810, 712), (918, 900), (1132, 900), (1214, 1046), (710, 842), (836, 842),
+        (1536, 650), (1718, 650), (pk4.PASAR_X0 + 6, pk4.PASAR_Y1 - 2), (pk4.PASAR_X1 - 12, pk4.PASAR_Y1 - 2),   # Misi 28b/29
     ]
     for lx, ly in lamp_coords:
         add_titik("lampu", lx + 6, ly - 16)
@@ -962,7 +936,7 @@ def build_pusat_kota():
         "depan-news-timur": (284, 656),
         "depan-galeri": (1626, 242),
         "depan-galeri-komunitas": (1248, 632),
-        "depan-gi": (1632, 562),
+        "depan-gi": (1632, 574),
         "depan-aetheria": (328, 242),
         "teduh-news": (246, 658),
         "teduh-warkop": (1056, 932),
@@ -1046,7 +1020,7 @@ def build_pusat_kota():
             if tanah[ty * tw + tx] in (GID_STONE, GID_WOOD) and tabrakan[ty * tw + tx] == 0:
                 road_protected.append((tx * TILE_PX, ty * TILE_PX, (tx + 1) * TILE_PX, (ty + 1) * TILE_PX))
     # Tambah halaman Kebun Kota & Pasar Kanal & Taman Kolam & Toko Alat ke road_protected
-    road_protected.extend([(144, 960, 464, 1184), (1486, 540, 1772, 790), (pk4.PASAR_X0 - 14, pk4.PASAR_Y0 - 40, pk4.PASAR_X1 + 6, pk4.PASAR_Y1 + 30), (324, 792, 418, 872), (1168, 1120, 1264, 1208)])
+    road_protected.extend([(144, 960, 464, 1184), (1486, 540, 1804, 792), (pk4.PASAR_X0 - 14, pk4.PASAR_Y0 - 40, pk4.PASAR_X1 + 6, pk4.PASAR_Y1 + 30), (324, 792, 418, 872), (1168, 1120, 1264, 1208)])
 
     # Ambil semua posisi batang pohon untuk memblokir interior hutan lebat di tabrakan
     tree_trunks_init = [(x + w // 2, y + h - 8) for tag, x, y, w, h, _ in captured if tag.startswith("tree:")]
