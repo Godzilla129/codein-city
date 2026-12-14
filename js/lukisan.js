@@ -134,15 +134,36 @@ const Lukisan = (() => {
     const elImg = new Image();
     elImg.decoding = "async";
     elImg.onload = () => {
-      sedangMuat.delete(k);
-      gagal.delete(k);
-      if (gen !== generasi || adegan !== sc || areaAktif !== area || !sc.textures || !sc.add) return;
-      if (!sc.textures.exists(k)) {
-        sc.textures.addImage(k, elImg);
-      }
-      pasangKeping(sc, area, lapis, c);
-      sisaAwal.delete(k);
-      cekSiapAwal(gen);
+      const pasangSesudahDekode = () => {
+        sedangMuat.delete(k);
+        gagal.delete(k);
+        if (gen !== generasi || adegan !== sc || areaAktif !== area || !sc.textures || !sc.add) return;
+        if (!sc.textures.exists(k)) {
+          const tex = sc.textures.addImage(k, elImg);
+          // Keping 512x512 adalah power-of-two sehingga WebGL default memakai gl.REPEAT; pada zoom pecahan
+          // koordinat UV di tepi chunk bisa membungkus ke y=0/x=0 dan memunculkan garis jahitan 1 px.
+          // Paksa CLAMP_TO_EDGE agar tepi keping tidak pernah melingkar ke sisi seberangnya.
+          const gl = sc.game && sc.game.renderer && sc.game.renderer.gl;
+          const src = tex && tex.source && tex.source[0];
+          const glTex = src && src.glTexture;
+          if (gl && glTex) {
+            const raw = glTex.webGLTexture || glTex;
+            const prev = gl.getParameter(gl.TEXTURE_BINDING_2D);
+            gl.bindTexture(gl.TEXTURE_2D, raw);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.bindTexture(gl.TEXTURE_2D, prev);
+            if ("wrapS" in glTex) glTex.wrapS = gl.CLAMP_TO_EDGE;
+            if ("wrapT" in glTex) glTex.wrapT = gl.CLAMP_TO_EDGE;
+          }
+        }
+        pasangKeping(sc, area, lapis, c);
+        sisaAwal.delete(k);
+        cekSiapAwal(gen);
+      };
+      // Dekode WebP di luar main thread sebelum texImage2D agar tidak memicu lonjakan 1 bingkai (33 ms) di HP
+      if (typeof elImg.decode === "function") elImg.decode().then(pasangSesudahDekode, pasangSesudahDekode);
+      else pasangSesudahDekode();
     };
     elImg.onerror = () => {
       sedangMuat.delete(k);

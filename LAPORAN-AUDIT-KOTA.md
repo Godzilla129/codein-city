@@ -16,7 +16,7 @@
 |---|---|---|---|
 | **1. Tampilan kurang optimal di HP dan laptop** | `aturKamera` memakai `Math.floor` clamp `[2, 4]`: di HP potret `390×844` terkunci di `z = 2` (hanya `12,19` ubin mendatar), di HP lanskap `844×390` hanya `12,19` ubin vertikal, dan di laptop `1846×1021` / `1920×1080` terkunci di `z = 4` (terlalu dekat, hanya `28,8×16,0` ubin). HUD bawah HP bertumpuk hingga ~35% tinggi layar (termasuk tombol preset obrolan muncul saat mode intip). | Formula zoom terpisah untuk potret, HP mendatar, dan laptop (`z = 1,20` → `20,31` ubin di HP potret; `z = 1,50` → `35,17×16,25` ubin di HP lanskap; `z = 3` integer → `38,46×21,27` s.d. `40×22,5` ubin di laptop). Perapian HUD 1 baris tombol ≥ 44×44 px, nol tumpang tindih, dan **0 garis jahitan chunk** pada zoom pecahan. | **Selesai & terverifikasi** |
 | **2a. Tidak melihat pemain lain di ruangan yang sama** | **Terbukti 100% di sisi server (`codein-kota`, port 8790):** daftar ruang server masih versi `v30` (`kota`, `markas`, `galeri`, `redaksi`, `perumahan`, `toko`, `komunitas`, `rumah-A01..A24`). Saat pemain masuk 5 peta baru Dunia v4/Misi 29 (`gi`, `hutan`, `pantai`, `arcade`, `toko_alat`), server **diam-diam membuang** pesan `ruang`. Di `markas`/`toko`/`komunitas`/`perumahan`/`kota`, kedua tab sudah saling melihat. | Client (`js/ramai.js`) diperkuat: normalisasi `r` dengan fallback aman ke `"kota"` + `console.warn` sekali (bukan `"undefined"`), pembersihan `lain` pada `halo`/reconnect agar bebas sprite ganda, dan `KONTRAK-PROTOKOL-KOTA.md` ditulis lengkap untuk update server. | **Client tuntas; menunggu update allowlist server (`KONTRAK-PROTOKOL-KOTA.md`)** |
-| **2b. Tidak melihat pemain lain yang sedang memancing** | Protokol & `js/ramai.js` sebelumnya belum mengirim maupun merender status kegiatan (`g`). | Tambah field opsional `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`), hanya dikirim pada `gerak` saat berubah; render joran + senar + pelampung + ikon piksel 0% AI di atas pemain lain yang memancing/berkebun/duduk/membaca; kompatibel penuh dengan server lama (0 error). | **Client tuntas & terverifikasi 2 tab; aktif penuh di produksi setelah server meneruskan `g`** |
+| **2b. Tidak melihat pemain lain yang sedang memancing** | Protokol & `js/ramai.js` sebelumnya belum mengirim maupun merender status kegiatan (`g`), dan mesin keadaan di `js/mancing.js` belum mengabarkan status memancing ke `Ramai`. | Pasang `Ramai.aturGiat("mancing", 0)` (durasi `Infinity`) saat `lempar` dan `Ramai.aturGiat("diam")` pada seluruh jalur selesai/gagal/lepas/batal/tutup/pindah peta di `js/mancing.js`; tambah field opsional `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`) di `js/ramai.js` + render joran/senar/pelampung/ikon piksel 0% AI; kompatibel penuh dengan server lama (0 error). | **Client tuntas & terverifikasi 2 tab di semua fase mancing; aktif penuh di produksi setelah server meneruskan `g`** |
 | **3. Performa & kebersihan mesin** | Profiler V8 membuktikan 4 titik boros nyata: (1) `595`–`831` `Zone` collider tak terlihat ikut masuk DisplayList Phaser tiap frame, (2) `perbaruiTempel()` membaca `offsetWidth`/`offsetHeight` & menulis `style.transform` tiap frame, (3) `jamWIB()` + `new URLSearchParams()` dipanggil 60×/dtk dari `menara.js`, (4) alokasi `Set`/array per frame di `cuaca.js` & `lalulintas.js`. | Keempat bottleneck dioptimalkan tanpa mengubah arsitektur chunk `lukisan.js` maupun konfigurasi Phaser: jumlah objek DisplayList turun **86,2%** (`689 → 95`), waktu `render` Phaser turun **44,9%–63,2%**, `sortByDepth` dan `jamWIB`/`URLSearchParams` hilang dari daftar fungsi panas, dan FPS stabil **`60,0` (1% low `59,5`)**. | **Selesai & terverifikasi** |
 
 ---
@@ -93,6 +93,21 @@ Pengambilan sampel CDP `Profiler` (`interval = 200 µs`) selama berjalan aktif ~
 4. `vendor/firebase-auth-compat.js`: `137,4 KB`
 5. 35+ berkas `js/*.js` individual (~350 KB total; di produksi Cloudflare Pages terkompresi Brotli/gzip secara otomatis, sedangkan server statis lokal Python menyajikan tanpa kompresi sehingga waktu Fast 3G lokal adalah batas atas konservatif).
 
+### 2.5 Penelusuran Lonjakan Bingkai `33,2 ms` di HP Mendatar (`844×390`, 4× CPU)
+
+Pada tabel 2.1, `max` HP mendatar sempat tercatat `33,2 ms` (1 bingkai). Penelusuran dilakukan lewat 5 putaran jalan kaki berturut-turut (`5 × 6 detik`) dengan pencatat `texImage2D` per bingkai:
+
+| Putaran (6 detik) | FPS Avg | p99 (ms) | Max (ms) | Lonjakan > 24 ms | Catatan |
+|---|---:|---:|---:|---:|---|
+| **Run 1 (sebelum `elImg.decode()`)** | `59,84` | `16,8` | `33,4` | `1` (`t=8439 ms`, `texUploads=1`) | Terjadi tepat saat keping `512×512` baru selesai diunduh & didekode sinkron di `texImage2D` |
+| **Run 2–5 (sebelum `elImg.decode()`)** | `60,00` | `16,8–16,9` | `17,0–18,0` | **`0`** | Stabil penuh begitu keping sudah di GPU |
+| **Run 1 (sesudah `elImg.decode()`)** | `59,67` | `16,9` | `33,4` | `2` (`texUploads=0`, warm-up awal) | 1 VSync terlewat (`2 × 16,67 ms`) saat warm-up awal/JIT pada 4× CPU |
+| **Run 2–5 (sesudah `elImg.decode()`)** | **`60,00`** | **`16,8`** | **`17,0–18,0`** | **`0`** | 24 detik berjalan berturut-turut bebas lonjakan |
+
+**Kesimpulan & perbaikan murah:**
+1. Lonjakan `33,2–33,4 ms` adalah *quantization* tepat 1 interval VSync (`2 × 16,67 ms`) yang hanya muncul pada putaran dingin pertama di bawah 4× CPU throttling (fakta: di baseline awal sebelum perubahan kode pun `hp_lanskap` sudah sempat mencatat `33,4 ms`), **bukan** regresi permanen dari zoom baru (`Run 2–5` konsisten `60,0 FPS`, `max 17,0–18,0 ms`, `0` lonjakan).
+2. Sebagai perbaikan murah tanpa merombak arsitektur, `js/lukisan.js` kini memanggil `elImg.decode()` secara asinkron sebelum `sc.textures.addImage(k, elImg)` sehingga dekode WebP `512×512` berjalan di luar main thread sebelum unggah `texImage2D`.
+
 ---
 
 ## 3. Paket B1 — Bukti Diagnosis Kehadiran Dua Tab (`wss://live.codeinhub.my.id`)
@@ -153,13 +168,15 @@ Pengujian dilakukan dengan **2 tab tamu (mode Intip, tanpa login, tanpa mengirim
 
 ## 4. Paket B3 — Hasil Verifikasi Dua Tab (Client Baru + Relay Sesuai Kontrak)
 
-Seluruh 5 skenario uji otomatis (`uji_b3_kehadiran.py`, **0 page errors**) lulus 100%:
+Seluruh skenario uji otomatis kehadiran (`uji_b3_kehadiran.py`) dan mesin keadaan mancing lengkap (`uji_mancing_state.py`, **0 page errors**) lulus 100%:
 
 | Skenario Uji | Hasil | Bukti Terukur |
 |---|---|---|
 | 1. Dua pemain masuk Galeri Investasi (`gi`) | **PASS** | `TabA` (`vis=1`, `ruang='gi'`), `TabB` (`vis=1`, `ruang='gi'`) |
 | 2. Satu keluar dari `gi` ke `kota`, lalu kembali bersama | **PASS** | Saat terpisah: `A_in_gi_vis=0`, `B_in_kota_vis=0`; saat sama-sama di `kota`: `vis=1` di kedua tab |
-| 3. Satu memancing (`Mancing.latihan`) | **PASS** | Tab lain menerima `giat='mancing'`, `giat-mancing` visible (`1`), joran+pelampung tergambar (`gfxCount=2`), dan dari 14 pesan `gerak` hanya 3 yang membawa `g` (11 gerak biasa tanpa `g`); saat selesai memancing kembali ke `diam` & ikon `0` |
+| 3. Mesin keadaan `js/mancing.js`: `lempar → tunggu → gigit → adu` | **PASS** | `Ramai.aturGiat("mancing", 0)` (`Infinity`) mengirim **tepat 1 paket** `{"t":"gerak",...,"g":"mancing"}` saat `lempar`; **0 paket tambahan** sepanjang `tunggu → gigit → adu`; tab lain melihat `giat='mancing'`, ikon `giat-mancing` (`1`), dan joran+pelampung |
+| 3b. Gagal/lepas masuk fase `hasil` (panel mancing masih terbuka) | **PASS** | Tarik terlalu cepat (`kotak_masih_buka=true`) langsung memanggil `Ramai.aturGiat("diam")` → mengirim tepat 1 paket `g:"diam"`, tab lain langsung melihat `giat='diam'` & ikon `0` |
+| 3c. Batal/tutup (`Escape` / tombol Selesai) & lempar lagi lalu pindah peta | **PASS** | `Escape` mengirim tepat 1 paket `g:"diam"`; klik "Lempar lagi" menyalakan `mancing` kembali; pindah ke `gi` langsung mereset `giat='diam'` |
 | 4. Obrolan & balon ucapan di dalam ruangan (`gi`) | **PASS** | Pesan `"Halo dari dalam GI!"` tampil di `#obrol-log` dan elemen `.balon` aktif di atas kepala pemain lain di dalam `gi` |
 | 5. Kompatibilitas mundur server lama (strip `g` & hilangkan `r`) | **PASS** | 0 error, fallback `ruang='kota'` + 1× `console.warn`, pemain tetap tampil (`vis=1`) |
 
@@ -178,11 +195,29 @@ Seluruh 5 skenario uji otomatis (`uji_b3_kehadiran.py`, **0 page errors**) lulus
 | **Laptop `1846×1021`** | `4,0 → 3,00` (int) | `28,84×15,96` → **`38,46×21,27`** | `False` | `1` | `0` |
 | **Laptop `1920×1080`** | `4,0 → 3,00` (int) | `30,00×16,88` → **`40,00×22,50`** | `False` | `1` | `0` |
 
-### 5.2 Uji Jahitan Chunk `512×512` pada Zoom Pecahan
-Diperiksa langsung lewat 7 tangkapan layar siang hari (`?jam=12`) tepat melintasi perbatasan 4 chunk `(x=1024, y=512)` dengan pemindaian piksel Pillow untuk warna latar `#141830`:
-- `z = 1,20` (HP potret `390×844`, 5 offset posisi `1024+0..4, 512+0..3`): **`0` kolom jahitan, `0` baris jahitan**.
-- `z = 1,50` (HP lanskap `844×390`): **`0` kolom jahitan, `0` baris jahitan**.
-- `z = 2,25` (Laptop `1366×768`): **`0` kolom jahitan, `0` baris jahitan**.
+### 5.2 Uji & Bukti Tangkapan Layar Jahitan Chunk `512×512` (Kamera Bergerak di Semua Zoom)
+
+Pengujian lanjutan dengan kamera berjalan diagonal melintasi persimpangan 4 chunk `(x=1024, y=512)` di siang hari (`?jam=12`, **10 frame bergerak × 4 tingkat zoom = 40 frame**) menemukan bug nyata sebelum perbaikan:
+
+- **Temuan sebelum perbaikan:** pada zoom pecahan **`z = 1,50`** (HP mendatar) dan **`z = 2,25`** (laptop `1366×768`), muncul **garis hijau 1 px horizontal** melintasi ubin krem alun-alun tepat di `y = 512`. Pemeriksaan RGB membuktikan warna garis `(93, 160, 82)` / `(113, 181, 79)` berasal dari baris `y = 0` (hutan utara) keping `c_1_0.webp` yang melingkar ke tepi bawah karena `512×512` adalah tekstur *power-of-two* dengan mode default WebGL **`gl.REPEAT`**, diperparah oleh `cam.setRoundPixels(true)` yang membulatkan titik asal tiap keping secara terpisah.
+- **Perbaikan yang diterapkan:**
+  1. Di `js/lukisan.js`: memaksa `gl.TEXTURE_WRAP_S = gl.CLAMP_TO_EDGE` dan `gl.TEXTURE_WRAP_T = gl.CLAMP_TO_EDGE` pada setiap keping `512×512` setelah `sc.textures.addImage()`.
+  2. Di `js/kota.js`: `cam.setRoundPixels(Number.isInteger(z))` (aktif pada zoom bulat seperti `z = 3`, nonaktif pada zoom pecahan agar koordinat vertex antar chunk identik bit-per-bit sesuai *WebGL top-left fill rule*).
+- **Hasil uji ulang 40 frame kamera bergerak (sesudah perbaikan):**
+
+| Profil & Zoom | Frame Bergerak Diuji | Celah Latar (`#141830`) | Garis Jahitan / Anomali 1 px | Bukti Tangkapan Layar (Viewport + Crop Pembesaran di `(1024, 512)`) |
+|---|---:|---:|---:|---|
+| **HP Potret `390×844` (`z = 1,20`)** | `10` | `0` | `0` | [`docs/audit-misi-30/jahitan-potret_z120.png`](docs/audit-misi-30/jahitan-potret_z120.png) |
+| **HP Mendatar `844×390` (`z = 1,50`)** | `10` | `0` | `0` | [`docs/audit-misi-30/jahitan-lanskap_z150.png`](docs/audit-misi-30/jahitan-lanskap_z150.png) |
+| **Laptop `1366×768` (`z = 2,25`)** | `10` | `0` | `0` | [`docs/audit-misi-30/jahitan-laptop_z225.png`](docs/audit-misi-30/jahitan-laptop_z225.png) |
+| **Laptop `1846×1021` (`z = 3,00`)** | `10` | `0` | `0` | [`docs/audit-misi-30/jahitan-laptop_z300.png`](docs/audit-misi-30/jahitan-laptop_z300.png) |
+
+> Tanda merah kecil hanya berada di tepi paling luar kotak pembesaran kanan (tidak menutupi area dalam) untuk menunjukkan garis batas eksak `x = 1024` (atas/bawah) dan `y = 512` (kiri/kanan) saat kamera sedang bergerak.
+
+![Bukti batas chunk HP Potret z=1.20](docs/audit-misi-30/jahitan-potret_z120.png)
+![Bukti batas chunk HP Mendatar z=1.50](docs/audit-misi-30/jahitan-lanskap_z150.png)
+![Bukti batas chunk Laptop z=2.25](docs/audit-misi-30/jahitan-laptop_z225.png)
+![Bukti batas chunk Laptop z=3.00](docs/audit-misi-30/jahitan-laptop_z300.png)
 
 ---
 
@@ -198,10 +233,13 @@ Diperiksa langsung lewat 7 tangkapan layar siang hari (`?jam=12`) tepat melintas
 ## 7. Daftar File yang Diubah / Ditambahkan di Branch `misi-30-audit-kehadiran`
 
 - `js/ramai.js` — Normalisasi ruang `r` dengan fallback `"kota"`, anti-duplikat sprite saat `halo`/reconnect, status kegiatan `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`), serta render visual joran/senar/pelampung & ikon piksel 0% AI untuk pemain lain.
+- `js/mancing.js` — Menghubungkan mesin keadaan mancing ke `Ramai.aturGiat("mancing", 0)` saat `lempar` dan `Ramai.aturGiat("diam")` pada seluruh jalur selesai/gagal/lepas/batal/tutup/pindah peta.
 - `js/kebun.js` & `js/ladang.js` — Mengabarkan kegiatan `"kebun"` sementara saat menanam/panen/mengolah petak.
-- `js/kota.js` — Formula zoom baru terpisah potret/HP-lanskap/laptop, pengeluaran `Zone` collider `padat` dari DisplayList (fisika tetap aktif), caching dimensi & transform di `perbaruiTempel()` / `perbaruiNamaKanvas()`, dan parsing `?jam=` sekali saat inisialisasi.
+- `js/kota.js` — Formula zoom baru terpisah potret/HP-lanskap/laptop, `cam.setRoundPixels(Number.isInteger(z))` bebas celah zoom pecahan, pengeluaran `Zone` collider `padat` dari DisplayList (fisika tetap aktif), caching dimensi & transform di `perbaruiTempel()` / `perbaruiNamaKanvas()`, dan parsing `?jam=` sekali saat inisialisasi.
+- `js/lukisan.js` — Paksa `gl.CLAMP_TO_EDGE` pada keping `512×512` (mencegah garis jahitan wrap-around `gl.REPEAT` di zoom pecahan) dan `elImg.decode()` asinkron sebelum `addImage()`.
 - `js/menara.js` — Throttle cek jarum jam dari 60×/dtk menjadi 1×/dtk.
 - `js/cuaca.js` & `js/lalulintas.js` — Eliminasi alokasi `Set`/array per frame dan culling payung di luar layar.
 - `css/style.css` — Perapian HUD mobile potret & lanskap (semua tombol ≥ 44×44 px, nol overflow, sembunyikan preset obrolan saat mode intip, dan sembunyikan `#petunjuk` saat bertabrakan dengan `#aksi` / Tur Kak Rani).
+- `docs/audit-misi-30/jahitan-*.png` — 4 tangkapan layar bukti kamera bergerak melintasi batas chunk `(1024, 512)` pada `z = 1,20`, `1,50`, `2,25`, dan `3,00`.
 - `KONTRAK-PROTOKOL-KOTA.md` — Kontrak protokol WebSocket lengkap & kebutuhan pembaruan sisi server `codein-kota`.
 - `LAPORAN-AUDIT-KOTA.md` — Laporan audit terukur sebelum dan sesudah ini.

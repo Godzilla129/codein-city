@@ -25,6 +25,11 @@ const Mancing = (() => {
   let modeLatihan = false, selesaiLatihanCb = null;
 
   const aktif = () => keadaan !== null;
+  function kabarGiat(g) {
+    if (typeof Ramai === "undefined" || !Ramai.aturGiat) return;
+    if (g === "mancing") Ramai.aturGiat("mancing", 0);
+    else Ramai.aturGiat("diam");
+  }
   // petak air di depan pemain (yang bisa dipancing). Mengembalikan [tx, ty] tile atau null.
   function airDepan(x, y, arah) {
     const sc = Kota.adegan(), peta = sc && sc.peta;
@@ -244,6 +249,7 @@ const Mancing = (() => {
   async function lempar(tile = target || bisa()) {
     if (!tile) { selesai(); return; }
     keadaan = "lempar"; lemparan = null;
+    kabarGiat("mancing");
     kotak.hidden = false; bar.hidden = true; nyawa.textContent = "";
     tulis(modeLatihan ? "Melempar kail latihan…" : "Melempar kail…"); tombol(null, "Batal");
     if (!target) pasangTali(tile);
@@ -273,6 +279,7 @@ const Mancing = (() => {
       if (e.status === 401 || e.status === 403) { selesai(); Akun.pastikan("Mancing", () => lempar(tile)); return; }
       tulis(e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi. Coba lagi sebentar." : e.message); tombol(null, "Tutup");
       keadaan = "hasil";
+      kabarGiat("diam");
     }
   }
   function gigit() {
@@ -315,6 +322,7 @@ const Mancing = (() => {
       if (keadaan !== "sambut") return;
       if (r && r.lepas) {
         keadaan = "hasil";
+        kabarGiat("diam");
         if (typeof Suara !== "undefined") Suara.putar("ui-batal", 0.4);
         tulis(r.alasan || "Ikannya lepas.");
         gulung();
@@ -325,6 +333,7 @@ const Mancing = (() => {
     } catch (e) {
       if (keadaan !== "sambut") return;
       keadaan = "hasil";
+      kabarGiat("diam");
       if (typeof Suara !== "undefined") Suara.putar("ui-batal", 0.4);
       tulis(e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi." : (e.message || "Ikannya lepas."));
       gulung();
@@ -370,6 +379,7 @@ const Mancing = (() => {
     }
     if (keadaan !== "kirim") return;
     keadaan = "hasil";
+    kabarGiat("diam");
     const asal = titikPelampung();
     if (h.ikan) {
       if (!modeLatihan) Ekonomi.tambah({...h.ikan, setengah: !!h.setengah});
@@ -422,6 +432,7 @@ const Mancing = (() => {
     const hasilOk = keadaan === "hasil";
     modeLatihan = false; selesaiLatihanCb = null;
     keadaan = null; lemparan = null; kotak.hidden = true;
+    kabarGiat("diam");
     lepasSeru();
     lepasTali();
     Kota.segarkanAksi();
@@ -442,7 +453,7 @@ const Mancing = (() => {
     }
   });
   Kota.tahan(aktif);
-  Kota.saatSiap(() => { keadaan = null; lemparan = null; kotak.hidden = true; gfx = riak = target = seru = null; ikanLompat = null; bayangan = null; pulang = null; percik = []; cincin = []; });
+  Kota.saatSiap(() => { keadaan = null; lemparan = null; kotak.hidden = true; kabarGiat("diam"); gfx = riak = target = seru = null; ikanLompat = null; bayangan = null; pulang = null; percik = []; cincin = []; });
 
   tblTarik.onclick = () => { tekan(); };
   tblSelesai.onclick = () => { if (keadaan !== "kirim") selesai(); };

@@ -558,6 +558,10 @@ const Kota = (() => {
           z = Phaser.Math.Clamp(Math.round(Math.min(sw / 620, sh / 320) * 4) / 4, 1.5, 3.5);
         }
         cam.setZoom(z);
+        // Pada zoom pecahan (1.2, 1.5, 2.25), roundPixels membulatkan titik asal tiap keping 512x512 sendiri-sendiri
+        // sehingga bisa membuka celah 1 px antar chunk saat kamera bergerak; nonaktifkan hanya pada zoom pecahan agar
+        // tepi vertex antar chunk identik bit-per-bit (WebGL top-left fill rule = 0 jahitan), tetap aktif di zoom bulat.
+        cam.setRoundPixels(Number.isInteger(z));
         $("label").style.setProperty("--z", z);       // ukuran papan HTML mengikuti zoom kamera
         for (const t of tempel) { t._w = 0; t._h = 0; t._sx = NaN; t._sy = NaN; }
         const lv = sw / z, tv = sh / z;

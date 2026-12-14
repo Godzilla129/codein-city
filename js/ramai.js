@@ -102,7 +102,6 @@ const Ramai = (() => {
     giatAkhir = durasiMs > 0 ? performance.now() + durasiMs : Infinity;
   }
   function giatSendiri(jalan) {
-    if (typeof Mancing !== "undefined" && Mancing.aktif && Mancing.aktif()) return "mancing";
     if (giatSementara && performance.now() < giatAkhir) return giatSementara;
     giatSementara = "";
     if (typeof Panel !== "undefined" && Panel.terbuka && Panel.terbuka()) return "baca";
@@ -280,6 +279,7 @@ const Ramai = (() => {
 
   Kota.saatSiap(({adegan: sc}) => {
     adegan = sc;
+    giatSementara = ""; giatAkhir = 0;
     for (const o of lain.values()) {
       if (o.hapusBalon) { o.hapusBalon(); o.hapusBalon = null; }
       o.s = null; o.label = null; o.giatSpr = null; o.joranGfx = null;
