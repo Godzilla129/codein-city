@@ -415,18 +415,27 @@ const Kota = (() => {
       }
 
       // pemain: muncul di titik tujuan (Lihat Peta), di depan pintu yang baru dilewati, posisi terakhir, atau titik mulai
+      const kotakPadat = lapis("padat");
+      const kenaPadat = (x, y) => kotakPadat.some(o => x + 4 > o.x && x - 4 < o.x + o.width && y + 2.2 > o.y && y - 2.8 < o.y + o.height);
       const asal = this.dariPintu && pintu.find(p => p.id === this.dariPintu);
       let pos = this.titikTujuan ? {x: this.titikTujuan[0], y: this.titikTujuan[1]}
         : (asal ? {x: asal.x + asal.w / 2, y: asal.y + asal.h / 2} : (ruang === "kota" && Profil.muatPosisi()) || mulai);
-      if (pos.x < 0 || pos.y < 0 || pos.x > lebar || pos.y > tinggi || tabrakan.getTileAtWorldXY(pos.x, pos.y)) pos = mulai;
+      if (pos.x < 0 || pos.y < 0 || pos.x > lebar || pos.y > tinggi || tabrakan.getTileAtWorldXY(pos.x, pos.y) || kenaPadat(pos.x, pos.y)) {
+        if (asal && !kenaPadat(asal.x + asal.w / 2, asal.y + asal.h + 4)) {
+          pos = {x: asal.x + asal.w / 2, y: asal.y + asal.h + 4};
+        } else {
+          pos = mulai;
+        }
+      }
       arah = (this.titikTujuan && this.titikTujuan[2]) || (dalam ? "atas" : "bawah");
       pemain = this.physics.add.sprite(pos.x, pos.y, "orang", frame(0, arah, 0)).setOrigin(.5, .8);
       pemain.body.setSize(8, 5).setOffset(4, 10);
       pemain.setCollideWorldBounds(true);
       this.physics.add.collider(pemain, tabrakan);
       // kotak tabrakan kecil di kaki benda (tiang lampu, batang pohon, kaki perabot, dinding gedung): atap dan puncaknya bisa dilewati di belakangnya
+      // Buat Zone langsung tanpa memasukkannya ke display list (padat.add tidak menambah ke this.children), sehingga fisika tetap aktif tanpa membebani sortByDepth.
       const padat = this.physics.add.staticGroup();
-      for (const o of lapis("padat")) padat.add(this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
+      for (const o of lapis("padat")) padat.add(new Phaser.GameObjects.Zone(this, o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
       this.physics.add.collider(pemain, padat);
       this.padat = padat;                  // js/perumahan.js menambah kotak tabrakan rumah warga setelah datanya datang
       this.papanNama = buatNama(pemain, "", "#FFE7A8", null, true);
@@ -936,7 +945,7 @@ const Kota = (() => {
   // kotak tabrakan tambahan (piksel dunia) di peta yang sedang tampil; mengembalikan zonanya supaya bisa dibuang lagi
   function padatkan(x, y, w, h) {
     if (!adegan || !adegan.padat) return null;
-    const z = adegan.add.zone(x + w / 2, y + h / 2, w, h);
+    const z = new Phaser.GameObjects.Zone(adegan, x + w / 2, y + h / 2, w, h);
     adegan.padat.add(z);
     return z;
   }

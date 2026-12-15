@@ -834,18 +834,20 @@ def build_pusat_kota():
         oid += 1
 
     # 12 Hero Buildings: label_y anchored tightly (4-8 px) above actual solid roof center peak! (Fixes B4!)
-    add_pintu("Aetheria Observatory", 308, 198, 40, 20, {"id": "aetheria", "aksi": "panel", "tujuan": "proyek", "label_x": 326, "label_y": 94})
-    add_pintu("Menara Jam Server", 968, 286, 48, 20, {"id": "menara-jam", "aksi": "panel", "tujuan": "menara", "label_x": 993, "label_y": 134})
-    add_pintu("Galeri Showcase", 1608, 198, 40, 20, {"id": "galeri", "aksi": "masuk", "tujuan": "galeri", "label_x": 1626, "label_y": 94})
-    add_pintu("Markas CodeIn", 676, 600, 40, 20, {"id": "markas", "aksi": "masuk", "tujuan": "markas", "label_x": 700, "label_y": 488})
-    add_pintu("Game Center CodeIn", 748, 846, 40, 20, {"id": "game-center", "aksi": "masuk", "tujuan": "arcade", "label_x": 768, "label_y": 768})
-    add_pintu("Warkop CodeIn", 988, 902, 40, 20, {"id": "warkop", "aksi": "panel", "tujuan": "kunci", "label_x": 1004, "label_y": 810})
-    add_pintu("CodeIn News", 178, 598, 44, 24, {"id": "news", "aksi": "masuk", "tujuan": "redaksi", "label_x": 202, "label_y": 526})
-    add_pintu("Rumah Karya", 396, 542, 40, 20, {"id": "proyek-1", "aksi": "panel", "tujuan": "proyek", "label_x": 416, "label_y": 452})
-    add_pintu("Galeri Komunitas", 1228, 588, 40, 20, {"id": "galeri-komunitas", "aksi": "masuk", "tujuan": "komunitas", "label_x": 1244, "label_y": 486})
-    add_pintu("Galeri Investasi GI FT", 1612, 538, 40, 20, {"id": "galeri-investasi", "aksi": "masuk", "tujuan": "gi", "label_x": 1632, "label_y": 412})
-    add_pintu("Toko Mbak Tika", 1592, 992, 40, 20, {"id": "toko", "aksi": "masuk", "tujuan": "toko", "label_x": 1612, "label_y": 886})
-    add_pintu("Toko Alat Mbak Dewi", 1090, 1188, 40, 20, {"id": "toko-alat", "aksi": "masuk", "tujuan": "toko_alat", "label_x": 1110, "label_y": 1114})
+    # Semua kotak pintu dimulai tepat di/selatan tepi bawah padat-* masing-masing agar tombol E langsung muncul
+    # saat pemain tertahan di depan pintu dan titik keluar ruangan selalu jatuh di tanah terbuka (Misi 31).
+    add_pintu("Aetheria Observatory", 308, 222, 40, 22, {"id": "aetheria", "aksi": "panel", "tujuan": "proyek", "label_x": 326, "label_y": 94})
+    add_pintu("Menara Jam Server", 968, 290, 48, 22, {"id": "menara-jam", "aksi": "panel", "tujuan": "menara", "label_x": 993, "label_y": 134})
+    add_pintu("Galeri Showcase", 1608, 218, 40, 22, {"id": "galeri", "aksi": "masuk", "tujuan": "galeri", "label_x": 1626, "label_y": 94})
+    add_pintu("Markas CodeIn", 676, 612, 40, 22, {"id": "markas", "aksi": "masuk", "tujuan": "markas", "label_x": 700, "label_y": 488})
+    add_pintu("Game Center CodeIn", 748, 846, 40, 22, {"id": "game-center", "aksi": "masuk", "tujuan": "arcade", "label_x": 768, "label_y": 768})
+    add_pintu("Warkop CodeIn", 988, 912, 40, 22, {"id": "warkop", "aksi": "panel", "tujuan": "kunci", "label_x": 1004, "label_y": 810})
+    add_pintu("CodeIn News", 178, 618, 44, 24, {"id": "news", "aksi": "masuk", "tujuan": "redaksi", "label_x": 202, "label_y": 526})
+    add_pintu("Rumah Karya", 396, 546, 40, 22, {"id": "proyek-1", "aksi": "panel", "tujuan": "proyek", "label_x": 416, "label_y": 452})
+    add_pintu("Galeri Komunitas", 1228, 610, 40, 22, {"id": "galeri-komunitas", "aksi": "masuk", "tujuan": "komunitas", "label_x": 1244, "label_y": 486})
+    add_pintu("Galeri Investasi GI FT", 1612, 538, 40, 22, {"id": "galeri-investasi", "aksi": "masuk", "tujuan": "gi", "label_x": 1632, "label_y": 412})
+    add_pintu("Toko Mbak Tika", 1592, 996, 40, 22, {"id": "toko", "aksi": "masuk", "tujuan": "toko", "label_x": 1612, "label_y": 886})
+    add_pintu("Toko Alat Mbak Dewi", 1090, 1188, 40, 22, {"id": "toko-alat", "aksi": "masuk", "tujuan": "toko_alat", "label_x": 1110, "label_y": 1114})
 
     # Additional showcase slots + Pasar + Kebun info + Kotak Kirim
     add_pintu("Pasar CodeIn", 1796, 866, 64, 22, {"id": "pasar", "aksi": "panel", "tujuan": "info", "label_x": 1828, "label_y": 794})
@@ -1237,13 +1239,13 @@ def build_hutan():
     add_pintu("Pantai Panjang", 1656, H - 30, 80, 30, {"id": "gerbang-pantai", "aksi": "masuk", "tujuan": "pantai", "ke": "gerbang-hutan", "label_x": 1696, "label_y": H - 38})
 
     # Exploration Landmarks & Foraging Spots (tight label anchors <= 12 px above roof/feature!)
-    add_pintu("Bukit Tambang", 448, 246, 56, 24, {"id": "bukit-tambang", "aksi": "panel", "tujuan": "kunci-tambang", "label_x": 476, "label_y": 170})
+    add_pintu("Bukit Tambang", 448, 246, 56, 34, {"id": "bukit-tambang", "aksi": "panel", "tujuan": "kunci-tambang", "label_x": 476, "label_y": 170})
     add_pintu("Gardu Pandang Bukit", 1690, 294, 48, 28, {"id": "gardu-pandang", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1716, "label_y": 254})
     add_pintu("Laguna Curup Kembar", 880, 586, 38, 48, {"id": "curup-kembar", "aksi": "panel", "tujuan": "info-hutan", "label_x": 920, "label_y": 546, "tanpa_label": 1})
     add_pintu("Pulau Beringin Purba", 980, 962, 56, 24, {"id": "beringin-purba", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1008, "label_y": 844})
     add_pintu("Altar Lumut Rahasia", 244, 484, 40, 24, {"id": "altar-lumut", "aksi": "panel", "tujuan": "info-hutan", "label_x": 264, "label_y": 456, "tanpa_label": 1})
     add_pintu("Cagar Rafflesia Arnoldii", 412, 1060, 64, 34, {"id": "rafflesia", "aksi": "panel", "tujuan": "rafflesia", "label_x": 444, "label_y": 1038})
-    add_pintu("Saung Surya & Kemah", 1464, 724, 48, 22, {"id": "saung-surya", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1484, "label_y": 672})
+    add_pintu("Saung Surya & Kemah", 1464, 749, 48, 24, {"id": "saung-surya", "aksi": "panel", "tujuan": "info-hutan", "label_x": 1484, "label_y": 672})
     add_pintu("Kotak Kirim Hutan", 1420, 726, 28, 24, {"id": "kotak-kirim-hutan", "aksi": "panel", "tujuan": "kotak-kirim", "label_x": 1434, "label_y": 720, "tanpa_label": 1})
 
     # 4 Foraging Spots (Tahap 4 server-authoritative daily pungut)
