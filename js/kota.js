@@ -333,6 +333,7 @@ const Kota = (() => {
         this.load.image("ruang", "assets/tiles/ruang.png");
         this.load.atlas("benda", "assets/sprites/gedung.png", "assets/sprites/gedung.json");
         this.load.spritesheet("hewan", "assets/sprites/hewan.png", {frameWidth: T, frameHeight: T});
+        this.load.spritesheet("riak-air", "assets/sprites/riak-air.png", {frameWidth: 16, frameHeight: 8});
         if (Array.isArray(KOTA.warga) && KOTA.warga.some(w => w.tambahan)) {
           this.load.spritesheet("orang-tambahan", "assets/sprites/orang_tambahan.png", {frameWidth: T, frameHeight: T});
         }

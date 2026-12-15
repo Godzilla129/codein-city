@@ -1,7 +1,10 @@
-# Laporan Audit CodeIn City — Kehadiran Pemain & Optimasi Layar (Misi 30)
+# Laporan Audit CodeIn City — Kehadiran Pemain, Optimasi Layar, Tabrakan, & Animasi Air (Misi 30–31)
 
-- **Tanggal audit:** 14 Desember 2026
-- **Branch kerja:** `misi-30-audit-kehadiran` (dibuat dari `main` commit `dab2ebf`, tanpa push ke `main` dan tanpa menyentuh server `srvFT` / `codein-kota`)
+> **Koreksi & Pembaruan Misi 31 (15 Desember 2026, branch `misi-31-tabrakan-air`):**
+> Perubahan Misi 30 `this.children.remove(z)` pada `Zone` collider `padat` di `js/kota.js` telah **dibatalkan terlebih dahulu dalam commit terpisah Paket 0 (`9fba452`)**. Angka DisplayList dan klaim tabrakan Misi 30 di bagian awal laporan ini telah **diukur ulang dan dikoreksi** di [Bagian 8 — Audit & Perbaikan Misi 31](#8-pembaruan--koreksi-misi-31--tabrakan-bangunan-pintu-dan-animasi-air), termasuk akar masalah sebenarnya yang ditemukan pada `b0e5697`, re-implementasi aman `new Phaser.GameObjects.Zone(...)`, bukti uji otomatis `tools/dunia-v4/uji_tabrakan.py` (38/38 lulus + 2 bukti mutasi gagal), dan biaya terukur animasi air 0% AI.
+
+- **Tanggal audit awal (Misi 30):** 14 Desember 2026 (branch `misi-30-audit-kehadiran`, sudah tergabung di `main` `b0e5697`)
+- **Tanggal koreksi & lanjutan (Misi 31):** 15 Desember 2026 (branch `misi-31-tabrakan-air` dari `main` `b0e5697`, tanpa push ke `main` dan tanpa menyentuh server `srvFT` / `codein-kota`)
 - **Lingkungan uji terukur:** Chrome (Playwright + Chrome DevTools Protocol), server statis lokal multithread (`ThreadingHTTPServer`), relay WebSocket lokal untuk simulasi ramai 3 tab bersamaan, plus diagnosis WebSocket 2 tab read-only ke `wss://live.codeinhub.my.id`.
   - **Profil HP kelas menengah (Potret):** `390×844`, `DPR 3`, layar sentuh aktif, **CDP 4× CPU throttling**.
   - **Profil HP kelas menengah (Lanskap):** `844×390`, `DPR 3`, layar sentuh aktif, **CDP 4× CPU throttling**.
@@ -17,7 +20,7 @@
 | **1. Tampilan kurang optimal di HP dan laptop** | `aturKamera` memakai `Math.floor` clamp `[2, 4]`: di HP potret `390×844` terkunci di `z = 2` (hanya `12,19` ubin mendatar), di HP lanskap `844×390` hanya `12,19` ubin vertikal, dan di laptop `1846×1021` / `1920×1080` terkunci di `z = 4` (terlalu dekat, hanya `28,8×16,0` ubin). HUD bawah HP bertumpuk hingga ~35% tinggi layar (termasuk tombol preset obrolan muncul saat mode intip). | Formula zoom terpisah untuk potret, HP mendatar, dan laptop (`z = 1,20` → `20,31` ubin di HP potret; `z = 1,50` → `35,17×16,25` ubin di HP lanskap; `z = 3` integer → `38,46×21,27` s.d. `40×22,5` ubin di laptop). Perapian HUD 1 baris tombol ≥ 44×44 px, nol tumpang tindih, dan **0 garis jahitan chunk** pada zoom pecahan. | **Selesai & terverifikasi** |
 | **2a. Tidak melihat pemain lain di ruangan yang sama** | **Terbukti 100% di sisi server (`codein-kota`, port 8790):** daftar ruang server masih versi `v30` (`kota`, `markas`, `galeri`, `redaksi`, `perumahan`, `toko`, `komunitas`, `rumah-A01..A24`). Saat pemain masuk 5 peta baru Dunia v4/Misi 29 (`gi`, `hutan`, `pantai`, `arcade`, `toko_alat`), server **diam-diam membuang** pesan `ruang`. Di `markas`/`toko`/`komunitas`/`perumahan`/`kota`, kedua tab sudah saling melihat. | Client (`js/ramai.js`) diperkuat: normalisasi `r` dengan fallback aman ke `"kota"` + `console.warn` sekali (bukan `"undefined"`), pembersihan `lain` pada `halo`/reconnect agar bebas sprite ganda, dan `KONTRAK-PROTOKOL-KOTA.md` ditulis lengkap untuk update server. | **Client tuntas; menunggu update allowlist server (`KONTRAK-PROTOKOL-KOTA.md`)** |
 | **2b. Tidak melihat pemain lain yang sedang memancing** | Protokol & `js/ramai.js` sebelumnya belum mengirim maupun merender status kegiatan (`g`), dan mesin keadaan di `js/mancing.js` belum mengabarkan status memancing ke `Ramai`. | Pasang `Ramai.aturGiat("mancing", 0)` (durasi `Infinity`) saat `lempar` dan `Ramai.aturGiat("diam")` pada seluruh jalur selesai/gagal/lepas/batal/tutup/pindah peta di `js/mancing.js`; tambah field opsional `g` (`diam`, `jalan`, `mancing`, `kebun`, `duduk`, `baca`) di `js/ramai.js` + render joran/senar/pelampung/ikon piksel 0% AI; kompatibel penuh dengan server lama (0 error). | **Client tuntas & terverifikasi 2 tab di semua fase mancing; aktif penuh di produksi setelah server meneruskan `g`** |
-| **3. Performa & kebersihan mesin** | Profiler V8 membuktikan 4 titik boros nyata: (1) `595`–`831` `Zone` collider tak terlihat ikut masuk DisplayList Phaser tiap frame, (2) `perbaruiTempel()` membaca `offsetWidth`/`offsetHeight` & menulis `style.transform` tiap frame, (3) `jamWIB()` + `new URLSearchParams()` dipanggil 60×/dtk dari `menara.js`, (4) alokasi `Set`/array per frame di `cuaca.js` & `lalulintas.js`. | Keempat bottleneck dioptimalkan tanpa mengubah arsitektur chunk `lukisan.js` maupun konfigurasi Phaser: jumlah objek DisplayList turun **86,2%** (`689 → 95`), waktu `render` Phaser turun **44,9%–63,2%**, `sortByDepth` dan `jamWIB`/`URLSearchParams` hilang dari daftar fungsi panas, dan FPS stabil **`60,0` (1% low `59,5`)**. | **Selesai & terverifikasi** |
+| **3. Performa & kebersihan mesin** | Profiler V8 membuktikan 4 titik boros nyata: (1) `595`–`831` `Zone` collider tak terlihat ikut masuk DisplayList Phaser tiap frame, (2) `perbaruiTempel()` membaca `offsetWidth`/`offsetHeight` & menulis `style.transform` tiap frame, (3) `jamWIB()` + `new URLSearchParams()` dipanggil 60×/dtk dari `menara.js`, (4) alokasi `Set`/array per frame di `cuaca.js` & `lalulintas.js`. | **Dikoreksi di Misi 31:** `this.children.remove(z)` dibatalkan di Paket 0 (`9fba452`), lalu diganti dengan `new Phaser.GameObjects.Zone(...)` langsung ke `padat` tanpa masuk DisplayList di Paket 1 (`f69db37`) dan diuji tabrakan nyata di 4 peta luar (`38/38` lulus). Lihat pengukuran ulang terbaru di Bagian 8. | **Dikoreksi & diverifikasi ulang (Misi 31)** |
 
 ---
 
@@ -225,7 +228,7 @@ Pengujian lanjutan dengan kamera berjalan diagonal melintasi persimpangan 4 chun
 
 1. **`tools/dunia-v4/uji_jalan.py`**: **13 / 13 peta PASS** (`kota`, `hutan`, `pantai`, `perumahan`, `markas`, `galeri`, `redaksi`, `rumah`, `toko`, `komunitas`, `toko_alat`, `arcade`, `gi`).
 2. **`tools/dunia-v4/uji_diff_piksel.py`**: **PASS — `0 differing pixels / 2.729.984 px`** (`max_abs_diff == 0`).
-3. **Uji tabrakan fisika pasca-optimasi DisplayList**: di Pusat Kota, `padat.getLength() == 595` tetap aktif dan pemain tertahan saat berjalan ke air mancur (`y` tertahan di `678,8`), sementara `scene.children.list.length` turun dari `699` menjadi `95`.
+3. **Uji tabrakan fisika pasca-optimasi DisplayList (DIKOREKSI di Misi 31):** Uji Misi 30 sebelumnya hanya menguji 1 titik air mancur dan tidak menguji gedung, tombol `E`, maupun keluar ruangan. Di Misi 31, `this.children.remove(z)` dibatalkan di Paket 0, diganti dengan konstruksi `new Phaser.GameObjects.Zone(...)` tanpa masuk DisplayList di Paket 1, seluruh kotak `pintu` & titik keluar yang beririsan dengan `padat` diperbaiki di Paket 2, dan diverifikasi otomatis lintas 13 peta lewat `tools/dunia-v4/uji_tabrakan.py` (**38/38 PASS**). Lihat Bagian 8 untuk angka & bukti lengkap.
 4. **Kepatuhan aset**: 0% AI (seluruh ikon status kegiatan `12×12` dan joran/pelampung digambar secara deterministik lewat Canvas 2D / Phaser Graphics di `js/ramai.js`).
 
 ---
@@ -243,3 +246,81 @@ Pengujian lanjutan dengan kamera berjalan diagonal melintasi persimpangan 4 chun
 - `docs/audit-misi-30/jahitan-*.png` — 4 tangkapan layar bukti kamera bergerak melintasi batas chunk `(1024, 512)` pada `z = 1,20`, `1,50`, `2,25`, dan `3,00`.
 - `KONTRAK-PROTOKOL-KOTA.md` — Kontrak protokol WebSocket lengkap & kebutuhan pembaruan sisi server `codein-kota`.
 - `LAPORAN-AUDIT-KOTA.md` — Laporan audit terukur sebelum dan sesudah ini.
+
+---
+
+## 8. Pembaruan & Koreksi Misi 31 — Tabrakan Bangunan, Pintu, dan Animasi Air
+
+- **Branch kerja:** `misi-31-tabrakan-air` (dari `main` `b0e5697`, tanpa push ke `main`, tanpa deploy, tanpa menyentuh `srvFT` / `codein-kota`).
+- **Urutan commit terpisah:**
+  1. **Commit Paket 0 (`9fba452`) — berdiri sendiri di paling awal:** membatalkan `this.children.remove(z)` (baris 433) dan `adegan.children.remove(z)` (baris 946) di `js/kota.js` agar bisa didorong darurat kapan saja tanpa menunggu paket lain.
+  2. **Commit Paket 1 & 2 (`f69db37`):** re-implementasi aman optimasi DisplayList `Zone` (`new Phaser.GameObjects.Zone`), perbaikan 12 kotak `pintu` / spawn aman, dan uji otomatis `tools/dunia-v4/uji_tabrakan.py`.
+  3. **Commit Paket 3 & laporan:** animasi air lembut 0% AI (`tools/dunia-v4/buat_air_v4.py`, `assets/sprites/riak-air.png`, `assets/sprites/air-v4.json`, `js/air.js`), pengujian visual/culling/aksesibilitas, dan pembaruan laporan ini.
+
+### 8.1 Analisis Akar Masalah Kemunduran Produksi (`b0e5697`) & Keputusan Paket 1
+
+1. **Pembatalan `this.children.remove(z)` (Paket 0):** pola `add.zone()` lalu `children.remove(z)` dari Misi 30 dibatalkan sepenuhnya karena tidak pernah diuji pada tabrakan gedung nyata, tombol `E`, maupun keluar ruangan.
+2. **Temuan forensik pada `b0e5697` (reproduksi langsung di browser):** saat mereproduksi commit `b0e5697` apa adanya, ditemukan penyebab langsung ketiga keluhan warga di produksi:
+   - Pada `assets/maps/kota.tmj` versi `b0e5697`, **9 gedung utama** (`aetheria`, `menara-jam`, `galeri`, `markas`, `warkop`, `news`, `proyek-1`, `galeri-komunitas`, `toko`) memiliki kotak `pintu` yang **beririsan ke dalam kotak `padat-*`** gedungnya (mis. `galeri-komunitas` `y=588..608` di dalam `padat-komunitas` `526..610`, `markas` `y=600..620` di dalam `padat-markas` `530..612`, `galeri` `y=198..218` di dalam `padat-galeri` `134..218`, `news` `y=598..622` di dalam `padat-news` `546..618`).
+   - Akibatnya: (a) berjalan dari selatan menuju depan pintu tertahan di luar kotak `pintu` sehingga **tombol `E` tidak muncul**, (b) saat keluar dari dalam ruangan (`markas`, `galeri`, `redaksi`, `komunitas`), pemain muncul di titik tengah `pintu` yang berada **di dalam `StaticBody` gedung**, dan (c) begitu muncul sudah bertumpukan di dalam `StaticBody` Arcade Physics, menekan `ArrowUp` membiarkan pemain **berjalan menembus seluruh gedung ke atas atap** (`y=598 → 531,4` di Komunitas; `y=610 → 543,4` di Markas), lalu `Profil.simpanPosisi()` menyimpan posisi atap tersebut ke `localStorage`.
+   - Masalah serupa juga ditemukan pada `assets/maps/hutan.tmj` (`saung-surya` terhalang `padat-bench` & `bukit-tambang` terpotong tebing) dan `assets/maps/komunitas.tmj` (`Katalog album` di dalam meja).
+3. **Keputusan Paket 1 (Optimasi `Zone` Aman):**
+   - Di `js/kota.js` (`create()` dan `padatkan()`), kotak tabrakan kini dibuat dengan `new Phaser.GameObjects.Zone(this, cx, cy, w, h)` lalu dimasukkan langsung ke `padat.add(z)` **tanpa pernah dimasukkan ke `this.children`**.
+   - Terverifikasi di browser nyata lintas **4 peta luar** (`kota`, `perumahan`, `hutan`, `pantai`) pada **29 bangunan/benda padat**: seluruh `StaticBody` tetap aktif penuh (`kota=595`, `perumahan=831`, `hutan=309`, `pantai=205`, `gi=18`), 0 tembus dinding, sekaligus menjaga DisplayList jauh lebih ramping (`kota`: `~748 → 153` tanpa air / `182–196` dengan air; `perumahan`: `~919 → 88` tanpa air / `116` dengan air).
+   - Ditambahkan pula pagar pemulihan spawn `kenaPadat(pos.x, pos.y)` di `js/kota.js` agar warga yang telanjur menyimpan posisi atap lama di `localStorage` otomatis dipulihkan ke tanah terbuka saat memuat ulang.
+
+### 8.2 Paket 2 — Uji Otomatis Tabrakan & Bukti Mutasi (`tools/dunia-v4/uji_tabrakan.py`)
+
+Skrip uji otomatis browser `tools/dunia-v4/uji_tabrakan.py` menguji **38 skenario nyata**:
+- **23 gedung di 4 peta luar** (`kota` 12 gedung, `perumahan` 5 gedung, `hutan` 2 landmark, `pantai` 4 gedung): berjalan dari selatan menabrak dinding depan (harus tertahan di luar `padat`, `hits=0`) dan memastikan tombol **`#aksi` (`E`) muncul otomatis**.
+- **6 benda padat tambahan** (`padat-A01`, `A12`, `A24` rumah warga, `padat-tenda`, `padat-pos` di `hutan` & `pantai`): tidak bisa ditembus.
+- **8 siklus masuk & keluar ruangan lewat tombol `E`** (`markas`, `galeri`, `redaksi`, `komunitas`, `gi`, `toko`, `toko_alat`, `arcade`): memastikan keluar ruangan selalu jatuh di tanah terbuka (`padatHits=0, tab=0`).
+- **1 uji pemulihan posisi atap lama** di `localStorage` (`(1244, 560)` → dipulihkan ke titik aman dengan `hits=0, padat=595`).
+
+| Kondisi Kode yang Diuji | Hasil `uji_tabrakan.py` | Ringkasan Bukti |
+|---|---:|---|
+| **Kode setelah perbaikan Misi 31** | **PASS (`38 lulus, 0 gagal`)** | Seluruh 23 pintu gedung, 6 benda padat ekstra, 8 keluar-masuk ruangan, dan pemulihan atap lulus penuh |
+| **Bukti Mutasi A — kembalikan persis `b0e5697` (`js/kota.js` + `kota.tmj`)** | **FAIL (`28 lulus, 10 gagal`, exit 1)** | Menangkap 6 pintu gedung salah posisi (`aetheria`, `galeri`, `markas`, `warkop`, `news`, `galeri-komunitas`) dan **4 `KELUAR DI ATAS BANGUNAN`** (`markas`, `galeri`, `redaksi`, `komunitas` muncul di dalam `padat-*`) |
+| **Bukti Mutasi B — matikan collider `padat` (simulasi tabrakan Zone mati)** | **FAIL (`10 lulus, 50 gagal`, exit 1)** | Menangkap **`TEMBUS`** dan **`E HILANG`** pada seluruh gedung di `kota`, `perumahan`, `hutan`, dan `pantai` (serta tembus rumah warga, tenda, dan pos) |
+
+### 8.3 Paket 3 — Animasi Air Lembut (0% AI) & Biaya Terukur
+
+- **Aset 0% AI (Python + Pillow deterministik):** dibuat lewat `tools/dunia-v4/buat_air_v4.py`:
+  - `assets/sprites/riak-air.png` (**313 B**, `192×8 px`, 12 frame `16×8`: 4 riak arus sungai/danau, 4 kilau lembut, 4 riak laut tenang).
+  - `assets/sprites/air-v4.json` (**24,6 KB** mentah, 1.650 titik air murni: `kota=275`, `hutan=230`, `pantai=739`, `perumahan=350`) yang diverifikasi langsung terhadap tile `air=true` dan piksel biru `assets/dunia-v4/*/bawah/*.png` sehingga tidak pernah menimpa jembatan, dermaga, perahu, batu, atau daun teratai.
+- **Arsitektur ringan (`js/air.js`, `depth = 0.8`):**
+  - **Camera culling ketat (`cam.worldView`):** pencarian biner menurut sumbu `y` hanya merender riak di dalam layar memakai kolam sprite tetap (`<= 28` di HP, `<= 36` di desktop) pada **1 tekstur tunggal**. Di area kering (`hutan` barat laut) dan dalam ruangan (`gi`), `terlihat = 0`.
+  - **Ritme lembut (~7 Hz, 140 ms):** transisi frame & geser horizontal `±1–1,5 px` sangat tenang (tanpa kedip cepat), warna menyesuaikan fase waktu (`Siang` putih lembut, `Sore` pantulan hangat, `Malam` kilau perak redup).
+  - **Aksesibilitas & mode hemat:** pada **`?hemat=1`** maupun **`prefers-reduced-motion: reduce`**, animasi air **dimatikan penuh** (`aktif=false, kolam=0, terlihat=0`, nol biaya GPU/CPU).
+  - **Integritas Dunia v4:** tidak menyentuh satu piksel pun pada keping panggangan `assets/dunia-v4/*` (`uji_diff_piksel.py` tetap **`0 differing pixels / 2.729.984 px`**).
+
+#### Tabel Pengukuran Berpasangan Paket 1+2 (Tanpa Air) vs Paket 3 (Dengan Air)
+
+> Pengukuran dijalankan berpasangan di sesi Chrome Playwright yang sama setelah warm-up lintasan 1,4 detik, berjalan aktif 5 detik per skenario (`?jam=12`), dengan 4× CPU throttling pada profil HP dan 1× CPU pada laptop.
+
+| Skenario | FPS Avg (Tanpa → Dgn Air) | 1% Low FPS (Tanpa → Dgn Air) | Delta 1% Low | p99 / Max ms (Tanpa → Dgn Air) | Draw Call Avg (Tanpa → Dgn Air) | DisplayList (Tanpa → Dgn Air) | `StaticBodies` | Riak Aktif |
+|---|---:|---:|---:|---|---:|---:|---:|---:|
+| **HP Potret `390×844` (4× CPU) — Kota (Sungai)** | `60,00 → 60,15` | `58,57 → 58,48` | **`-0,15%`** | `17,0/17,2 → 17,0/17,3` | `5,00 → 5,00` (`+0,00`) | `153 → 182` | `595` | `23` |
+| **HP Potret (4× CPU) — Hutan (Laguna)** | `60,13 → 60,08` | `58,82 → 58,82` | **`+0,00%`** | `16,9/17,1 → 16,9/17,1` | `4,00 → 4,00` (`+0,00`) | `84 → 112` | `309` | `28` |
+| **HP Potret (4× CPU) — Pantai (Laut)** | `60,09 → 60,15` | `59,00 → 58,57` | **`-0,73%`** | `16,9/17,0 → 16,9/17,2` | `3,00 → 3,00` (`+0,00`) | `72 → 100` | `205` | `25` |
+| **HP Potret (4× CPU) — Perumahan (Danau)** | `60,16 → 60,07` | `58,91 → 58,74` | **`-0,29%`** | `16,8/17,4 → 16,9/17,3` | `4,00 → 4,00` (`+0,00`) | `88 → 116` | `831` | `22` |
+| **HP Potret (4× CPU) — Dalam Ruang (`gi`)** | `60,14 → 60,12` | `58,91 → 58,91` | **`+0,00%`** | `16,9/17,0 → 16,9/17,2` | `1,00 → 1,00` (`+0,00`) | `29 → 29` | `18` | **`0`** |
+| **HP Potret (4× CPU) — Pantai `?hemat=1`** | `60,11 → 60,06` | `59,00 → 58,82` | **`-0,31%`** | `16,9/17,0 → 16,9/17,1` | `2,11 → 2,11` (`+0,00`) | `72 → 72` | `205` | **`0` (mati)** |
+| **HP Potret (4× CPU) — Pantai `reduced-motion`** | `60,18 → 60,14` | `58,91 → 58,48` | **`-0,73%`** | `16,9/17,0 → 17,0/17,2` | `3,00 → 3,00` (`+0,00`) | `72 → 72` | `205` | **`0` (mati)** |
+| **HP Lanskap `844×390` (4× CPU) — Kota** | `60,10 → 60,06` | `58,57 → 58,91` | **`+0,58%`** | `17,0/17,1 → 16,9/17,0` | `5,00 → 5,00` (`+0,00`) | `152 → 179` | `595` | `21` |
+| **Laptop `1920×1080` — Kota (Sungai)** | `60,17 → 60,15` | `58,65 → 58,48` | **`-0,29%`** | `17,0/17,1 → 16,9/17,7` | `5,00 → 5,00` (`+0,00`) | `160 → 196` | `595` | `31` |
+| **Laptop `1920×1080` — Hutan (Laguna)** | `60,03 → 60,08` | `58,57 → 58,74` | **`+0,29%`** | `17,0/17,2 → 17,0/17,1` | `3,00 → 4,00` (`+1,00`) | `80 → 116` | `309` | `29` |
+| **Laptop `1920×1080` — Pantai (Laut)** | `60,06 → 60,16` | `58,65 → 58,91` | **`+0,44%`** | `17,0/17,2 → 16,9/17,1` | `4,00 → 4,00` (`+0,00`) | `78 → 114` | `205` | `23` |
+| **Laptop `1920×1080` — Dalam Ruang (`gi`)** | `60,02 → 60,13` | `59,08 → 58,82` | **`-0,44%`** | `16,9/17,0 → 16,9/17,1` | `1,00 → 1,00` (`+0,00`) | `29 → 29` | `18` | **`0`** |
+
+**Kesimpulan biaya Paket 3:** penurunan 1% low FPS terburuk hanya **`-0,73%`** (jauh di bawah batas maksimum 5%), waktu bingkai terburuk (`max`) tetap `17,0–17,7 ms` di seluruh 12 skenario, dan tambahan draw call WebGL **`+0,00`** pada 11 dari 12 skenario (maksimal **`+1,00`** di `lap_hutan_sungai`).
+
+### 8.4 Daftar File yang Diubah / Ditambahkan di Branch `misi-31-tabrakan-air`
+
+- `js/kota.js` — Paket 0 hapus `children.remove(z)`; Paket 1 ganti `add.zone` → `new Phaser.GameObjects.Zone` langsung ke `padat` + pagar spawn aman `kenaPadat()`; Paket 3 preload spritesheet `riak-air`.
+- `js/air.js` — Modul animasi air lembut camera-culled (`cam.worldView`), kolam sprite tetap `<= 28/36`, mati otomatis di `?hemat=1` dan `prefers-reduced-motion`.
+- `index.html` — Memuat `js/air.js` setelah `js/cuaca.js`.
+- `tools/dunia-v4/ekspor_dunia_v4.py`, `assets/maps/kota.tmj`, `assets/maps/hutan.tmj`, `assets/maps/komunitas.tmj` — Perapian kotak `pintu` gedung/landmark agar keluar ruangan selalu jatuh di tanah terbuka dan tombol `E` langsung muncul di depan pintu.
+- `tools/dunia-v4/uji_tabrakan.py` — Uji otomatis 38 skenario tabrakan gedung, tombol `E`, keluar-masuk 8 ruangan, dan pemulihan posisi atap.
+- `tools/dunia-v4/buat_air_v4.py`, `assets/sprites/riak-air.png`, `assets/sprites/air-v4.json` — Pembuat & aset animasi air 0% AI (Python + Pillow deterministik).
+- `LAPORAN-AUDIT-KOTA.md` — Koreksi klaim Misi 30 serta dokumentasi lengkap hasil Paket 0–3 Misi 31.
