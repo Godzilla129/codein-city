@@ -425,13 +425,8 @@ const Kota = (() => {
       pemain.setCollideWorldBounds(true);
       this.physics.add.collider(pemain, tabrakan);
       // kotak tabrakan kecil di kaki benda (tiang lampu, batang pohon, kaki perabot, dinding gedung): atap dan puncaknya bisa dilewati di belakangnya
-      // Dikeluarkan dari display list (this.children) agar ~600 Zone tak ikut disortir/dirender Phaser tiap bingkai; fisikanya tetap aktif di padat.
       const padat = this.physics.add.staticGroup();
-      for (const o of lapis("padat")) {
-        const z = this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height);
-        padat.add(z);
-        this.children.remove(z);
-      }
+      for (const o of lapis("padat")) padat.add(this.add.zone(o.x + o.width / 2, o.y + o.height / 2, o.width, o.height));
       this.physics.add.collider(pemain, padat);
       this.padat = padat;                  // js/perumahan.js menambah kotak tabrakan rumah warga setelah datanya datang
       this.papanNama = buatNama(pemain, "", "#FFE7A8", null, true);
@@ -943,7 +938,6 @@ const Kota = (() => {
     if (!adegan || !adegan.padat) return null;
     const z = adegan.add.zone(x + w / 2, y + h / 2, w, h);
     adegan.padat.add(z);
-    adegan.children.remove(z);
     return z;
   }
   // Semua pendaftaran lewat Kak Rani: dari mana pun, pemain diantar ke depan meja resepsionis Markas
