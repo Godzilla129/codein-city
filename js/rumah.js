@@ -90,8 +90,8 @@ const RumahProyek = (() => {
     }
     Panel.buka(p.namaAsli || p.nama, [
       paragraf("Rumah ini disiapkan untuk proyek unggulan anggota CodeIn, dipilih admin dari proyek yang sudah tayang."),
-      paragraf(`Semua proyek bisa dihosting gratis di namaproyek.${DOMAIN} dan tercantum di Direktori Proyek. Daftarnya lewat Kak Rani di meja resepsionis Markas CodeIn.`),
-    ], [{teks: "Antar ke Kak Rani", utama: true, aksi: () => Kota.keResepsionis()}, {teks: "Direktori proyek", aksi: direktori}, {teks: "Tutup"}]);
+      paragraf(`Semua proyek bisa dihosting gratis di namaproyek.${DOMAIN} dan tercantum di Direktori Proyek. Kamu bisa langsung daftar di sini atau lewat Kak Rani di Markas CodeIn.`),
+    ], [{teks: "Daftar hosting proyek", utama: true, aksi: () => formulir()}, {teks: "Antar ke Kak Rani", aksi: () => Kota.keResepsionis()}, {teks: "Direktori proyek", aksi: direktori}, {teks: "Tutup"}]);
   }
 
   // dari teks bebas ke subdomain: "Aetheria: Pengembara!" -> "aetheria-pengembara"
@@ -267,7 +267,10 @@ const RumahProyek = (() => {
       ol,
     ];
     const tombol = [{teks: "Tur Karya", utama: true, aksi: () => turKarya(0)}];
-    if (pemilikRumah) tombol.push({teks: "Daftar lewat Kak Rani", aksi: () => Kota.keResepsionis()});
+    if (pemilikRumah) {
+      tombol.push({teks: "Daftar hosting proyek", aksi: () => formulir()});
+      tombol.push({teks: "Daftar lewat Kak Rani", aksi: () => Kota.keResepsionis()});
+    }
     tombol.push({teks: "Tutup"});
     Panel.buka("Komputer Proyek", isi, tombol);
   }
@@ -332,9 +335,8 @@ const RumahProyek = (() => {
       }
       isi.push(ul);
     }
-    // pendaftaran hanya di meja Kak Rani; dari tempat lain, pemain diantar ke sana
-    const daftarkan = Kota.ruang() === "markas" ? {teks: "Daftar hosting proyek", aksi: () => formulir()}
-                                                : {teks: "Antar ke Kak Rani", aksi: () => Kota.keResepsionis()};
+    // pendaftaran bisa langsung dibuka dari mana saja; Kak Rani di Markas tetap berfungsi sebagai salah satu pintu
+    const daftarkan = {teks: "Daftar hosting proyek", aksi: () => formulir()};
     Panel.buka("Direktori Proyek", isi, [{teks: "Tur Karya", utama: true, aksi: () => turKarya(0)}, daftarkan, {teks: "Tutup"}]);
   }
 

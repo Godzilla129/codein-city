@@ -168,6 +168,21 @@ const Panel = (() => {
       isi.push(keKota);
     }
 
+    // Pintu cepat hosting proyek: bisa dibuka dari mana saja di kota tanpa jalan kaki ke Markas
+    if (typeof RumahProyek !== "undefined" && RumahProyek.formulir) {
+      const barisHosting = el("div", "baris-tombol");
+      const btnHosting = el("button", "tbl utama", "Hosting proyek");
+      btnHosting.type = "button";
+      btnHosting.id = "btn-panel-hosting";
+      btnHosting.onclick = () => {
+        if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35);
+        tutup(true);
+        RumahProyek.formulir();
+      };
+      barisHosting.append(btnHosting);
+      isi.push(barisHosting);
+    }
+
     isi.push(el("p", null, "Pilih tempat untuk langsung berpindah ke depannya."));
 
     const sudah = new Set();

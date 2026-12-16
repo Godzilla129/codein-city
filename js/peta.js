@@ -418,6 +418,9 @@ const PetaMini = (() => {
     const tombol = [
       {teks: "Daftar", aksi: () => { tutupTimer(); Panel.tempat(); }},
     ];
+    if (typeof RumahProyek !== "undefined" && RumahProyek.formulir) {
+      tombol.push({teks: "Hosting proyek", aksi: () => { tutupTimer(); RumahProyek.formulir(); }});
+    }
     if (typeof Perumahan !== "undefined" && Perumahan.milikku && Perumahan.milikku()) {
       tombol.push({teks: "Pulang ke rumahku", aksi: () => { tutupTimer(); Perumahan.pulang(); }});
     }

@@ -15,7 +15,19 @@ const Gerbang = (() => {
   const tamuLangsung = lokal && q.has("tamu");
   const API = ((lokal && q.get("api")) || KOTA.news).replace(/\/+$/, "");
   const g = $("gerbang"), sambut = $("gerbang-sambut"), tentang = $("gerbang-tentang"), pesan = $("gerbang-pesan");
-  let sibuk = false, intip = false, kabar = null, jedaRamai = null;
+  let sibuk = false, intip = false, kabar = null, jedaRamai = null, tujuanHosting = false;
+
+  // Pintu masuk langsung hosting proyek gratis di gerbang (sejajar Masuk Kota dan Kenali CodeIn)
+  const barisTombol = sambut.querySelector(".gerbang-utama .baris-tombol");
+  let btnHosting = $("btn-hosting-gerbang");
+  if (!btnHosting && barisTombol) {
+    btnHosting = el("button", "tbl besar", "Hosting proyek gratis");
+    btnHosting.type = "button";
+    btnHosting.id = "btn-hosting-gerbang";
+    const btnKenali = $("btn-kenali");
+    if (btnKenali && btnKenali.parentNode === barisTombol) barisTombol.insertBefore(btnHosting, btnKenali);
+    else barisTombol.append(btnHosting);
+  }
 
   function lihat(bagian) {
     sambut.hidden = bagian !== "sambut"; tentang.hidden = bagian !== "tentang";
@@ -47,6 +59,7 @@ const Gerbang = (() => {
     $("btn-masuk-kota").textContent = warga ? "Lanjut ke kota" : k === "memuat" ? "Memeriksa akun…" : "Masuk Kota";
     $("btn-masuk-kota").disabled = sibuk || k === "memuat";
     $("btn-masuk-kota-2").disabled = sibuk || k === "memuat";
+    if (btnHosting) btnHosting.disabled = sibuk || k === "memuat";
     $("btn-intip").hidden = warga;
     $("gerbang-catatan").hidden = warga;
   }
@@ -125,9 +138,10 @@ const Gerbang = (() => {
     if (terbuka()) tulis();
   }
 
-  /* ---------- masuk dan intip ---------- */
+  /* ---------- masuk, hosting langsung, dan intip ---------- */
   async function masukKota() {
     if (sibuk) return;
+    tujuanHosting = false;
     sibuk = true; pesan.textContent = ""; tulis();
     try {
       await Akun.tunggu();
@@ -144,7 +158,35 @@ const Gerbang = (() => {
       else Judul.masuk({nama: w.nama, karakter: w.karakter});
     } finally { sibuk = false; tulis(); }
   }
+  async function bukaHosting() {
+    if (sibuk) return;
+    sibuk = true; pesan.textContent = ""; tulis();
+    try {
+      await Akun.tunggu();
+      if (Akun.keadaan() === "mati") { pesan.textContent = "Login warga belum dibuka. Coba lagi nanti, ya."; return; }
+      if (Akun.keadaan() !== "warga") {
+        pesan.textContent = "Masuk dulu dengan akun Google untuk mendaftar hosting proyek…";
+        const salah = await Akun.masuk();
+        pesan.textContent = "";
+        if (Akun.keadaan() !== "warga") {
+          pesan.textContent = salah || Akun.pesan() || "Masuk dengan akun Google dulu untuk mendaftar hosting proyek.";
+          return;
+        }
+      }
+      const w = Akun.warga();
+      tutup();
+      if (w.perluNama) {
+        tujuanHosting = true;
+        Judul.tampil(Profil.muat(), "Pilih nama dan karakter wargamu dulu, lalu langsung ke formulir hosting. " + (Akun.pesan() || ""));
+      } else {
+        tujuanHosting = false;
+        if (!Kota.profil()) Judul.masuk({nama: w.nama, karakter: w.karakter});
+        if (typeof RumahProyek !== "undefined" && RumahProyek.formulir) RumahProyek.formulir();
+      }
+    } finally { sibuk = false; tulis(); }
+  }
   function mulaiIntip() {
+    tujuanHosting = false;
     intip = true;
     document.body.classList.add("mengintip");
     $("intip-bar").hidden = false;
@@ -157,9 +199,21 @@ const Gerbang = (() => {
     document.body.classList.remove("mengintip");
     $("intip-bar").hidden = true;
   }
-  Akun.saatBerubah(k => { if (!terbuka()) return; tulis(); if (k === "warga") muatSapa(); });
+  Akun.saatBerubah((k, w) => {
+    if (k === "tamu") tujuanHosting = false;
+    if (tujuanHosting && k === "warga" && w && !w.perluNama) {
+      tujuanHosting = false;
+      setTimeout(() => {
+        if (typeof RumahProyek !== "undefined" && RumahProyek.formulir) RumahProyek.formulir();
+      }, 60);
+    }
+    if (!terbuka()) return;
+    tulis();
+    if (k === "warga") muatSapa();
+  });
   $("btn-masuk-kota").onclick = masukKota;
   $("btn-masuk-kota-2").onclick = masukKota;
+  if (btnHosting) btnHosting.onclick = bukaHosting;
   $("btn-intip").onclick = mulaiIntip;
   $("btn-intip-masuk").onclick = masukKota;
   $("btn-kenali").onclick = () => lihat("tentang");
@@ -178,5 +232,5 @@ const Gerbang = (() => {
     );
   }
 
-  return {tampil, tutup, terbuka, lewati, tamuLangsung, mulaiIntip, cuaca, masukKota, mengintip: () => intip, selesaiIntip: berhentiIntip};
+  return {tampil, tutup, terbuka, lewati, tamuLangsung, mulaiIntip, cuaca, masukKota, bukaHosting, mengintip: () => intip, selesaiIntip: berhentiIntip};
 })();
