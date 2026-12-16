@@ -63,6 +63,29 @@ const Ikon = (() => {
 
 const Panel = (() => {
   let sebelum = null;     // elemen yang punya fokus sebelum dialog dibuka
+  let memuatProyekku = null;
+
+  function muatProyekku() {
+    if (typeof Proyekku !== "undefined" && Proyekku.buka) return Promise.resolve(Proyekku);
+    if (memuatProyekku) return memuatProyekku;
+    memuatProyekku = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "js/proyekku.js";
+      s.onload = () => resolve(typeof Proyekku !== "undefined" ? Proyekku : null);
+      s.onerror = () => { memuatProyekku = null; reject(new Error("Gagal memuat panel Proyekku.")); };
+      document.head.append(s);
+    });
+    return memuatProyekku;
+  }
+  function bukaProyekku() {
+    muatProyekku().then(P => {
+      if (P && P.buka) P.buka();
+    }).catch(() => {
+      buka("Proyekku", [el("p", "pesan", "Panel Proyekku sedang tidak bisa dimuat. Muat ulang halaman lalu coba lagi.")], [{teks: "Tutup"}]);
+    });
+  }
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", () => { muatProyekku().catch(() => {}); });
+  else muatProyekku().catch(() => {});
   const LANDMARK_KOTA = [
     ["menara-jam", "Alun-alun & Menara Jam"],
     ["news", "CodeIn News (Redaksi)"],
@@ -83,7 +106,10 @@ const Panel = (() => {
     $("panel-judul").textContent = judul;
     $("panel-isi").replaceChildren(...isi);
     const baris = $("panel-tombol"); baris.replaceChildren();
-    for (const t of tombol) {
+    const daftarTombol = judul === "Peta Dunia CodeIn City"
+      ? [...tombol.slice(0, -1), {teks: "Proyekku", aksi: bukaProyekku}, ...tombol.slice(-1)]
+      : tombol;
+    for (const t of daftarTombol) {
       let b;
       if (t.href) {
         b = el("a", "tbl" + (t.utama ? " utama" : ""), t.teks);
@@ -168,9 +194,9 @@ const Panel = (() => {
       isi.push(keKota);
     }
 
-    // Pintu cepat hosting proyek: bisa dibuka dari mana saja di kota tanpa jalan kaki ke Markas
+    // Pintu cepat hosting proyek & Proyekku: bisa dibuka dari mana saja di kota tanpa jalan kaki ke Markas
+    const barisHosting = el("div", "baris-tombol");
     if (typeof RumahProyek !== "undefined" && RumahProyek.formulir) {
-      const barisHosting = el("div", "baris-tombol");
       const btnHosting = el("button", "tbl utama", "Hosting proyek");
       btnHosting.type = "button";
       btnHosting.id = "btn-panel-hosting";
@@ -180,8 +206,17 @@ const Panel = (() => {
         RumahProyek.formulir();
       };
       barisHosting.append(btnHosting);
-      isi.push(barisHosting);
     }
+    const btnProyekku = el("button", "tbl", "Proyekku");
+    btnProyekku.type = "button";
+    btnProyekku.id = "btn-panel-proyekku";
+    btnProyekku.onclick = () => {
+      if (typeof Suara !== "undefined") Suara.putar("ui-klik", 0.35);
+      tutup(true);
+      bukaProyekku();
+    };
+    barisHosting.append(btnProyekku);
+    isi.push(barisHosting);
 
     isi.push(el("p", null, "Pilih tempat untuk langsung berpindah ke depannya."));
 
@@ -241,5 +276,5 @@ const Panel = (() => {
     }
   });
 
-  return {buka, tutup, terbuka, gedung, tempat};
+  return {buka, tutup, terbuka, gedung, tempat, bukaProyekku};
 })();
