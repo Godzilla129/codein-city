@@ -12,6 +12,50 @@ const KOTA = {
   news: "https://news.codeinhub.my.id",
   // Domain utama. Situs proyek anggota tayang di <nama>.<domain> (lihat js/rumah.js).
   domain: "codeinhub.my.id",
+
+  // Panduan hosting satu sumber (dibaca panel Proyekku di js/proyekku.js dan pesan WhatsApp di dashboard/services/rumah.py).
+  // Jaga agar blok di antara penanda tetap valid JSON supaya server Python dapat mem-parse langsung tanpa duplikasi teks.
+  /* PANDUAN_HOSTING_MULAI */
+  panduanHosting: {
+    "statis": {
+      "judul": "Panduan Hosting Statis",
+      "ringkas": "Untuk situs HTML, CSS, JavaScript, atau hasil build React, Vue, dan Vite.",
+      "langkah": [
+        "Buka https://rumah.codeinhub.my.id",
+        "Masukkan kunci upload yang dikirim admin lewat WhatsApp atau email.",
+        "Pilih file .zip berisi situsmu (index.html sebagai halaman utama, maks 25 MB). Untuk React, Vue, atau Vite, zip isi folder hasil build (dist atau build)."
+      ],
+      "catatan": [
+        "Unggahan pertama ditinjau admin dulu. Setelah tayang, proyekmu masuk Direktori Proyek di CodeIn City.",
+        "Simpan kunci upload baik-baik dan jangan dibagikan ke orang lain.",
+        "Aturan rumah proyek: https://rumah.codeinhub.my.id/aturan"
+      ]
+    },
+    "full": {
+      "judul": "Panduan Hosting Full (Backend + Database)",
+      "ringkas": "Untuk aplikasi yang punya server sendiri (Node.js, Python, atau PHP) dan database.",
+      "runtime": {
+        "node": "Kodemu ada di folder app. Kalau ada package.json, dependensi dipasang otomatis dan skrip \"start\" dijalankan (atau server.js).",
+        "python": "Kodemu ada di folder app. Kalau ada requirements.txt, dependensi dipasang otomatis. Yang dijalankan: app.py.",
+        "php": "Kodemu ada di folder app. Kalau ada folder public, itu yang dilayani PHP. Untuk Laravel, sertakan folder vendor/ di unggahanmu."
+      },
+      "db": {
+        "sqlite": "Database SQLite: file /data/app.db (folder data bersifat permanen).",
+        "mariadb": "Database MariaDB: kredensialnya sudah ada di environment aplikasi (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS)."
+      },
+      "aturan": [
+        "Aplikasi wajib mendengarkan di 0.0.0.0 pada port dari variabel PORT (8000).",
+        "Log aplikasi ada di data/app.log.",
+        "Setiap file berubah, aplikasi mulai ulang otomatis.",
+        "Untuk Laravel (PHP), folder vendor/ wajib disertakan saat unggah.",
+        "PHP hanya mendukung SQLite (MariaDB tersedia untuk Node.js dan Python).",
+        "WebSocket belum didukung, dan kuota disk mengikuti paketmu.",
+        "Ganti sandi dengan minta ke admin kalau lupa. Simpan sandi File Browser baik-baik dan jangan dibagikan.",
+        "Aturan rumah proyek: https://rumah.codeinhub.my.id/aturan"
+      ]
+    }
+  },
+  /* PANDUAN_HOSTING_AKHIR */
   // Alamat layanan "ramai" (pengunjung lain dan obrolan, lihat js/ramai.js dan bagian "Layanan ramai" di README). Kosongkan untuk mematikan.
   live: "wss://live.codeinhub.my.id",
   // Login warga (Firebase Authentication, hanya login Google). Isinya disalin dari Firebase Console > Project settings > Your apps.
