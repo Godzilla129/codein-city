@@ -6,7 +6,8 @@
      POST /api/rumah/ajukan   -> pendaftaran hosting, khusus warga yang login (js/akun.js); admin menyetujui di /admin,
                                  lalu mengirim kunci upload (statis) atau akses server (full). Pengajuan memuat jenis hosting:
                                  tipe "statis" (default) atau "full" (backend + database) dengan runtime node|python|php
-                                 dan db sqlite|mariadb (PHP hanya dengan SQLite)
+                                 dan db sqlite|mariadb, plus opsional github (pemilik/repo atau link) dan gh_cabang:
+                                 saat disetujui, server langsung ditarik dari repo itu dan deploy key dikirim bersama aksesnya
    Situs proyeknya sendiri disajikan oleh layanan CodeIn Rumah di https://<nama>.codeinhub.my.id. */
 
 const RumahProyek = (() => {
@@ -22,6 +23,9 @@ const RumahProyek = (() => {
     ["php", "Ada artisan → PHP (Laravel)"],
     ["belum-tahu", "Tidak yakin → biar admin yang tentukan"],
   ];
+  // sama dengan pemeriksaan di server (services/rumah.py baca_github)
+  const POLA_GITHUB = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com[/:]|git@github\.com:)?[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}?(?:\.git)?\/?$/;
+  const POLA_CABANG = /^[A-Za-z0-9][A-Za-z0-9_./-]{0,99}$/;
   const TIPE_PILIHAN = [
     ["statis", "Situs atau halaman — HTML, CSS, JavaScript, atau hasil build React / Vue / Vite"],
     ["full", "Aplikasi yang punya server sendiri — perlu backend dan database"],
@@ -119,6 +123,10 @@ const RumahProyek = (() => {
     if (!["statis", "full", "belum-tahu"].includes(f.tipe)) return ["tipe", "Pilih bentuk proyekmu dulu."];
     if (f.tipe === "full") {
       if (!RUNTIME.some(r => r[0] === f.runtime)) return ["runtime", "Pilih bahasa proyekmu, atau pilih tidak yakin."];
+      const gh = f.github.trim(), cabang = f.gh_cabang.trim();
+      if (gh && !POLA_GITHUB.test(gh)) return ["github", "Tulis repo sebagai pemilik/nama-repo, atau tempel link GitHub-nya."];
+      if (cabang && (!POLA_CABANG.test(cabang) || cabang.includes("..") || /\/\/|\/\.|[/.]$|\.lock$/.test(cabang)))
+        return ["gh_cabang", "Nama branch belum benar. Kalau ragu, kosongkan saja (dipakai main)."];
     }
     if (!f.setuju) return ["setuju", "Centang persetujuan Aturan Rumah Proyek dulu."];
     return null;
@@ -130,7 +138,7 @@ const RumahProyek = (() => {
     if (!isian) {
       const nama = Akun.warga().nama;
       isian = {judul: "", nama: "", deskripsi: "", pemilik: nama, email: "", wa: "", website: "", setuju: false, namaDiubah: false,
-               tipe: "statis", runtime: "belum-tahu", db: "sqlite"};
+               tipe: "statis", runtime: "belum-tahu", db: "sqlite", github: "", gh_cabang: ""};
     }
     const f = isian;
     const form = el("form", "isian"), medan = {}, pesan = el("p", "pesan"); form.noValidate = true; pesan.setAttribute("role", "status");
@@ -187,7 +195,13 @@ const RumahProyek = (() => {
       lab.append(r, el("span", null, teks)); blokRuntime.append(lab);
       if (!medan.runtime) medan.runtime = r;
     }
-    wadahFull.append(blokRuntime);
+    // GitHub opsional: kalau diisi, server menarik dari repo itu setiap ada push (deploy key dikirim admin bersama akses)
+    const blokGithub = el("div");
+    blokGithub.append(
+      kolom("Repo GitHub (boleh kosong)", "github", 200, "text", "pemilik/nama-repo atau link GitHub"),
+      kolom("Branch (boleh kosong)", "gh_cabang", 100, "text", "main"),
+      el("p", "redup", "Kalau diisi, proyekmu tayang sendiri setiap kamu push ke GitHub, tanpa upload manual. Bersama akses server, admin mengirim satu kunci (deploy key) yang cukup kamu tempel sekali di Settings → Deploy keys repo itu. Repo private juga bisa."));
+    wadahFull.append(blokRuntime, blokGithub);
     tulisJenis();
     const kirim = el("button", "tbl utama", "Kirim pengajuan"); kirim.type = "submit";
     form.append(kolomJudul, kolomNama, alamat, jenis, rinciJenis, wadahFull,
@@ -206,18 +220,24 @@ const RumahProyek = (() => {
         const {namaDiubah, ...kirimkan} = f;
         if (kirimkan.tipe === "full") {
           kirimkan.db = "sqlite";
+          kirimkan.github = f.github.trim();
+          kirimkan.gh_cabang = f.gh_cabang.trim();
+          if (!kirimkan.github) { delete kirimkan.github; delete kirimkan.gh_cabang; }
         } else {
           delete kirimkan.runtime;
           delete kirimkan.db;
+          delete kirimkan.github;
+          delete kirimkan.gh_cabang;
         }
         await Akun.kirim("/api/rumah/ajukan", kirimkan);
-        const full = f.tipe === "full", belumTahu = f.tipe === "belum-tahu";
+        const full = f.tipe === "full", belumTahu = f.tipe === "belum-tahu", pakaiGithub = full && Boolean(f.github.trim());
         const alamatnya = `${f.nama}.${DOMAIN}`;
         isian = null;
         Panel.buka("Pendaftaran terkirim", [paragraf(belumTahu
           ? "Terima kasih. Admin CodeIn akan meninjau deskripsi proyekmu, menentukan paket hosting yang paling pas, lalu mengirim petunjuk aksesnya lewat kontak yang kamu isi, atau ke email akun Google-mu."
           : full
             ? "Terima kasih. Admin CodeIn akan meninjau pendaftaranmu, menyiapkan servernya, lalu mengirim alamat File Browser, pengguna, dan sandinya lewat kontak yang kamu isi, atau ke email akun Google-mu."
+              + (pakaiGithub ? " Pesannya juga memuat deploy key: tempel sekali di repo GitHub-mu, setelah itu setiap push tayang sendiri." : "")
             : "Terima kasih. Admin CodeIn akan meninjau pendaftaranmu dan mengirim kunci upload lewat kontak yang kamu isi, atau ke email akun Google-mu."),
           paragraf(belumTahu
             ? `Setelah disetujui admin, proyekmu akan tayang di ${alamatnya} dan masuk Direktori Proyek. Kamu bisa memantau status pengajuan kapan saja di panel Proyekku.`
