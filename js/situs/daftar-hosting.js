@@ -1,19 +1,16 @@
 /* CodeIn · Pendaftaran hosting dari halaman /hosting (dulu hanya lewat CodeIn City).
    Alurnya sama dengan formulir di kota dan memakai API yang sama:
-     1. Masuk dengan Google (Firebase, berkasnya baru dimuat saat dialog dibuka; sesi login ikut terbawa ke /kota)
-     2. POST /api/warga/masuk     -> warga dibuat atau dikenali; warga baru memilih nama (PUT /api/warga/profil)
+     1. Masuk dengan Google dan jadi warga (js/situs/warga.js): warga baru wajib memilih nama dulu.
+        Server juga mewajibkannya (warga.wajib_bernama), jadi tanpa akun warga pengajuan selalu ditolak.
      3. POST /api/rumah/ajukan    -> pengajuan; admin menyetujui di /admin, akses dikirim lewat kontak yang diisi
    Pemeriksaan isian sama dengan server (services/rumah.py submit); server tetap pemeriksa terakhir.
    Dialog dibuka dari tombol [data-daftar-hosting], atau otomatis kalau alamatnya /hosting#daftar. */
 (() => {
-  const {API, DOMAIN, el} = Situs;
+  const {DOMAIN, el} = Situs;
   const $ = id => document.getElementById(id);
   const dlg = $("dlg-hosting");
   if (!dlg) return;
 
-  // Kunci publik Firebase (sama dengan KOTA.firebase di js/config.js; bukan rahasia, dibatasi domain di Firebase)
-  const FIREBASE = {apiKey: "AIzaSyCkoS9aR97PURBoviTtPCdMiPqEH2IwCsM", authDomain: "codein-city.firebaseapp.com",
-    projectId: "codein-city", appId: "1:945212767826:web:39ad37be63733b26af698b"};
   const KATALOG = {php: ["8.3", "8.4", "8.5"], node: ["20", "22", "24"], python: ["3.12", "3.13", "3.14"]};   // sama dengan tenant.KATALOG
   const BAWAAN = {php: "8.4", node: "22", python: "3.13"};
   const NAMA_RT = {php: "PHP", node: "Node.js", python: "Python"};
@@ -27,14 +24,7 @@
     full: "Admin menyiapkan server khusus untuk proyekmu dan mengirim akses File Browser.",
     "belum-tahu": "Tidak apa-apa. Ceritakan proyekmu di kolom deskripsi, nanti admin yang bantu menentukan paketnya.",
   };
-  const GALAT_GOOGLE = {
-    "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "", "auth/user-cancelled": "",
-    "auth/network-request-failed": "Internet sedang putus. Coba lagi sebentar.",
-    "auth/unauthorized-domain": "Alamat ini belum diizinkan untuk login. Kabari admin CodeIn, ya.",
-    "auth/too-many-requests": "Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.",
-  };
-
-  let auth = null, siapJanji = null, warga = null, pemicu = null, namaDiubah = false;
+  let warga = null, pemicu = null, namaDiubah = false;
 
   /* ---------- tampilan: satu bagian terlihat pada satu waktu ---------- */
   const BAGIAN = ["hs-memuat", "hs-masuk", "hs-nama", "hs-form", "hs-selesai"];
@@ -45,72 +35,35 @@
   }
   function memuatTeks(t) { $("hs-memuat").textContent = t; lihat("hs-memuat"); }
 
-  /* ---------- Firebase: dimuat sekali, saat dialog pertama kali dibuka ---------- */
-  function muatSkrip(src) {
-    return new Promise((ok, gagal) => {
-      if (document.querySelector(`script[src="${src}"]`)) { ok(); return; }
-      const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => gagal(new Error(src));
-      document.head.append(s);
-    });
-  }
-  function siapkanFirebase() {
-    if (siapJanji) return siapJanji;
-    siapJanji = (async () => {
-      await muatSkrip("/vendor/firebase-app-compat.js");
-      await muatSkrip("/vendor/firebase-auth-compat.js");
-      if (!firebase.apps.length) firebase.initializeApp(FIREBASE);
-      auth = firebase.auth(); auth.languageCode = "id";
-      await new Promise(ok => { const lepas = auth.onAuthStateChanged(() => { lepas(); ok(); }); });   // sesi lama dipulihkan dulu
-    })();
-    siapJanji.catch(() => { siapJanji = null; });
-    return siapJanji;
-  }
-
-  async function minta(metode, jalur, isi) {
-    const u = auth && auth.currentUser;
-    if (!u) throw Object.assign(new Error("Masuk dulu dengan akun Google, ya."), {status: 401});
-    const r = await fetch(API + jalur, {method: metode, body: isi === undefined ? undefined : JSON.stringify(isi),
-      headers: {"Content-Type": "application/json", "X-NA": "1", Authorization: "Bearer " + await u.getIdToken()}});
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.error || `Server menolak (kode ${r.status}).`), {status: r.status});
-    return d;
-  }
-  const pesanJaringan = e => e instanceof TypeError ? "CodeIn News sedang tidak bisa dihubungi. Coba lagi sebentar." : e.message;
-
   /* ---------- langkah ---------- */
   async function mulai() {
     memuatTeks("Menyiapkan formulir…");
-    try { await siapkanFirebase(); }
+    try { await Warga.siapkan(); }
     catch (e) { memuatTeks("Formulir belum bisa dimuat. Periksa internetmu, lalu buka lagi dialog ini."); return; }
-    if (!auth.currentUser) { lihat("hs-masuk"); return; }
+    if (!Warga.adaAkun()) { lihat("hs-masuk"); return; }
     await kenaliWarga();
   }
 
   async function kenaliWarga() {
     memuatTeks("Memeriksa akunmu…");
     try {
-      warga = await minta("POST", "/api/warga/masuk", {nama: "", karakter: Math.floor(Math.random() * 12)});
+      warga = await Warga.kenali();
     } catch (e) {
-      if (e.status === 401 || e.status === 403) { await auth.signOut().catch(() => {}); $("hs-pesan-masuk").textContent = e.message; lihat("hs-masuk"); return; }
-      memuatTeks("Akunmu belum bisa diperiksa: " + pesanJaringan(e));
+      if (e.status === 401 || e.status === 403) { $("hs-pesan-masuk").textContent = e.message; lihat("hs-masuk"); return; }
+      memuatTeks("Akunmu belum bisa diperiksa: " + Warga.pesan(e));
       return;
     }
-    if (warga.perluNama) { lihat("hs-nama"); return; }
+    if (warga.perluNama) { lihat("hs-nama"); return; }      // belum jadi warga: wajib pilih nama dulu
     tampilkanFormulir();
   }
 
   async function masukGoogle() {
     const pesan = $("hs-pesan-masuk"), tombol = $("hs-btn-masuk");
     pesan.textContent = ""; tombol.disabled = true;
-    try {
-      const penyedia = new firebase.auth.GoogleAuthProvider();
-      penyedia.setCustomParameters({prompt: "select_account"});
-      await auth.signInWithPopup(penyedia);
-      await kenaliWarga();
-    } catch (e) {
-      if (e.code === "auth/popup-blocked") pesan.textContent = "Jendela login diblokir browser. Izinkan pop-up untuk codeinhub.my.id, lalu coba lagi.";
-      else pesan.textContent = e.code in GALAT_GOOGLE ? GALAT_GOOGLE[e.code] : "Belum bisa masuk: " + (e.message || e.code);
-    } finally { tombol.disabled = false; }
+    const salah = await Warga.masukGoogle();
+    tombol.disabled = false;
+    if (salah || !Warga.adaAkun()) { pesan.textContent = salah; return; }
+    await kenaliWarga();
   }
 
   async function simpanNama(ev) {
@@ -119,9 +72,9 @@
     if (nama.length < 3) { pesan.textContent = "Nama warga minimal 3 huruf."; f.elements.nama.focus(); return; }
     const btn = f.querySelector("button[type=submit]"); btn.disabled = true; pesan.textContent = "Menyimpan…";
     try {
-      warga = await minta("PUT", "/api/warga/profil", {nama, karakter: warga.karakter});
+      warga = await Warga.simpanNama(nama);
       pesan.textContent = ""; tampilkanFormulir();
-    } catch (e) { pesan.textContent = pesanJaringan(e); f.elements.nama.focus(); }
+    } catch (e) { pesan.textContent = Warga.pesan(e); f.elements.nama.focus(); }
     finally { btn.disabled = false; }
   }
 
@@ -186,7 +139,7 @@
     }
     const btn = $("hs-kirim"); btn.disabled = true; btn.textContent = "Mengirim…"; pesan.textContent = "";
     try {
-      await minta("POST", "/api/rumah/ajukan", isi);
+      await Warga.minta("POST", "/api/rumah/ajukan", isi);
       const alamat = `${isi.nama}.${DOMAIN}`;
       $("hs-selesai-teks").textContent = tipe === "full"
         ? "Admin CodeIn akan meninjau pendaftaranmu, menyiapkan servernya, lalu mengirim alamat File Browser dan aksesnya lewat kontak yang kamu isi, atau ke email akun Google-mu."
@@ -199,7 +152,7 @@
       lihat("hs-selesai");
     } catch (e) {
       if (e.status === 401) { lihat("hs-masuk"); $("hs-pesan-masuk").textContent = "Sesi login berakhir. Masuk lagi, isianmu tidak hilang."; return; }
-      pesan.textContent = "Belum terkirim: " + pesanJaringan(e);
+      pesan.textContent = "Belum terkirim: " + Warga.pesan(e);
     } finally { btn.disabled = false; btn.textContent = "Kirim pendaftaran"; }
   }
 
@@ -211,7 +164,7 @@
   form.addEventListener("submit", kirimPendaftaran);
   $("hs-nama").addEventListener("submit", simpanNama);
   $("hs-btn-masuk").addEventListener("click", masukGoogle);
-  $("hs-ganti-akun").addEventListener("click", async () => { await auth.signOut().catch(() => {}); warga = null; $("hs-pesan-masuk").textContent = ""; lihat("hs-masuk"); });
+  $("hs-ganti-akun").addEventListener("click", async () => { await Warga.keluar(); warga = null; $("hs-pesan-masuk").textContent = ""; lihat("hs-masuk"); });
 
   /* ---------- buka dan tutup ---------- */
   function buka(dari) {

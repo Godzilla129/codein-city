@@ -264,6 +264,19 @@ p{margin:0 0 1em}
 .monitor .tutup-kaca{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;background:var(--kertas-2);color:var(--tinta)}
 @media (max-width: 900px){ .detail{grid-template-columns:1fr} }
 
+/* panel pemilik di halaman proyek (domain sendiri): garis putus-putus = area kerja pemilik, bukan isi publik */
+.kelola{margin-top:28px;padding:18px 20px;border:2px dashed var(--garis);border-radius:12px;background:var(--kertas-2)}
+.kelola h2{font-size:1.25rem;margin:0 0 8px}
+.kelola-isi > p{margin:0 0 10px}
+.kelola .form-isian{gap:10px}
+.tbl.kecil{min-height:44px;padding:6px 12px;font-size:.9rem;box-shadow:0 2px 0 var(--garis)}
+.akun-kelola{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--redup)}
+.status-domain b{font-family:var(--judul);font-weight:600;overflow-wrap:anywhere}
+.dns-kelola{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0 0 12px;padding:12px 14px;background:var(--kertas);border:2px solid var(--garis);border-radius:8px}
+.dns-kelola dt{font-weight:600}
+.dns-kelola dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.dns-kelola code{font:500 .95rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;overflow-wrap:anywhere;background:var(--kertas-2);padding:2px 6px;border-radius:4px}
+
 /* ---------- acara & galeri ---------- */
 .daftar-acara{list-style:none;margin:0;padding:0;display:grid;gap:18px}
 .kartu-acara{display:grid;grid-template-columns:110px 1fr auto;gap:20px;align-items:center;padding:20px;border:2px solid var(--garis);border-radius:10px;background:var(--kertas)}

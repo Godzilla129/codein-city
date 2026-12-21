@@ -61,6 +61,7 @@
     const kota = el("a", "tbl", "Beri apresiasi di kota"); kota.href = "/kota";
     tombol.append(buka, kota);
     kiri.append(tombol);
+    if (typeof KelolaProyek !== "undefined") KelolaProyek.pasang(kiri, p);        // domain sendiri, khusus pemilik
     kanan.append(pratinjau(p));
     const grid = el("div", "detail"); grid.append(kiri, kanan);
     w.replaceChildren(grid);
