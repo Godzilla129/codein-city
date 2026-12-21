@@ -19,14 +19,7 @@
   }
   const bukaDialog = (d, dari) => { pemicu = dari; d.showModal(); };
 
-  function kalender(tgl) {
-    const t = new Date(tgl + "T00:00:00+07:00"), opsi = {timeZone: "Asia/Jakarta"};
-    const k = el("div", "kalender"); k.setAttribute("aria-hidden", "true");
-    k.append(el("b", null, t.toLocaleDateString("id-ID", {...opsi, month: "short"})),
-      el("span", null, t.toLocaleDateString("id-ID", {...opsi, day: "numeric"})),
-      el("small", null, t.toLocaleDateString("id-ID", {...opsi, weekday: "short"})));
-    return k;
-  }
+  const kalender = Situs.kalender;
 
   function kartu(a, pertama, sudahLewat) {
     const li = el("li"), c = el("article", "kartu-acara" + (pertama ? " pertama" : ""));

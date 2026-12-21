@@ -74,5 +74,15 @@ const Situs = (() => {
   }
   document.addEventListener("DOMContentLoaded", siapkanMenu);
 
-  return {API, DOMAIN, el, ambil, kirim, memuat, kosong, galat, selesai, tglPanjang, tglPendek, foto};
+  // blok tanggal bergaya kalender sobek (bulan, tanggal, hari); hiasan, tanggal lengkap selalu ada juga sebagai teks
+  function kalender(tgl) {
+    const t = new Date(tgl + "T00:00:00+07:00"), opsi = {timeZone: "Asia/Jakarta"};
+    const k = el("div", "kalender"); k.setAttribute("aria-hidden", "true");
+    k.append(el("b", null, t.toLocaleDateString("id-ID", {...opsi, month: "short"})),
+      el("span", null, t.toLocaleDateString("id-ID", {...opsi, day: "numeric"})),
+      el("small", null, t.toLocaleDateString("id-ID", {...opsi, weekday: "short"})));
+    return k;
+  }
+
+  return {API, DOMAIN, el, ambil, kirim, memuat, kosong, galat, selesai, tglPanjang, tglPendek, foto, kalender};
 })();

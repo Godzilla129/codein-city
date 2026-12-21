@@ -94,18 +94,38 @@ p{margin:0 0 1em}
 .gelap a.tbl.gelap-tbl{color:var(--kertas);border-color:var(--muda-malam);box-shadow:0 3px 0 var(--muda-malam)}
 
 /* ---------- beranda ---------- */
-.sambut{padding:48px 0 0}
-.sambut .wadah{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
-.sambut h1 em{font-style:normal;color:var(--biru)}
-.sambut .lead{font-size:1.2rem;max-width:34ch}
+/* Pembuka: judul editorial besar di kiri, ringkasan + tombol di kanan, lalu diorama kota selebar layar.
+   Diorama diperbesar tepat 2x (1x di layar sempit) supaya piksel tetap tajam dan rata; papan kecil di atasnya
+   memuat data hidup (orang di kota, cuaca Bengkulu sekarang). Tanah piksel di bawahnya jadi "lantai" halaman. */
+.sambut{padding:56px 0 0}
+.sambut-atas{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end;padding-bottom:44px}
+.sambut h1{font-size:clamp(2.7rem, 5vw + .3rem, 5rem);line-height:1.02;letter-spacing:-.02em;margin:0}
+.sambut h1 em{font-style:normal;color:var(--biru);background:linear-gradient(var(--emas), var(--emas)) 0 96% / 100% .13em no-repeat;padding-bottom:.06em}
+.sambut .lead{font-size:1.12rem;margin:0 0 16px;max-width:44ch}
 .baris-tombol{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
-.jendela-kota{position:relative;border:3px solid var(--garis);border-radius:10px;overflow:hidden;background:var(--malam);box-shadow:0 6px 0 var(--garis)}
-.jendela-kota img{display:block;width:100%;aspect-ratio:1200/380;object-fit:cover}
-.jendela-kota figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:var(--kertas);border-top:3px solid var(--garis);font-size:.95rem}
-.hidup{display:inline-flex;align-items:center;gap:8px}
-.hidup i{width:10px;height:10px;border-radius:50%;background:#2E9E5B;border:2px solid var(--garis)}
-.tanah{image-rendering:pixelated;height:44px;margin-top:40px;background:url("/assets/situs/tanah.png") 0 0 / 32px 32px repeat-x, var(--kertas-2);border-block:2px solid var(--garis)}
-@media (max-width: 860px){ .sambut .wadah{grid-template-columns:1fr} }
+.diorama{margin:0;position:relative}
+.diorama-layar{position:relative;height:clamp(240px, 30vw, 430px);overflow:hidden;background:#62A145;border-top:2px solid var(--garis)}
+.diorama-layar img{position:absolute;left:50%;top:-28px;width:2400px;min-width:100%;max-width:none;height:auto;transform:translateX(-50%)}   /* ditambat ke atas: atap dan jam menara selalu terlihat */
+.diorama figcaption{position:absolute;left:0;right:0;bottom:22px;pointer-events:none}
+.papan-kota{width:min(300px, 100%);pointer-events:auto;background:var(--kertas);border:2px solid var(--garis);border-radius:10px;box-shadow:0 4px 0 var(--garis);padding:14px 16px 16px}
+.papan-kota p{margin:0 0 6px;font-size:.97rem}
+.papan-kota .judul-papan{font:600 1.1rem var(--judul);margin-bottom:4px}
+.papan-kota .tbl{margin-top:6px}
+.hidup{display:flex;align-items:center;gap:8px}
+.hidup i{width:10px;height:10px;flex:none;border-radius:50%;background:#2E9E5B;border:2px solid var(--garis)}
+.hidup.menunggu{color:var(--redup)}
+.hidup.menunggu i{background:transparent}
+.tanah{image-rendering:pixelated;height:44px;background:url("/assets/situs/tanah.png") 0 0 / 32px 32px repeat-x, var(--kertas-2);border-block:2px solid var(--garis)}
+.sambut .tanah{border-top:0}
+@media (max-width: 900px){
+  .sambut-atas{grid-template-columns:1fr;gap:20px;padding-bottom:32px}
+  .diorama-layar img{width:1200px;top:-12px}
+}
+@media (max-width: 640px){
+  .sambut{padding-top:36px}
+  .diorama figcaption{position:relative;bottom:auto;margin-top:-34px;padding-bottom:20px}
+  .papan-kota{width:100%}
+}
 
 .pilar{display:grid;grid-template-columns:repeat(12, 1fr);gap:20px;margin-top:28px}
 .pilar a{grid-column:span 4;display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:start;text-decoration:none;color:var(--tinta);
@@ -121,31 +141,71 @@ p{margin:0 0 1em}
 @media (max-width: 960px){ .pilar a, .pilar a.besar{grid-column:span 6} }
 @media (max-width: 640px){ .pilar{grid-template-columns:1fr} .pilar a, .pilar a.besar{grid-column:auto;grid-template-columns:64px 1fr} }
 
-.sekarang{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
-.sekarang h2{margin-bottom:.3em}
-.acara-dekat{border-left:0;padding:22px;border:2px dashed var(--garis);border-radius:10px;background:var(--kertas)}
-.acara-dekat .tgl{font:600 1rem var(--judul);color:var(--redup);margin:0 0 4px}
-.foto-strip{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px}
-.foto-strip a{display:block;aspect-ratio:4/3;border:2px solid var(--garis);border-radius:8px;overflow:hidden;background:var(--kertas-2)}
-.foto-strip img{width:100%;height:100%;object-fit:cover;display:block}
-.warta{list-style:none;padding:0;margin:0}
-.warta li{padding:12px 0;border-bottom:1px dashed #CDBFAA}
-.warta li b{font-family:var(--judul);font-weight:600}
-@media (max-width: 860px){ .sekarang{grid-template-columns:1fr} }
 
-.ajak-kota{position:relative;overflow:hidden}
-.ajak-kota .wadah{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:center}
-.ajak-kota img{border:3px solid #0B0E1E;border-radius:10px;display:block;width:100%}
-.ajak-kota ul{padding-left:1.2em;margin:0 0 1.2em}
-.ajak-kota li{margin-bottom:6px}
-@media (max-width: 860px){ .ajak-kota .wadah{grid-template-columns:1fr} }
+/* Sekarang di CodeIn: tiga panel berbeda bentuk (tiket acara, papan warta, mozaik foto) supaya terbaca sebagai
+   tiga jenis kabar, bukan tiga kartu kembar. */
+.sekarang{background:var(--kertas-2);border-block:2px solid var(--garis)}
+.sekarang-grid{display:grid;grid-template-columns:5fr 4fr 3fr;gap:28px;margin-top:22px;align-items:start}
+.label-panel{font:600 1rem var(--judul);color:var(--redup);margin:0 0 10px}
+.acara-dekat{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:start;padding:20px;border:2px dashed var(--garis);border-radius:12px;background:var(--kertas)}
+.acara-dekat .kalender{grid-row:span 5;width:88px}
+.acara-dekat h3{font-size:1.3rem;margin:0}
+.acara-dekat p{margin:0}
+.acara-dekat .tgl{font:600 .95rem var(--judul);color:var(--redup)}
+.acara-dekat .kursi{font-weight:600}
+.acara-dekat .tbl{justify-self:start;margin-top:8px}
+.warta{list-style:none;margin:0;padding:2px 18px;background:var(--kertas);border:2px solid var(--garis);border-radius:12px}
+.warta li{padding:12px 0;border-bottom:1px dashed #CDBFAA}
+.warta li:last-child{border-bottom:0}
+.warta li b{display:block;font:600 1rem var(--judul)}
+.foto-strip{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foto-strip a{display:block;aspect-ratio:1;border:2px solid var(--garis);border-radius:8px;overflow:hidden;background:var(--kertas)}
+.foto-strip a:first-child{grid-column:span 2;aspect-ratio:16/10}
+.foto-strip img{width:100%;height:100%;object-fit:cover;display:block}
+.panel-foto .lanjut{margin:12px 0 0}
+@media (max-width: 1000px){ .sekarang-grid{grid-template-columns:1fr 1fr} .panel-acara{grid-column:1 / -1} }
+@media (max-width: 640px){
+  .sekarang-grid{grid-template-columns:1fr}
+  .acara-dekat{grid-template-columns:1fr}
+  .acara-dekat .kalender{grid-row:auto;width:auto;display:flex;align-items:baseline;gap:8px;justify-self:start;padding-right:10px}
+  .acara-dekat .kalender b{padding:6px 10px}
+  .acara-dekat .kalender span{font-size:1.3rem;padding:0}
+  .acara-dekat .kalender small{padding:0}
+}
+
+/* Ajakan masuk kota: kota malam selebar layar (2x, tajam), teks di kartu malam yang pekat sehingga kontras tidak
+   bergantung pada gambar di belakangnya. */
+.ajak-kota{position:relative;overflow:hidden;min-height:540px;display:flex;align-items:center}
+.ajak-latar{position:absolute;inset:0;background:#0F1328}
+.ajak-latar img{position:absolute;left:64%;top:50%;width:2400px;max-width:none;height:auto;transform:translate(-50%, -50%)}
+.ajak-kota .wadah{position:relative;padding:64px 0}
+.kartu-malam{max-width:520px;background:var(--malam);border:3px solid #0B0E1E;border-radius:12px;box-shadow:0 6px 0 #0B0E1E;padding:30px 32px}
+.kartu-malam ul{padding-left:1.2em;margin:0 0 1.2em}
+.kartu-malam li{margin-bottom:6px}
+.kartu-malam .catatan{margin:14px 0 0}
+@media (max-width: 760px){
+  .ajak-kota{display:block;min-height:0}
+  .ajak-latar{position:relative;inset:auto;height:220px}
+  .ajak-latar img{left:50%;width:1200px}
+  .ajak-kota .wadah{padding:0 0 44px}
+  .kartu-malam{margin-top:-48px;padding:22px 20px}
+}
 
 /* ---------- kaki ---------- */
-.kaki{padding:40px 0 48px;border-top:2px solid var(--garis);background:var(--kertas-2)}
-.kaki .wadah{display:flex;flex-wrap:wrap;gap:24px 48px;justify-content:space-between;align-items:flex-start}
-.kaki p{margin:0;max-width:44ch}
-.kaki ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
-.kaki a{display:inline-flex;min-height:44px;align-items:center}
+/* Deretan gedung kota berdiri di atas tanah piksel: penutup yang sama di setiap halaman. */
+.kaki{border-top:2px solid var(--garis);background:var(--kertas-2);padding:0 0 32px}
+.kaki-kota{display:flex;justify-content:center;align-items:flex-end;gap:clamp(8px, 2vw, 30px);padding-top:36px;overflow:hidden;background:var(--kertas)}
+.kaki-kota img{flex:none;display:block;width:auto;height:auto}
+.kaki .tanah{height:26px;background-size:26px 26px;border-top:2px solid var(--garis);border-bottom:2px solid var(--garis)}
+.kaki-isi{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:28px 40px;padding-top:32px}
+.merek-kaki{display:flex;align-items:center;gap:10px;font:600 1.35rem var(--judul);margin:0 0 8px}
+.merek-kaki img{width:40px}
+.merek-kaki b{color:var(--biru);font-weight:600}
+.kaki-merek p:last-child{margin:0;color:var(--redup)}
+.kaki h2{font:600 1rem var(--judul);color:var(--redup);margin:0 0 4px}
+.kaki ul{list-style:none;margin:0;padding:0}
+.kaki li a{display:inline-flex;min-height:44px;align-items:center}
+@media (max-width: 640px){ .kaki-isi{grid-template-columns:1fr 1fr} .kaki-merek{grid-column:1 / -1} .kaki-kota{padding-top:24px} }
 
 /* ---------- status data (memuat / kosong / galat) ---------- */
 .status-data{padding:18px;border:2px dashed #B9A88F;border-radius:10px;color:var(--redup);background:var(--kertas)}

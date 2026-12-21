@@ -1,11 +1,12 @@
 /* CodeIn · Beranda. Semua isi dinamis dari API publik CodeIn News; kalau tidak ada data, bagian itu jujur bilang kosong.
    - /api/kota/ramai   jumlah orang di kota sekarang (null = layanan obrolan mati: keterangannya disembunyikan)
+   - /api/cuaca        cuaca Bengkulu sekarang untuk papan diorama
    - /api/rumah        jumlah proyek tayang (hanya angka sungguhan)
    - /api/acara        acara terdekat yang masih buka
    - /api/kota/warta   tiga butir warta kota dari data kemarin
    - /api/galeri-komunitas/album  foto kegiatan terbaru */
 (() => {
-  const {el, ambil, memuat, kosong, galat, selesai, tglPanjang, foto} = Situs;
+  const {el, ambil, memuat, kosong, galat, selesai, tglPanjang, foto, kalender} = Situs;
   const $ = id => document.getElementById(id);
 
   // pratinjau kota siang atau malam sesuai jam WIB (sama dengan gerbang kota)
@@ -20,9 +21,18 @@
       const d = await ambil("/api/kota/ramai", 6000);
       if (typeof d.orang === "number") {
         $("ramai-teks").textContent = d.orang === 0 ? "Kota sedang sepi" : `${d.orang} orang di kota sekarang`;
-        $("ramai").hidden = false;
+        $("ramai").classList.remove("menunggu");
       }
-    } catch (e) { /* layanan ramai tidak wajib: keterangan tetap tersembunyi */ }
+    } catch (e) { /* layanan ramai tidak wajib */ }
+    if ($("ramai").classList.contains("menunggu")) $("ramai").style.visibility = "hidden";   // tetap memegang tempatnya: papan tidak melompat
+  }
+
+  // cuaca Bengkulu sekarang (data Open-Meteo lewat CodeIn News); gagal = kalimat bawaan tetap tampil
+  async function cuaca() {
+    try {
+      const d = await ambil("/api/cuaca", 6000);
+      if (d && d.teks && Number.isFinite(d.suhu)) $("cuaca-sapa").textContent = `Bengkulu sekarang ${String(d.teks).toLowerCase()}, ${Math.round(d.suhu)}°C. Cuaca di kota ikut berubah.`;
+    } catch (e) { /* biarkan kalimat bawaan */ }
   }
 
   async function jumlahProyek() {
@@ -46,7 +56,7 @@
         return;
       }
       const kotak = el("article", "acara-dekat");
-      kotak.append(el("p", "tgl", [tglPanjang(a.tanggal), a.jam].filter(Boolean).join(", ")), el("h3", null, a.judul));
+      kotak.append(kalender(a.tanggal), el("p", "tgl", [tglPanjang(a.tanggal), a.jam].filter(Boolean).join(", ")), el("h3", null, a.judul));
       if (a.ringkas) kotak.append(el("p", null, a.ringkas));
       if (a.tempat) kotak.append(el("p", "redup", a.tempat));
       const kursi = a.kuota ? (a.sisa === 0 ? "Kursi sudah penuh" : `Sisa ${a.sisa} dari ${a.kuota} kursi`) : (a.buka ? "Pendaftaran terbuka" : "Pendaftaran ditutup");
@@ -96,5 +106,5 @@
     }
   }
 
-  ramai(); jumlahProyek(); acaraDekat(); warta(); fotoTerbaru();
+  ramai(); cuaca(); jumlahProyek(); acaraDekat(); warta(); fotoTerbaru();
 })();

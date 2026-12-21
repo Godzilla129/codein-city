@@ -1,0 +1,8 @@
+/* Huruf CodeIn disimpan sendiri (dulu dari Google Fonts): tanpa sambungan ke pihak ketiga, bisa disimpan lama di cache,
+   dan halaman tidak menunggu fonts.googleapis.com. Hanya subset latin (cukup untuk bahasa Indonesia dan Inggris).
+   Fredoka: judul, rupa membulat yang sama dengan papan nama di CodeIn City. IBM Plex Sans Condensed: teks, sama dengan UI kota.
+   Lisensi kedua huruf: SIL Open Font License 1.1 (lihat assets/font/LISENSI-*.txt). */
+@font-face{font-family:"Fredoka";font-style:normal;font-weight:300 700;font-display:swap;src:url("/assets/font/fredoka-latin-var.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:400;font-display:swap;src:url("/assets/font/plex-cond-latin-400.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:500;font-display:swap;src:url("/assets/font/plex-cond-latin-500.woff2") format("woff2")}
+@font-face{font-family:"IBM Plex Sans Condensed";font-style:normal;font-weight:600;font-display:swap;src:url("/assets/font/plex-cond-latin-600.woff2") format("woff2")}

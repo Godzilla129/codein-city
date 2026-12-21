@@ -13,16 +13,16 @@
 <meta name="theme-color" content="#FCF8F1">
 <link rel="icon" href="/assets/ikon.png">
 <link rel="apple-touch-icon" href="/assets/ikon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://news.codeinhub.my.id" crossorigin>
+<link rel="preload" href="/assets/font/fredoka-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/font.css">
 <link rel="stylesheet" href="/css/situs.css">
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
 <header class="kepala">
   <div class="wadah">
-    <a class="merek" href="/"><img src="/assets/logo/codein-logo.png" alt="" width="235" height="212"><span>Code<b>In</b></span></a>
+    <a class="merek" href="/"><img src="/assets/situs/logo-68.png" alt="" width="68" height="61"><span>Code<b>In</b></span></a>
     <button type="button" class="tbl btn-menu" id="btn-menu" aria-expanded="false" aria-controls="nav-utama">Menu</button>
     <nav class="nav" id="nav-utama" aria-label="Halaman utama">
       <a href="/" aria-current="page">Beranda</a>
@@ -37,24 +37,29 @@
 
 <main id="isi">
   <section class="sambut" aria-labelledby="judul-utama">
-    <div class="wadah">
-      <div>
-        <h1 id="judul-utama">Belajar teknologi bareng, <em>dari Bengkulu.</em></h1>
-        <p class="lead">CodeIn adalah komunitas untuk siapa saja yang mau belajar jaringan komputer, pemrograman, sampai pasar modal. Kami ketemu lewat sharing session, menayangkan proyek anggota secara gratis, dan punya kota virtual sendiri.</p>
+    <div class="wadah sambut-atas">
+      <h1 id="judul-utama">Masuk, belajar, <em>tumbuh bareng.</em></h1>
+      <div class="sambut-isi">
+        <p class="lead">Komunitas teknologi di Bengkulu untuk siapa saja yang mau belajar jaringan, pemrograman, sampai pasar modal. Ketemu di sharing session, tayangkan proyekmu gratis di server komunitas, dan nongkrong di kota piksel kita sendiri.</p>
         <div class="baris-tombol">
           <a class="tbl utama" href="/acara">Lihat acara terdekat</a>
           <a class="tbl" href="/hosting">Tayangkan proyekmu gratis</a>
         </div>
       </div>
-      <figure class="jendela-kota">
-        <img id="pratinjau" class="px" src="/assets/pratinjau-kota.png" alt="Alun-alun CodeIn City: menara jam di tengah, taman, dan jalan setapak bergaya piksel." width="1200" height="380">
-        <figcaption>
-          <span class="hidup" id="ramai" hidden><i aria-hidden="true"></i><span id="ramai-teks"></span></span>
-          <span id="cuaca-sapa">Cuaca di kota mengikuti cuaca asli Kota Bengkulu.</span>
-          <a href="/kota">Main ke kota</a>
-        </figcaption>
-      </figure>
     </div>
+    <figure class="diorama">
+      <div class="diorama-layar">
+        <img id="pratinjau" class="px" src="/assets/pratinjau-kota.png" alt="Alun-alun CodeIn City: menara jam di tengah, taman, dan jalan setapak bergaya piksel." width="1200" height="380" fetchpriority="high">
+      </div>
+      <figcaption class="wadah">
+        <div class="papan-kota">
+          <p class="judul-papan">CodeIn City</p>
+          <p class="hidup menunggu" id="ramai"><i aria-hidden="true"></i><span id="ramai-teks">Mengecek keramaian kota…</span></p>
+          <p id="cuaca-sapa">Cuaca di kota mengikuti cuaca asli Bengkulu.</p>
+          <a class="tbl" href="/kota">Main ke kota</a>
+        </div>
+      </figcaption>
+    </figure>
     <div class="tanah" aria-hidden="true"></div>
   </section>
 
@@ -63,7 +68,7 @@
       <h2 id="judul-kerja" class="jalan">Yang kami kerjakan</h2>
       <div class="pilar">
         <a class="besar" href="/hosting">
-          <img class="px" src="/assets/situs/rumah-proyek.png" alt="" width="112" height="106">
+          <img class="px" src="/assets/situs/rumah-proyek.png" alt="" width="112" height="106" loading="lazy">
           <div>
             <h3>Hosting proyek gratis</h3>
             <p>Situs dan aplikasi anggota tayang di alamat <b>nama.codeinhub.my.id</b>. Bisa situs statis, bisa juga backend Node.js, Python, atau PHP lengkap dengan database. Proyekmu juga bisa memakai domain sendiri.</p>
@@ -71,7 +76,7 @@
           </div>
         </a>
         <a href="/acara">
-          <img class="px" src="/assets/situs/galeri-komunitas.png" alt="" width="96" height="126">
+          <img class="px" src="/assets/situs/galeri-komunitas.png" alt="" width="96" height="126" loading="lazy">
           <div>
             <h3>Sharing session</h3>
             <p>Belajar jaringan, MikroTik, dan coding dari dasar, tatap muka. Pendaftarannya terbuka, tanpa akun.</p>
@@ -79,7 +84,7 @@
           </div>
         </a>
         <a href="/galeri-investasi">
-          <img class="px" src="/assets/situs/galeri-investasi.png" alt="" width="96" height="130">
+          <img class="px" src="/assets/situs/galeri-investasi.png" alt="" width="96" height="130" loading="lazy">
           <div>
             <h3>Galeri Investasi</h3>
             <p>Sekolah Pasar Modal lima pertemuan bersama Galeri Investasi BEI FT: dari peran BEI dan OJK sampai cara mengenali investasi bodong.</p>
@@ -87,7 +92,7 @@
           </div>
         </a>
         <a href="https://news.codeinhub.my.id/" rel="noopener">
-          <img class="px" src="/assets/situs/gedung-news.png" alt="" width="176" height="130">
+          <img class="px" src="/assets/situs/gedung-news.png" alt="" width="176" height="130" loading="lazy">
           <div>
             <h3>CodeIn News</h3>
             <p>Rangkuman kabar teknologi dan ekonomi setiap hari, bisa dibaca tanpa login.</p>
@@ -98,26 +103,33 @@
     </div>
   </section>
 
-  <section class="bagian rapat" aria-labelledby="judul-sekarang" style="background:var(--kertas-2);border-block:2px solid var(--garis)">
-    <div class="wadah sekarang">
-      <div>
-        <h2 id="judul-sekarang" class="jalan">Sekarang di CodeIn</h2>
-        <div id="acara-dekat" aria-live="polite"></div>
-        <h3 style="margin-top:28px">Warta kota</h3>
-        <div id="warta" aria-live="polite"></div>
-      </div>
-      <div>
-        <h3>Foto kegiatan terbaru</h3>
-        <div id="foto-terbaru" aria-live="polite"></div>
-        <p style="margin-top:12px"><a href="/acara#galeri">Semua album kegiatan</a></p>
+  <section class="bagian sekarang" aria-labelledby="judul-sekarang">
+    <div class="wadah">
+      <h2 id="judul-sekarang" class="jalan">Sekarang di CodeIn</h2>
+      <div class="sekarang-grid">
+        <div class="panel-acara">
+          <h3 class="label-panel">Acara terdekat</h3>
+          <div id="acara-dekat" aria-live="polite"></div>
+        </div>
+        <div class="panel-warta">
+          <h3 class="label-panel">Warta kota kemarin</h3>
+          <div id="warta" aria-live="polite"></div>
+        </div>
+        <div class="panel-foto">
+          <h3 class="label-panel">Foto kegiatan</h3>
+          <div id="foto-terbaru" aria-live="polite"></div>
+          <p class="lanjut"><a href="/acara#galeri">Semua album kegiatan</a></p>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="bagian gelap ajak-kota" aria-labelledby="judul-kota">
+  <section class="gelap ajak-kota" aria-labelledby="judul-kota">
+    <div class="ajak-latar" aria-hidden="true">
+      <img class="px" src="/assets/pratinjau-kota-malam.png" alt="" width="1200" height="380" loading="lazy">
+    </div>
     <div class="wadah">
-      <img class="px" src="/assets/pratinjau-kota-malam.png" alt="CodeIn City di malam hari, lampu jalan menyala di sekitar menara jam." width="1200" height="380" loading="lazy">
-      <div>
+      <div class="kartu-malam">
         <h2 id="judul-kota">Main ke CodeIn City</h2>
         <p>Kota piksel tempat anggota CodeIn tinggal. Masuk dengan akun Google, pilih karakter, lalu:</p>
         <ul>
@@ -129,21 +141,48 @@
         <div class="baris-tombol">
           <a class="tbl utama" href="/kota">Masuk CodeIn City</a>
         </div>
-        <p class="redup" style="margin-top:14px">Belum mau login? Di gerbang kota ada pilihan Intip kota untuk melihat-lihat dulu.</p>
+        <p class="redup catatan">Belum mau login? Di gerbang kota ada pilihan Intip kota untuk melihat-lihat dulu.</p>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="kaki">
-  <div class="wadah">
-    <p><b>CodeIn</b>, komunitas teknologi dari Bengkulu. Get in, Learn and Grow with CodeIn.</p>
-    <ul aria-label="Tautan CodeIn">
-      <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
-      <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
-      <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
-      <li><a href="/kota">CodeIn City</a></li>
-    </ul>
+  <div class="kaki-kota" aria-hidden="true">
+    <img class="px" src="/assets/situs/rumah-0.png" alt="" width="96" height="106" loading="lazy">
+    <img class="px" src="/assets/situs/warkop.png" alt="" width="112" height="102" loading="lazy">
+    <img class="px" src="/assets/situs/gedung-news.png" alt="" width="176" height="130" loading="lazy">
+    <img class="px" src="/assets/situs/menara-jam.png" alt="" width="64" height="160" loading="lazy">
+    <img class="px" src="/assets/situs/gedung-markas.png" alt="" width="144" height="124" loading="lazy">
+    <img class="px" src="/assets/situs/galeri-komunitas.png" alt="" width="96" height="126" loading="lazy">
+    <img class="px" src="/assets/situs/galeri-investasi.png" alt="" width="96" height="130" loading="lazy">
+    <img class="px" src="/assets/situs/rumah-proyek.png" alt="" width="112" height="106" loading="lazy">
+    <img class="px" src="/assets/situs/rumah-2.png" alt="" width="96" height="106" loading="lazy">
+  </div>
+  <div class="tanah" aria-hidden="true"></div>
+  <div class="wadah kaki-isi">
+    <div class="kaki-merek">
+      <p class="merek-kaki"><img src="/assets/situs/logo-68.png" alt="" width="68" height="61" loading="lazy"><span>Code<b>In</b></span></p>
+      <p>Komunitas teknologi di Bengkulu.<br>Get in, Learn and Grow with CodeIn.</p>
+    </div>
+    <nav aria-label="Halaman CodeIn">
+      <h2>Halaman</h2>
+      <ul>
+        <li><a href="/">Beranda</a></li>
+        <li><a href="/hosting">Hosting</a></li>
+        <li><a href="/acara">Acara &amp; Galeri</a></li>
+        <li><a href="/galeri-investasi">Galeri Investasi</a></li>
+        <li><a href="/kota">CodeIn City</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Tautan komunitas">
+      <h2>Komunitas</h2>
+      <ul>
+        <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
+        <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
+        <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
+      </ul>
+    </nav>
   </div>
 </footer>
 

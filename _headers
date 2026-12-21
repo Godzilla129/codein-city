@@ -8,4 +8,12 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=15552000
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://news.codeinhub.my.id; connect-src 'self' https://cloudflareinsights.com https://news.codeinhub.my.id wss://live.codeinhub.my.id https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://codein-city.firebaseapp.com https://accounts.google.com https://*.codeinhub.my.id; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://news.codeinhub.my.id; connect-src 'self' https://cloudflareinsights.com https://news.codeinhub.my.id wss://live.codeinhub.my.id https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://codein-city.firebaseapp.com https://accounts.google.com https://*.codeinhub.my.id; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Huruf (nama file tidak pernah berubah isinya; ganti huruf = ganti nama file) boleh disimpan setahun.
+/assets/font/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Gambar halaman profil: sehari, supaya pergantian gambar tetap cepat sampai ke pengunjung.
+/assets/situs/*
+  Cache-Control: public, max-age=86400

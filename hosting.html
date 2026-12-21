@@ -10,16 +10,16 @@
 <meta property="og:image" content="https://codeinhub.my.id/assets/og.png">
 <meta name="theme-color" content="#FCF8F1">
 <link rel="icon" href="/assets/ikon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://news.codeinhub.my.id" crossorigin>
+<link rel="preload" href="/assets/font/fredoka-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/font.css">
 <link rel="stylesheet" href="/css/situs.css">
 </head>
 <body>
 <a class="lewati" href="#isi">Langsung ke isi</a>
 <header class="kepala">
   <div class="wadah">
-    <a class="merek" href="/"><img src="/assets/logo/codein-logo.png" alt="" width="235" height="212"><span>Code<b>In</b></span></a>
+    <a class="merek" href="/"><img src="/assets/situs/logo-68.png" alt="" width="68" height="61"><span>Code<b>In</b></span></a>
     <button type="button" class="tbl btn-menu" id="btn-menu" aria-expanded="false" aria-controls="nav-utama">Menu</button>
     <nav class="nav" id="nav-utama" aria-label="Halaman utama">
       <a href="/">Beranda</a>
@@ -109,14 +109,41 @@
 </main>
 
 <footer class="kaki">
-  <div class="wadah">
-    <p><b>CodeIn</b>, komunitas teknologi dari Bengkulu. Get in, Learn and Grow with CodeIn.</p>
-    <ul aria-label="Tautan CodeIn">
-      <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
-      <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
-      <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
-      <li><a href="/kota">CodeIn City</a></li>
-    </ul>
+  <div class="kaki-kota" aria-hidden="true">
+    <img class="px" src="/assets/situs/rumah-0.png" alt="" width="96" height="106" loading="lazy">
+    <img class="px" src="/assets/situs/warkop.png" alt="" width="112" height="102" loading="lazy">
+    <img class="px" src="/assets/situs/gedung-news.png" alt="" width="176" height="130" loading="lazy">
+    <img class="px" src="/assets/situs/menara-jam.png" alt="" width="64" height="160" loading="lazy">
+    <img class="px" src="/assets/situs/gedung-markas.png" alt="" width="144" height="124" loading="lazy">
+    <img class="px" src="/assets/situs/galeri-komunitas.png" alt="" width="96" height="126" loading="lazy">
+    <img class="px" src="/assets/situs/galeri-investasi.png" alt="" width="96" height="130" loading="lazy">
+    <img class="px" src="/assets/situs/rumah-proyek.png" alt="" width="112" height="106" loading="lazy">
+    <img class="px" src="/assets/situs/rumah-2.png" alt="" width="96" height="106" loading="lazy">
+  </div>
+  <div class="tanah" aria-hidden="true"></div>
+  <div class="wadah kaki-isi">
+    <div class="kaki-merek">
+      <p class="merek-kaki"><img src="/assets/situs/logo-68.png" alt="" width="68" height="61" loading="lazy"><span>Code<b>In</b></span></p>
+      <p>Komunitas teknologi di Bengkulu.<br>Get in, Learn and Grow with CodeIn.</p>
+    </div>
+    <nav aria-label="Halaman CodeIn">
+      <h2>Halaman</h2>
+      <ul>
+        <li><a href="/">Beranda</a></li>
+        <li><a href="/hosting">Hosting</a></li>
+        <li><a href="/acara">Acara &amp; Galeri</a></li>
+        <li><a href="/galeri-investasi">Galeri Investasi</a></li>
+        <li><a href="/kota">CodeIn City</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Tautan komunitas">
+      <h2>Komunitas</h2>
+      <ul>
+        <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
+        <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
+        <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
+      </ul>
+    </nav>
   </div>
 </footer>
 
