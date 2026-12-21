@@ -130,8 +130,17 @@
 
     <form id="hs-form" class="form-isian" hidden novalidate>
       <p class="redup" id="hs-sapa"></p>
+      <fieldset>
+        <legend>Situsmu mau tayang di alamat apa?</legend>
+        <label class="pilih"><input type="radio" name="alamat" value="codein" checked> <span><b>Alamat gratis dari CodeIn</b>, misalnya namaproyek.codeinhub.my.id. Paling gampang, tidak perlu atur apa-apa.</span></label>
+        <label class="pilih"><input type="radio" name="alamat" value="sendiri"> <span><b>Domain milikmu sendiri</b>, misalnya app.domainmu.com. Kamu perlu punya domainnya dan bisa mengatur DNS-nya.</span></label>
+      </fieldset>
+      <div id="hs-domain" class="form-isian" hidden>
+        <label>Domain kamu <input type="text" name="domain" maxlength="120" placeholder="app.domainmu.com" spellcheck="false" autocomplete="off" inputmode="url"></label>
+        <p class="redup">Pakai subdomain, misalnya app.domainmu.com atau www.domainmu.com (domain utamanya saja belum bisa). Setelah pendaftaran disetujui, admin mengirim satu record CNAME untuk kamu pasang, dan HTTPS-nya otomatis. Gratis.</p>
+      </div>
       <label>Nama proyek <input type="text" name="judul" maxlength="28" placeholder="Maksimal 28 huruf"></label>
-      <label>Subdomain <input type="text" name="nama" maxlength="20" placeholder="huruf kecil, angka, tanda minus" spellcheck="false" autocomplete="off"></label>
+      <label><span id="hs-label-sub">Subdomain</span> <input type="text" name="nama" maxlength="20" placeholder="huruf kecil, angka, tanda minus" spellcheck="false" autocomplete="off"></label>
       <p class="redup alamat-hs" id="hs-alamat">Alamat situsmu: namaproyek.codeinhub.my.id</p>
       <fieldset>
         <legend>Proyekmu bentuknya apa?</legend>

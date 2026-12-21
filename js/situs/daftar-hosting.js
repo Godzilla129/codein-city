@@ -82,8 +82,17 @@
   const form = $("hs-form"), m = form.elements;
   const jadikanNama = t => t.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20).replace(/-+$/, "");
   const nilai = n => (form.querySelector(`input[name=${n}]:checked`) || {}).value;
+  const bersihkanDomain = v => v.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, "");
 
-  function tulisAlamat() { $("hs-alamat").textContent = `Alamat situsmu: ${m.nama.value || "namaproyek"}.${DOMAIN}`; }
+  const pakaiDomain = () => nilai("alamat") === "sendiri";
+  function tulisAlamat() {
+    const sub = `${m.nama.value || "namaproyek"}.${DOMAIN}`, dom = bersihkanDomain(m.domain.value);
+    $("hs-domain").hidden = !pakaiDomain();
+    $("hs-label-sub").textContent = pakaiDomain() ? "Alamat cadangan di codeinhub.my.id" : "Subdomain";
+    $("hs-alamat").textContent = pakaiDomain()
+      ? `Alamat situsmu: ${dom || "app.domainmu.com"}, dan cadangannya ${sub}`
+      : `Alamat situsmu: ${sub}`;
+  }
   function tulisJenis() {
     const tipe = nilai("tipe"), rt = nilai("runtime");
     $("hs-jelas-tipe").textContent = PENJELAS[tipe] || "";
@@ -103,11 +112,16 @@
     if (!m.pemilik.value) m.pemilik.value = warga.nama;
     $("hs-pesan").textContent = "";
     tulisAlamat(); tulisJenis();
-    lihat("hs-form", m.judul);
+    lihat("hs-form", form.querySelector("input[name=alamat]:checked"));
   }
 
   function periksa() {
     const judul = m.judul.value.trim(), nama = m.nama.value, email = m.email.value.trim(), wa = m.wa.value.replace(/\D/g, "");
+    if (pakaiDomain()) {
+      const dom = bersihkanDomain(m.domain.value);
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dom) || dom.split(".").length < 3) return ["domain", "Tulis domainnya sebagai subdomain, misalnya app.domainmu.com."];
+      if (dom.endsWith("." + DOMAIN) || dom === DOMAIN) return ["domain", `Untuk alamat ${DOMAIN}, pilih Alamat gratis dari CodeIn saja.`];
+    }
     if (judul.length < 2) return ["judul", "Nama proyek wajib diisi (2 sampai 28 huruf)."];
     if (!POLA.test(nama)) return ["nama", "Subdomain 3 sampai 20 huruf kecil, angka, atau tanda minus, tanpa minus di awal atau akhir."];
     if (DIPESAN.has(nama)) return ["nama", "Subdomain itu dipakai CodeIn sendiri. Pilih nama lain."];
@@ -132,6 +146,7 @@
     const tipe = nilai("tipe");
     const isi = {judul: m.judul.value.trim(), nama: m.nama.value, deskripsi: m.deskripsi.value.trim(), pemilik: m.pemilik.value.trim(),
       email: m.email.value.trim(), wa: m.wa.value.trim(), website: m.website.value, setuju: true, tipe};
+    if (pakaiDomain()) isi.domain = bersihkanDomain(m.domain.value);
     if (tipe === "full") {
       isi.runtime = nilai("runtime"); isi.db = "sqlite";
       if (KATALOG[isi.runtime]) isi.versi = $("hs-versi").value;
@@ -139,16 +154,22 @@
     }
     const btn = $("hs-kirim"); btn.disabled = true; btn.textContent = "Mengirim…"; pesan.textContent = "";
     try {
-      await Warga.minta("POST", "/api/rumah/ajukan", isi);
-      const alamat = `${isi.nama}.${DOMAIN}`;
+      const jawab = await Warga.minta("POST", "/api/rumah/ajukan", isi);
+      const alamat = isi.domain || `${isi.nama}.${DOMAIN}`;
+      // server lama (sebelum v49) tidak mencatat domain: beri tahu supaya diajukan dari halaman proyek setelah tayang
+      const domainTercatat = !isi.domain || (jawab && jawab.domain_ingin);
       $("hs-selesai-teks").textContent = tipe === "full"
         ? "Admin CodeIn akan meninjau pendaftaranmu, menyiapkan servernya, lalu mengirim alamat File Browser dan aksesnya lewat kontak yang kamu isi, atau ke email akun Google-mu."
           + (isi.github ? " Pesannya juga memuat deploy key untuk repo GitHub-mu." : "")
         : tipe === "belum-tahu"
           ? "Admin CodeIn akan membaca deskripsi proyekmu, menentukan paket yang paling pas, lalu mengirim petunjuk aksesnya lewat kontak yang kamu isi."
           : "Admin CodeIn akan meninjau pendaftaranmu lalu mengirim kunci upload lewat kontak yang kamu isi, atau ke email akun Google-mu.";
-      $("hs-selesai-alamat").textContent = `Setelah tayang, alamatnya ${alamat}. Status pengajuan bisa kamu pantau di panel Proyekku di CodeIn City.`;
-      form.reset(); namaDiubah = false;
+      $("hs-selesai-alamat").textContent = !domainTercatat
+        ? `Domain ${isi.domain} belum ikut tercatat. Setelah proyekmu tayang di ${isi.nama}.${DOMAIN}, ajukan domainnya dari halaman proyekmu (Masuk sebagai pemilik).`
+        : isi.domain
+          ? `Setelah disetujui, pesan dari admin memuat satu record CNAME untuk ${isi.domain}. Begitu kamu pasang, situsmu tayang di ${isi.domain} (cadangannya ${isi.nama}.${DOMAIN}).`
+          : `Setelah tayang, alamatnya ${alamat}. Status pengajuan bisa kamu pantau di panel Proyekku di CodeIn City.`;
+      form.reset(); namaDiubah = false; tulisAlamat();
       lihat("hs-selesai");
     } catch (e) {
       if (e.status === 401) { lihat("hs-masuk"); $("hs-pesan-masuk").textContent = "Sesi login berakhir. Masuk lagi, isianmu tidak hilang."; return; }
@@ -160,7 +181,9 @@
   m.nama.addEventListener("input", () => {
     m.nama.value = m.nama.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); namaDiubah = m.nama.value !== ""; tulisAlamat();
   });
+  m.domain.addEventListener("input", tulisAlamat);
   form.addEventListener("change", ev => {
+    if (ev.target.name === "alamat") { tulisAlamat(); if (pakaiDomain()) m.domain.focus(); }
     if (ev.target.name === "tipe" || ev.target.name === "runtime") tulisJenis();
     $("hs-pesan").textContent = "";
     // pilihan bahasa dan versi muncul di bawah: gulir supaya langsung terlihat, jangan tersembunyi di bawah lipatan dialog
