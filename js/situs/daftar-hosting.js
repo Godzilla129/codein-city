@@ -160,7 +160,13 @@
   m.nama.addEventListener("input", () => {
     m.nama.value = m.nama.value.toLowerCase().replace(/[^a-z0-9-]/g, ""); namaDiubah = m.nama.value !== ""; tulisAlamat();
   });
-  form.addEventListener("change", ev => { if (ev.target.name === "tipe" || ev.target.name === "runtime") tulisJenis(); $("hs-pesan").textContent = ""; });
+  form.addEventListener("change", ev => {
+    if (ev.target.name === "tipe" || ev.target.name === "runtime") tulisJenis();
+    $("hs-pesan").textContent = "";
+    // pilihan bahasa dan versi muncul di bawah: gulir supaya langsung terlihat, jangan tersembunyi di bawah lipatan dialog
+    if (ev.target.name === "tipe" && ev.target.value === "full")
+      $("hs-full").scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  });
   form.addEventListener("submit", kirimPendaftaran);
   $("hs-nama").addEventListener("submit", simpanNama);
   $("hs-btn-masuk").addEventListener("click", masukGoogle);
