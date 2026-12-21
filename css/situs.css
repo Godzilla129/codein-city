@@ -267,6 +267,10 @@ p{margin:0 0 1em}
 /* panel pemilik di halaman proyek (domain sendiri): garis putus-putus = area kerja pemilik, bukan isi publik */
 .kelola{margin-top:28px;padding:18px 20px;border:2px dashed var(--garis);border-radius:12px;background:var(--kertas-2)}
 .kelola h2{font-size:1.25rem;margin:0 0 8px}
+.kelola h3{font-size:1.05rem;margin:14px 0 6px}
+.kelola-deploy{margin-top:18px;padding-top:4px;border-top:2px dashed var(--garis)}
+.kelola-deploy > p{margin:0 0 10px}
+.kelola-deploy code{overflow-wrap:anywhere}
 .kelola-isi > p{margin:0 0 10px}
 .kelola .form-isian{gap:10px}
 .tbl.kecil{min-height:44px;padding:6px 12px;font-size:.9rem;box-shadow:0 2px 0 var(--garis)}

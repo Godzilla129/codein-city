@@ -1,5 +1,7 @@
-/* CodeIn · kelola proyek dari halaman /hosting/<nama>: domain sendiri (custom domain), khusus pemilik.
-   Syaratnya warga CodeIn yang login dan memang pemilik proyek itu. Halaman ini hanya menampilkan; penjaganya di server:
+/* CodeIn · kelola proyek dari halaman /hosting/<nama>: domain sendiri (custom domain) dan status deploy GitHub,
+   khusus pemilik. Syaratnya warga CodeIn yang login dan memang pemilik proyek itu. Halaman ini hanya menampilkan;
+   penjaganya di server:
+     GET    /api/proyekku/<nama>          detail proyek, termasuk status deploy (404 kalau bukan pemilik)
      GET    /api/proyekku/<nama>/domain   status domain proyek (404 kalau bukan pemilik)
      POST   /api/proyekku/<nama>/domain   ajukan domain (disetujui admin, kuota dan anti-spam di server)
      DELETE /api/proyekku/<nama>/domain   batalkan pengajuan atau lepas domain
@@ -7,7 +9,7 @@
    panelnya. Selain itu yang tampil hanya ajakan kecil "Masuk sebagai pemilik". */
 const KelolaProyek = (() => {
   const {el, tglPendek} = Situs;
-  let wadah = null, isi = null, nama = "", diminta = false;
+  let wadah = null, isi = null, nama = "", diminta = false, giliran = 0;
 
   function tombol(teks, kelas, aksi) {
     const b = el("button", "tbl" + (kelas ? " " + kelas : ""), teks); b.type = "button"; b.addEventListener("click", aksi); return b;
@@ -25,7 +27,7 @@ const KelolaProyek = (() => {
   function awal(pesan) {
     wadah.hidden = false;
     const ajak = tombol("Masuk sebagai pemilik", "", masukDiminta);
-    tampil(el("p", null, "Pemilik proyek ini bisa memasang domain sendiri, misalnya app.domainmu.com, lengkap dengan HTTPS otomatis."),
+    tampil(el("p", null, "Pemilik proyek ini bisa memasang domain sendiri (misalnya app.domainmu.com, lengkap dengan HTTPS otomatis) dan melihat status deploy."),
       el("div", "baris-tombol"), ...(pesan ? [el("p", "pesan-form", pesan)] : []));
     isi.querySelector(".baris-tombol").append(ajak);
   }
@@ -72,7 +74,7 @@ const KelolaProyek = (() => {
       if (e.status === 404) {
         if (!diminta) { awal(); return; }
         const b = el("div", "baris-tombol"); b.append(tombol("Ganti akun", "", gantiAkun));
-        tampil(sapaAkun(), el("p", null, "Proyek ini bukan milik akun wargamu. Domain sendiri hanya bisa diatur pemiliknya."), b);
+        tampil(sapaAkun(), el("p", null, "Proyek ini bukan milik akun wargamu. Panel ini hanya untuk pemiliknya."), b);
         return;
       }
       if (e.status === 401 || e.status === 403) { awal(e.message); return; }
@@ -97,7 +99,7 @@ const KelolaProyek = (() => {
 
   function tulis(d) {
     const dom = d.domain, st = dom && dom.status;
-    const bagian = [sapaAkun()];
+    const bagian = [sapaAkun(), el("h3", null, "Domain sendiri")];
     const hidup = st === "menunggu" || st === "proses" || st === "aktif" || st === "hapus-tertunda";
     if (hidup) {
       const kepala = el("p", "status-domain");
@@ -136,6 +138,41 @@ const KelolaProyek = (() => {
       bagian.push(d.buka ? formulir() : el("p", "redup", "Pendaftaran domain sendiri sedang ditutup admin. Coba lagi nanti."));
     }
     tampil(...bagian);
+    muatDeploy();
+  }
+
+  /* ---------- deploy GitHub dan berkas (proyek Full) ---------- */
+  async function muatDeploy() {
+    const ke = ++giliran;
+    let p;
+    try { p = await Warga.minta("GET", `/api/proyekku/${encodeURIComponent(nama)}`); }
+    catch (e) { return; }                             // bagian tambahan: kalau gagal, panel domain tetap utuh
+    if (ke !== giliran || p.tipe !== "full") return;
+    const kotak = el("div", "kelola-deploy");
+    kotak.append(el("h3", null, "Server proyek"));
+    const g = p.server && p.server.deploy;
+    if (g) {
+      const kepala = el("p");
+      kepala.append(document.createTextNode("Deploy dari GitHub: "), el("code", null, g.repo), document.createTextNode(` · branch ${g.cabang}`));
+      kotak.append(kepala);
+      if (g.status === "menunggu-kunci") {
+        kotak.append(el("p", "pesan-form", "Deploy key belum ditambahkan di repo, atau repo tidak bisa dibaca. Kuncinya ada di pesan persetujuan dari admin CodeIn: tempel di Settings, Deploy keys repo itu, tanpa centang Allow write access."));
+      } else if (g.galat) {
+        kotak.append(el("p", "pesan-form", g.galat));
+      }
+      if (g.commit) {
+        kotak.append(el("p", "redup", `Versi yang tayang: commit ${g.commit}${g.pesan ? ` (${g.pesan})` : ""}.`
+          + (g.terakhir ? ` Diperiksa ${tglPendek(g.terakhir)}.` : "")));
+      }
+    } else {
+      kotak.append(el("p", "redup", "Proyek ini belum tersambung ke GitHub. Kode diunggah lewat File Browser."));
+    }
+    if (p.file_browser) {
+      const b = el("div", "baris-tombol"), a = el("a", "tbl", "Buka File Browser");
+      a.href = p.file_browser; a.rel = "noopener"; a.target = "_blank";
+      b.append(a); kotak.append(b);
+    }
+    isi.append(kotak);
   }
 
   function formulir() {
@@ -180,7 +217,7 @@ const KelolaProyek = (() => {
   function pasang(tempat, p) {
     nama = p.nama;
     wadah = el("section", "kelola"); wadah.setAttribute("aria-labelledby", "kelola-judul");
-    const h = el("h2", null, "Domain sendiri"); h.id = "kelola-judul";
+    const h = el("h2", null, "Kelola proyek"); h.id = "kelola-judul";
     isi = el("div", "kelola-isi"); isi.setAttribute("aria-live", "polite");
     wadah.append(h, isi);
     tempat.append(wadah);
