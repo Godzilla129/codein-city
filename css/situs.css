@@ -296,13 +296,17 @@ dialog::backdrop{background:rgba(20,24,48,.72)}
 .foto-galeri img{width:100%;height:100%;object-fit:cover;display:block}
 .form-isian{display:grid;gap:14px}
 .form-isian label, .form-isian legend{font-weight:600}
-.form-isian input[type=text], .form-isian input[type=tel], .form-isian textarea{display:block;width:100%;margin-top:4px;min-height:46px;padding:10px 12px;border:2px solid var(--garis);border-radius:8px;background:#fff;font:inherit}
+.form-isian input[type=text], .form-isian input[type=tel], .form-isian input[type=email], .form-isian select, .form-isian textarea{display:block;width:100%;margin-top:4px;min-height:46px;padding:10px 12px;border:2px solid var(--garis);border-radius:8px;background:#fff;font:inherit}
 .form-isian fieldset{border:2px solid var(--garis);border-radius:8px;padding:10px 14px}
 .form-isian .pilih{display:flex;gap:8px;align-items:center;min-height:40px;font-weight:400}
 .form-isian .pilih input{width:20px;height:20px}
 .pesan-form{font-weight:600;color:#7A2E1F;min-height:1.4em;margin:0}
 .pesan-form.ok{color:#1E6B3F}
 .jebak{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.form-isian .pilih{align-items:flex-start;padding:6px 0}
+.form-isian .pilih input{flex:none;margin-top:3px}
+.alamat-hs{margin:-6px 0 0;font-weight:600}
+#dlg-hosting{max-width:min(680px, 94vw)}
 
 /* ---------- galeri investasi ---------- */
 .kurikulum{list-style:none;margin:0;padding:0;counter-reset:p}

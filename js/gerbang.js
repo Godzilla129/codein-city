@@ -1,12 +1,8 @@
-/* CodeIn City · Gerbang CodeIn: layar sambutan setiap kali codeinhub.my.id dibuka, sebelum masuk kota.
-   Isinya: pratinjau kota (gambar siang atau malam sesuai jam WIB) dengan jumlah orang di kota dan kemajuan memuat,
-   acara terdekat, foto kegiatan terbaru, dan tiga jalan:
-     - Masuk Kota: wajib login Google (js/akun.js). Warga yang kembali cukup sekali klik, dan disapa dengan kabar buku
-       tamu rumahnya (js/bukutamu.js). Warga baru memilih nama dan karakter dulu (js/judul.js).
-     - Intip kota: lihat-lihat tanpa login sebagai tamu. Tidak bisa ngobrol atau masuk rumah warga; aksi lain yang butuh
-       akun (mancing, toko, kebun, acara, buku tamu) meminta login seperti biasa. Bilah bawah mengajak masuk.
-     - Kenali CodeIn: penjelasan komunitas.
-   Keluar dari akun membawa kembali ke gerbang. Uji otomatis di localhost boleh melewati gerbang dengan ?uji=1. */
+/* CodeIn City · Gerbang CodeIn (sejak situs profil codeinhub.my.id, layar gerbangnya tidak ditampilkan lagi).
+   Pendaftaran hosting, acara, dan penjelasan komunitas sekarang ada di halaman luar (/, /hosting, /acara). Kota dibuka
+   langsung (js/main.js): warga yang sudah login masuk sebagai warga, yang lain masuk mode Intip kota dengan bilah
+   "Masuk dengan Google". Modul ini tetap menyediakan masuk (login), mode intip, dan pesan untuk sesi yang berakhir;
+   markah gerbang di kota.html tinggal sebagai cadangan dan tidak pernah dibuka. Uji di localhost: ?uji=1, ?tamu. */
 
 const Gerbang = (() => {
   const lokal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -34,22 +30,19 @@ const Gerbang = (() => {
     g.scrollTop = 0;
     (bagian === "sambut" ? $("btn-masuk-kota") : $("tentang-judul")).focus({preventScroll: true});
   }
+  // dulu membuka layar gerbang; sekarang langsung ke kota sebagai tamu yang mengintip, pesannya (mis. sesi berakhir)
+  // tampil sebagai kabar kota
   function tampil(pesanAwal) {
-    berhentiIntip();
-    document.body.classList.add("di-gerbang");
-    $("hud").hidden = true; $("judul").hidden = true; g.hidden = false;
-    pesan.textContent = pesanAwal || ""; pesan.classList.remove("petunjuk");
-    gambarPratinjau(); tulis(); lihat("sambut");
-    // datang dari halaman Hosting (/kota?ke=hosting): tunjukkan tombol hosting. Tidak diklik otomatis, karena jendela
-    // login Google hanya boleh dibuka oleh klik pengunjung sendiri.
-    if (!pesanAwal && q.get("ke") === "hosting" && btnHosting) {
-      pesan.textContent = "Klik Hosting proyek gratis untuk membuka formulir pendaftaran. Kamu diminta masuk dengan akun Google dulu.";
-      pesan.classList.add("petunjuk");                         // warna netral: ini petunjuk, bukan galat
-      btnHosting.focus({preventScroll: true});
-    }
-    muatKabar();
-    if (!jedaRamai) { muatRamai(); jedaRamai = setInterval(() => { if (terbuka()) muatRamai(); }, 30000); }
+    tutup();
+    mulaiIntip();
+    if (pesanAwal) Kota.kabar(pesanAwal, 7000);
   }
+  // pesan untuk pengunjung: gerbang tidak terlihat, jadi selalu juga lewat kabar kota
+  function lapor(teks) {
+    pesan.textContent = teks || "";
+    if (teks) Kota.kabar(teks, teks.endsWith("…") ? 3200 : 6000);
+  }
+
   function tutup() { g.hidden = true; document.body.classList.remove("di-gerbang"); }
   const terbuka = () => !g.hidden;
 
@@ -152,12 +145,12 @@ const Gerbang = (() => {
     sibuk = true; pesan.textContent = ""; tulis();
     try {
       await Akun.tunggu();
-      if (Akun.keadaan() === "mati") { pesan.textContent = "Login warga belum dibuka. Coba lagi nanti, ya."; return; }
+      if (Akun.keadaan() === "mati") { lapor("Login warga belum dibuka. Coba lagi nanti, ya."); return; }
       if (!(Akun.keadaan() === "warga")) {
-        pesan.textContent = "Membuka jendela login Google…";
+        lapor("Membuka jendela login Google…");
         const salah = await Akun.masuk();
         pesan.textContent = "";
-        if (Akun.keadaan() !== "warga") { pesan.textContent = salah || Akun.pesan() || ""; return; }
+        if (Akun.keadaan() !== "warga") { lapor(salah || Akun.pesan() || ""); return; }
       }
       const w = Akun.warga();
       tutup();
@@ -170,13 +163,13 @@ const Gerbang = (() => {
     sibuk = true; pesan.textContent = ""; tulis();
     try {
       await Akun.tunggu();
-      if (Akun.keadaan() === "mati") { pesan.textContent = "Login warga belum dibuka. Coba lagi nanti, ya."; return; }
+      if (Akun.keadaan() === "mati") { lapor("Login warga belum dibuka. Coba lagi nanti, ya."); return; }
       if (Akun.keadaan() !== "warga") {
-        pesan.textContent = "Masuk dulu dengan akun Google untuk mendaftar hosting proyek…";
+        lapor("Masuk dulu dengan akun Google untuk mendaftar hosting proyek…");
         const salah = await Akun.masuk();
         pesan.textContent = "";
         if (Akun.keadaan() !== "warga") {
-          pesan.textContent = salah || Akun.pesan() || "Masuk dengan akun Google dulu untuk mendaftar hosting proyek.";
+          lapor(salah || Akun.pesan() || "Masuk dengan akun Google dulu untuk mendaftar hosting proyek.");
           return;
         }
       }

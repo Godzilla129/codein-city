@@ -40,7 +40,7 @@
         <p>Semua proyek anggota CodeIn jalan di server komunitas kami di Bengkulu. Situs statis disajikan langsung; aplikasi dengan backend dapat kontainer sendiri lengkap dengan database.</p>
         <p class="redup" id="ringkas-pd">Memuat isi pusat data…</p>
         <div class="baris-tombol">
-          <a class="tbl utama" href="/kota?ke=hosting">Daftarkan proyekmu</a>
+          <button type="button" class="tbl utama" data-daftar-hosting>Daftarkan proyekmu</button>
           <a class="tbl gelap-tbl" href="#direktori">Lihat proyek yang tayang</a>
         </div>
       </div>
@@ -63,12 +63,13 @@
     <div class="wadah">
       <h2 id="judul-jalan" class="jalan">Dua cara menayangkan proyek</h2>
       <p class="redup" style="max-width:62ch">Pilih jenisnya saat mendaftar. Kalau masih bingung, pilih <b>Belum tahu</b> di formulir, nanti admin bantu tentukan. Setiap pengajuan ditinjau admin CodeIn dulu, lalu akses dikirim lewat WhatsApp atau email.</p>
+      <p><button type="button" class="tbl utama" data-daftar-hosting>Isi formulir pendaftaran</button></p>
       <div class="dua-jalan">
         <article class="jalan-hosting">
           <h3>Statis</h3>
           <p>Untuk situs HTML, CSS, dan JavaScript, termasuk hasil build React, Vue, atau Vite.</p>
           <ol>
-            <li>Daftar lewat formulir hosting di CodeIn City.</li>
+            <li>Isi formulir pendaftaran di halaman ini (masuk dengan akun Google).</li>
             <li>Setelah disetujui, admin mengirim kunci upload.</li>
             <li>Unggah satu file .zip berisi situsmu di <a href="https://rumah.codeinhub.my.id" rel="noopener">rumah.codeinhub.my.id</a> (maks 25 MB). Unggahan pertama ditinjau sebelum tayang.</li>
           </ol>
@@ -107,6 +108,73 @@
     </div>
   </section>
 </main>
+
+<dialog id="dlg-hosting" aria-labelledby="dlg-hosting-judul">
+  <div class="dialog-kepala"><h2 id="dlg-hosting-judul">Daftar hosting proyek</h2><button type="button" class="tbl" data-tutup>Tutup</button></div>
+  <div class="dialog-isi">
+    <p class="status-data" id="hs-memuat" role="status">Menyiapkan formulir…</p>
+
+    <section id="hs-masuk" hidden>
+      <p>Gratis untuk anggota CodeIn. Pendaftaran memakai akun Google supaya proyekmu tercatat atas namamu, dan nanti bisa kamu pantau di panel Proyekku di CodeIn City.</p>
+      <p class="redup">Email akun Google hanya terlihat oleh admin CodeIn, dan dipakai untuk mengirim akses hosting kalau kolom kontak kamu kosongkan.</p>
+      <div class="baris-tombol"><button type="button" class="tbl utama" id="hs-btn-masuk">Masuk dengan Google</button></div>
+      <p class="pesan-form" id="hs-pesan-masuk" role="alert"></p>
+    </section>
+
+    <form id="hs-nama" class="form-isian" hidden novalidate>
+      <p>Satu langkah lagi: pilih nama wargamu. Nama ini tampil di CodeIn City dan di halaman proyekmu. Karakternya bisa kamu ganti nanti di kota.</p>
+      <label>Nama warga <input type="text" name="nama" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Nama panggilan"></label>
+      <p class="pesan-form" id="hs-pesan-nama" role="alert"></p>
+      <div class="baris-tombol"><button type="submit" class="tbl utama">Simpan nama</button></div>
+    </form>
+
+    <form id="hs-form" class="form-isian" hidden novalidate>
+      <p class="redup" id="hs-sapa"></p>
+      <label>Nama proyek <input type="text" name="judul" maxlength="28" placeholder="Maksimal 28 huruf"></label>
+      <label>Subdomain <input type="text" name="nama" maxlength="20" placeholder="huruf kecil, angka, tanda minus" spellcheck="false" autocomplete="off"></label>
+      <p class="redup alamat-hs" id="hs-alamat">Alamat situsmu: namaproyek.codeinhub.my.id</p>
+      <fieldset>
+        <legend>Proyekmu bentuknya apa?</legend>
+        <label class="pilih"><input type="radio" name="tipe" value="statis" checked> Situs atau halaman: HTML, CSS, JavaScript, atau hasil build React, Vue, Vite</label>
+        <label class="pilih"><input type="radio" name="tipe" value="full"> Aplikasi yang punya server sendiri: perlu backend dan database</label>
+        <label class="pilih"><input type="radio" name="tipe" value="belum-tahu"> Belum tahu atau bingung</label>
+      </fieldset>
+      <p class="redup" id="hs-jelas-tipe"></p>
+      <div id="hs-full" class="form-isian" hidden>
+        <fieldset>
+          <legend>Ditulis pakai apa? (lihat file di folder proyekmu)</legend>
+          <label class="pilih"><input type="radio" name="runtime" value="node"> Ada package.json: Node.js</label>
+          <label class="pilih"><input type="radio" name="runtime" value="python"> Ada requirements.txt: Python</label>
+          <label class="pilih"><input type="radio" name="runtime" value="php"> Ada artisan atau composer.json: PHP (Laravel)</label>
+          <label class="pilih"><input type="radio" name="runtime" value="belum-tahu" checked> Tidak yakin, biar admin yang tentukan</label>
+        </fieldset>
+        <label id="hs-versi-wadah" hidden>Versi <select name="versi" id="hs-versi"></select></label>
+        <label>Repo GitHub (boleh kosong) <input type="text" name="github" maxlength="200" placeholder="pemilik/nama-repo atau link GitHub" spellcheck="false" autocomplete="off"></label>
+        <label>Branch (boleh kosong) <input type="text" name="gh_cabang" maxlength="100" placeholder="main" spellcheck="false" autocomplete="off"></label>
+        <p class="redup">Kalau repo diisi, proyekmu tayang sendiri setiap kamu push ke GitHub. Bersama akses server, admin mengirim satu deploy key yang cukup kamu tempel sekali di Settings, Deploy keys. Repo private juga bisa.</p>
+      </div>
+      <label>Deskripsi singkat <input type="text" name="deskripsi" maxlength="120" placeholder="Ceritakan proyekmu (maks. 120 huruf)"></label>
+      <label>Nama kamu atau tim <input type="text" name="pemilik" maxlength="40" autocomplete="name"></label>
+      <label>Email (boleh kosong) <input type="email" name="email" maxlength="80" autocomplete="email" placeholder="nama@email.com"></label>
+      <label>Nomor WhatsApp (boleh kosong) <input type="tel" name="wa" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="08…"></label>
+      <p class="redup">Petunjuk akses dikirim admin lewat email atau WhatsApp yang kamu isi. Kalau dua-duanya kosong, admin memakai email akun Google-mu.</p>
+      <label class="pilih setuju-hs"><input type="checkbox" name="setuju"> <span>Aku sudah membaca dan setuju dengan <a href="https://rumah.codeinhub.my.id/aturan" target="_blank" rel="noopener">Aturan Rumah Proyek</a>.</span></label>
+      <input class="jebak" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="pesan-form" id="hs-pesan" role="alert"></p>
+      <div class="baris-tombol">
+        <button type="submit" class="tbl utama" id="hs-kirim">Kirim pendaftaran</button>
+        <button type="button" class="tbl" id="hs-ganti-akun">Ganti akun Google</button>
+      </div>
+    </form>
+
+    <section id="hs-selesai" hidden>
+      <h3>Pendaftaran terkirim</h3>
+      <p id="hs-selesai-teks"></p>
+      <p id="hs-selesai-alamat"></p>
+      <div class="baris-tombol"><a class="tbl utama" href="/kota">Buka CodeIn City</a><button type="button" class="tbl" data-tutup>Tutup</button></div>
+    </section>
+  </div>
+</dialog>
 
 <footer class="kaki">
   <div class="kaki-kota" aria-hidden="true">
@@ -150,5 +218,6 @@
 <script src="/js/situs/umum.js"></script>
 <script src="/js/situs/pusat-data.js"></script>
 <script src="/js/situs/hosting.js"></script>
+<script src="/js/situs/daftar-hosting.js"></script>
 </body>
 </html>
