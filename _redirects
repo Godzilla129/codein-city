@@ -2,3 +2,6 @@
 # (butuh database dan login Cloudflare Access), alamat ini hanya mengantar ke sana.
 /admin    https://news.codeinhub.my.id/admin  302
 /admin/*  https://news.codeinhub.my.id/admin  302
+
+# Halaman satu proyek: /hosting/<nama> ditampilkan oleh proyek.html (alamat di bilah tetap /hosting/<nama>).
+/hosting/:nama  /proyek  200

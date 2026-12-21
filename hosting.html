@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hosting proyek gratis · CodeIn</title>
+<meta name="description" content="Hosting gratis untuk proyek anggota CodeIn: situs statis atau backend Node.js, Python, dan PHP dengan database, di alamat nama.codeinhub.my.id. Lihat semua proyek yang sudah tayang.">
+<meta property="og:title" content="Hosting proyek gratis · CodeIn">
+<meta property="og:description" content="Situs dan aplikasi anggota CodeIn yang sudah tayang, dan cara menayangkan proyekmu sendiri.">
+<meta property="og:image" content="https://codeinhub.my.id/assets/og.png">
+<meta name="theme-color" content="#FCF8F1">
+<link rel="icon" href="/assets/ikon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/situs.css">
+</head>
+<body>
+<a class="lewati" href="#isi">Langsung ke isi</a>
+<header class="kepala">
+  <div class="wadah">
+    <a class="merek" href="/"><img src="/assets/logo/codein-logo.png" alt="" width="235" height="212"><span>Code<b>In</b></span></a>
+    <button type="button" class="tbl btn-menu" id="btn-menu" aria-expanded="false" aria-controls="nav-utama">Menu</button>
+    <nav class="nav" id="nav-utama" aria-label="Halaman utama">
+      <a href="/">Beranda</a>
+      <a href="/hosting" aria-current="page">Hosting</a>
+      <a href="/acara">Acara &amp; Galeri</a>
+      <a href="/galeri-investasi">Galeri Investasi</a>
+      <a class="tbl utama masuk-hp" href="/kota">Masuk CodeIn City</a>
+    </nav>
+    <a class="tbl utama masuk" href="/kota">Masuk CodeIn City</a>
+  </div>
+</header>
+
+<main id="isi">
+  <section class="bagian gelap pusat-data" aria-labelledby="judul-hosting">
+    <div class="wadah">
+      <div>
+        <h1 id="judul-hosting">Proyekmu tayang di sini, gratis.</h1>
+        <p>Semua proyek anggota CodeIn jalan di server komunitas kami di Bengkulu. Situs statis disajikan langsung; aplikasi dengan backend dapat kontainer sendiri lengkap dengan database.</p>
+        <p class="redup" id="ringkas-pd">Memuat isi pusat data…</p>
+        <div class="baris-tombol">
+          <a class="tbl utama" href="/kota?ke=hosting">Daftarkan proyekmu</a>
+          <a class="tbl gelap-tbl" href="#direktori">Lihat proyek yang tayang</a>
+        </div>
+      </div>
+      <div>
+        <div class="layar-pd">
+          <canvas id="pusat-data" width="320" height="170" role="img" aria-label="Gambar pusat data CodeIn: satu rak untuk setiap proyek yang tayang, dan robot kecil yang berkeliling memeriksa rak."></canvas>
+          <p class="info-rak" id="info-rak" aria-live="polite">Memuat rak…</p>
+        </div>
+        <ul class="legenda" aria-label="Keterangan gambar">
+          <li><i style="background:#8FE3B0"></i>Rak situs statis</li>
+          <li><i style="background:#E9A23B"></i>Kontainer backend (hosting Full)</li>
+          <li><i style="background:#CFCADB"></i>Robot pemeriksa</li>
+          <li><i style="background:#2B3150;outline:1px solid #4A5178"></i>Slot kosong</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="bagian" aria-labelledby="judul-jalan">
+    <div class="wadah">
+      <h2 id="judul-jalan" class="jalan">Dua cara menayangkan proyek</h2>
+      <p class="redup" style="max-width:62ch">Pilih jenisnya saat mendaftar. Kalau masih bingung, pilih <b>Belum tahu</b> di formulir, nanti admin bantu tentukan. Setiap pengajuan ditinjau admin CodeIn dulu, lalu akses dikirim lewat WhatsApp atau email.</p>
+      <div class="dua-jalan">
+        <article class="jalan-hosting">
+          <h3>Statis</h3>
+          <p>Untuk situs HTML, CSS, dan JavaScript, termasuk hasil build React, Vue, atau Vite.</p>
+          <ol>
+            <li>Daftar lewat formulir hosting di CodeIn City.</li>
+            <li>Setelah disetujui, admin mengirim kunci upload.</li>
+            <li>Unggah satu file .zip berisi situsmu di <a href="https://rumah.codeinhub.my.id" rel="noopener">rumah.codeinhub.my.id</a> (maks 25 MB). Unggahan pertama ditinjau sebelum tayang.</li>
+          </ol>
+        </article>
+        <article class="jalan-hosting full">
+          <h3>Full: backend + database</h3>
+          <p>Untuk aplikasi yang punya server sendiri. Kode diunggah lewat File Browser, atau ditarik otomatis dari repo GitHub.</p>
+          <p style="margin-bottom:2px"><b>Versi yang tersedia</b></p>
+          <ul class="versi-list" aria-label="Runtime dan versi">
+            <li>PHP 8.3</li><li>PHP 8.4</li><li>PHP 8.5</li>
+            <li>Node.js 20</li><li>Node.js 22</li><li>Node.js 24</li>
+            <li>Python 3.12</li><li>Python 3.13</li><li>Python 3.14</li>
+          </ul>
+          <p>Database SQLite atau MariaDB. Laravel didukung, termasuk composer install otomatis.</p>
+        </article>
+      </div>
+      <p style="margin-top:20px">Punya domain sendiri? Proyek yang sudah tayang bisa memakai domain milikmu (misalnya <b>app.domainmu.com</b>) dengan sertifikat HTTPS otomatis. Ajukan ke admin CodeIn setelah proyekmu tayang.</p>
+    </div>
+  </section>
+
+  <section class="bagian" id="direktori" aria-labelledby="judul-direktori" style="background:var(--kertas-2);border-top:2px solid var(--garis)">
+    <div class="wadah">
+      <h2 id="judul-direktori" class="jalan">Proyek yang sudah tayang</h2>
+      <div class="alat-direktori">
+        <label>Cari proyek
+          <input type="search" id="cari" placeholder="Judul, pembuat, atau alamat" autocomplete="off">
+        </label>
+        <div class="saring" role="group" aria-label="Saring jenis hosting">
+          <button type="button" data-saring="semua" aria-pressed="true">Semua</button>
+          <button type="button" data-saring="statis" aria-pressed="false">Statis</button>
+          <button type="button" data-saring="full" aria-pressed="false">Full</button>
+        </div>
+      </div>
+      <p class="sr" id="jumlah-hasil" aria-live="polite"></p>
+      <div id="direktori-isi"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="kaki">
+  <div class="wadah">
+    <p><b>CodeIn</b>, komunitas teknologi dari Bengkulu. Get in, Learn and Grow with CodeIn.</p>
+    <ul aria-label="Tautan CodeIn">
+      <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
+      <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
+      <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
+      <li><a href="/kota">CodeIn City</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="/js/situs/umum.js"></script>
+<script src="/js/situs/pusat-data.js"></script>
+<script src="/js/situs/hosting.js"></script>
+</body>
+</html>

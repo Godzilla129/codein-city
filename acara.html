@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acara &amp; Galeri · CodeIn</title>
+<meta name="description" content="Jadwal sharing session dan workshop CodeIn di Bengkulu, pendaftaran tanpa akun, dan foto-foto kegiatan komunitas.">
+<meta property="og:title" content="Acara &amp; Galeri · CodeIn">
+<meta property="og:description" content="Ikut sharing session CodeIn dan lihat foto kegiatan komunitas.">
+<meta property="og:image" content="https://codeinhub.my.id/assets/og.png">
+<meta name="theme-color" content="#FCF8F1">
+<link rel="icon" href="/assets/ikon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/situs.css">
+</head>
+<body>
+<a class="lewati" href="#isi">Langsung ke isi</a>
+<header class="kepala">
+  <div class="wadah">
+    <a class="merek" href="/"><img src="/assets/logo/codein-logo.png" alt="" width="235" height="212"><span>Code<b>In</b></span></a>
+    <button type="button" class="tbl btn-menu" id="btn-menu" aria-expanded="false" aria-controls="nav-utama">Menu</button>
+    <nav class="nav" id="nav-utama" aria-label="Halaman utama">
+      <a href="/">Beranda</a>
+      <a href="/hosting">Hosting</a>
+      <a href="/acara" aria-current="page">Acara &amp; Galeri</a>
+      <a href="/galeri-investasi">Galeri Investasi</a>
+      <a class="tbl utama masuk-hp" href="/kota">Masuk CodeIn City</a>
+    </nav>
+    <a class="tbl utama masuk" href="/kota">Masuk CodeIn City</a>
+  </div>
+</header>
+
+<main id="isi">
+  <section class="pembuka" aria-labelledby="judul-acara">
+    <div class="wadah">
+      <div>
+        <h1 id="judul-acara">Ketemu langsung, belajar bareng.</h1>
+        <p class="lead">Sharing session dan workshop CodeIn digelar tatap muka di Bengkulu. Daftar cukup dengan nama dan nomor WhatsApp, tanpa perlu akun.</p>
+      </div>
+      <img class="gedung px" src="/assets/situs/galeri-komunitas.png" alt="" width="96" height="126">
+    </div>
+  </section>
+
+  <section class="bagian" aria-labelledby="judul-jadwal">
+    <div class="wadah">
+      <h2 id="judul-jadwal" class="jalan">Jadwal acara</h2>
+      <div id="jadwal" aria-live="polite"></div>
+      <div id="lewat-wadah" hidden>
+        <h3 style="margin-top:36px">Acara yang sudah lewat</h3>
+        <div id="lewat"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bagian" id="galeri" aria-labelledby="judul-galeri" style="background:var(--kertas-2);border-top:2px solid var(--garis)">
+    <div class="wadah">
+      <h2 id="judul-galeri" class="jalan">Galeri kegiatan</h2>
+      <p class="redup" style="max-width:60ch">Foto dari acara-acara CodeIn. Album yang sama juga dipajang di gedung Galeri Komunitas di CodeIn City.</p>
+      <div id="album" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-daftar" aria-labelledby="dlg-daftar-judul">
+  <div class="dialog-kepala"><h2 id="dlg-daftar-judul">Daftar acara</h2><button type="button" class="tbl" data-tutup>Tutup</button></div>
+  <div class="dialog-isi">
+    <p class="redup" id="dlg-daftar-kapan"></p>
+    <form class="form-isian" id="form-daftar" novalidate>
+      <label>Nama lengkap <input type="text" name="nama" autocomplete="name" maxlength="60" required placeholder="Nama lengkapmu"></label>
+      <label>Nomor WhatsApp <input type="tel" name="wa" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder="08…"></label>
+      <fieldset>
+        <legend>Pengalamanmu soal materi acara ini</legend>
+        <label class="pilih"><input type="radio" name="pengalaman" value="belum"> Belum pernah</label>
+        <label class="pilih"><input type="radio" name="pengalaman" value="sedikit"> Pernah sedikit</label>
+        <label class="pilih"><input type="radio" name="pengalaman" value="biasa"> Sudah biasa</label>
+      </fieldset>
+      <label>Harapan atau pertanyaan (boleh kosong) <textarea name="catatan" rows="3" maxlength="300" placeholder="Contoh: pengen bisa setting MikroTik buat kos"></textarea></label>
+      <input class="jebak" type="text" name="situs" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="redup" style="margin:0">Nomor WhatsApp hanya terlihat oleh admin CodeIn, untuk grup dan kabar acara ini.</p>
+      <p class="pesan-form" id="pesan-daftar" role="alert"></p>
+      <div class="baris-tombol"><button type="submit" class="tbl utama" id="btn-kirim-daftar">Kirim pendaftaran</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog id="dlg-album" aria-labelledby="dlg-album-judul">
+  <div class="dialog-kepala"><h2 id="dlg-album-judul">Album</h2><button type="button" class="tbl" data-tutup>Tutup</button></div>
+  <div class="dialog-isi"><div class="foto-galeri" id="dlg-album-isi"></div></div>
+</dialog>
+
+<footer class="kaki">
+  <div class="wadah">
+    <p><b>CodeIn</b>, komunitas teknologi dari Bengkulu. Get in, Learn and Grow with CodeIn.</p>
+    <ul aria-label="Tautan CodeIn">
+      <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
+      <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
+      <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
+      <li><a href="/kota">CodeIn City</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="/js/situs/umum.js"></script>
+<script src="/js/situs/acara.js"></script>
+</body>
+</html>

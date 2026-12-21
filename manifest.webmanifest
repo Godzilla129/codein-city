@@ -2,7 +2,7 @@
   "name": "CodeIn City",
   "short_name": "CodeIn City",
   "description": "Kota kecil komunitas CodeIn. Get in, Learn and Grow with CodeIn.",
-  "start_url": "/",
+  "start_url": "/kota",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

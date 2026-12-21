@@ -38,8 +38,15 @@ const Gerbang = (() => {
     berhentiIntip();
     document.body.classList.add("di-gerbang");
     $("hud").hidden = true; $("judul").hidden = true; g.hidden = false;
-    pesan.textContent = pesanAwal || "";
+    pesan.textContent = pesanAwal || ""; pesan.classList.remove("petunjuk");
     gambarPratinjau(); tulis(); lihat("sambut");
+    // datang dari halaman Hosting (/kota?ke=hosting): tunjukkan tombol hosting. Tidak diklik otomatis, karena jendela
+    // login Google hanya boleh dibuka oleh klik pengunjung sendiri.
+    if (!pesanAwal && q.get("ke") === "hosting" && btnHosting) {
+      pesan.textContent = "Klik Hosting proyek gratis untuk membuka formulir pendaftaran. Kamu diminta masuk dengan akun Google dulu.";
+      pesan.classList.add("petunjuk");                         // warna netral: ini petunjuk, bukan galat
+      btnHosting.focus({preventScroll: true});
+    }
     muatKabar();
     if (!jedaRamai) { muatRamai(); jedaRamai = setInterval(() => { if (terbuka()) muatRamai(); }, 30000); }
   }
@@ -216,7 +223,7 @@ const Gerbang = (() => {
   if (btnHosting) btnHosting.onclick = bukaHosting;
   $("btn-intip").onclick = mulaiIntip;
   $("btn-intip-masuk").onclick = masukKota;
-  $("btn-kenali").onclick = () => lihat("tentang");
+  $("btn-kenali").onclick = () => { location.href = "/"; };       // penjelasan CodeIn kini ada di beranda codeinhub.my.id
   $("btn-kembali-gerbang").onclick = () => lihat("sambut");
 
   // cuaca Bengkulu di pojok gerbang (js/cuaca.js memanggil ini saat datanya datang)

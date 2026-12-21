@@ -207,6 +207,7 @@ legend,label{display:block;font-weight:600;margin-bottom:6px;padding:0}
 .kar[aria-checked="true"]{border-color:var(--tinta);background:#FFE7A8;box-shadow:0 3px 0 var(--tinta)}
 #nama{width:100%;min-height:46px;padding:0 12px;background:#fff;border:3px solid var(--tinta);border-radius:10px;font-size:18px}
 .pesan{min-height:1.4em;color:#B23A2E;font-size:14px;margin:4px 0 8px!important}
+.pesan.petunjuk{color:#3B2A20;font-weight:600}   /* petunjuk netral (mis. datang dari halaman Hosting), bukan galat */
 #form-judul .utama{width:100%;min-height:50px;font-size:19px}
 /* Gerbang CodeIn (js/gerbang.js): kota buram di belakang, kartu sambutan di tengah */
 body.di-gerbang #game, body.di-gerbang #label{filter:blur(3px) saturate(1.25) brightness(.7);transition:filter .4s}

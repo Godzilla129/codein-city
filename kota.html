@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CodeIn City</title>
+<meta name="description" content="Kota kecil komunitas CodeIn. Jalan-jalan, bertemu pengunjung lain, mengobrol, baca kabar yang sedang ramai, dan lihat proyek anggota di baliho. Get in, Learn and Grow with CodeIn.">
+<meta property="og:title" content="CodeIn City">
+<meta property="og:description" content="Kota kecil komunitas CodeIn. Jalan-jalan, masuk ke gedung, dan lihat proyek anggota.">
+<meta property="og:image" content="https://codeinhub.my.id/assets/og.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://codeinhub.my.id/kota">
+<meta name="theme-color" content="#141830">
+<link rel="icon" href="assets/ikon.png">
+<link rel="apple-touch-icon" href="assets/ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Kota (kanvas Phaser) -->
+<div class="memuat-awal" id="memuat-awal" role="status">
+  <img src="assets/logo/codein-logo.png" alt="" width="235" height="212">
+  <p>Memuat CodeIn City…</p>
+  <noscript><p>CodeIn City butuh JavaScript. Nyalakan JavaScript di browsermu, lalu muat ulang halaman ini.</p></noscript>
+</div>
+<div id="game" aria-label="Peta CodeIn City. Gunakan tombol Tempat untuk daftar gedung tanpa harus berjalan."></div>
+<div id="label" aria-hidden="true"></div>
+
+<!-- Bilah atas -->
+<header id="hud" hidden>
+  <div class="merek"><b><img class="logo-kecil" src="assets/logo/codein-logo.png" alt="" width="235" height="212">CodeIn City</b><span id="jam"></span><span id="ramai" hidden><i class="titik"></i><span id="ramai-teks"></span></span></div>
+  <div class="tombol-hud">
+    <button type="button" class="tbl" id="btn-layar" hidden aria-pressed="false" title="Layar penuh"><span class="ikon-layar" aria-hidden="true"></span><span class="sr">Layar penuh</span></button>
+    <button type="button" class="tbl" id="btn-musik" aria-pressed="true"><span class="ikon-px" data-ikon="ikon-musik" data-cadangan="♪" aria-hidden="true"></span><span class="teks-musik">Musik</span></button>
+    <button type="button" class="tbl" id="btn-tas" hidden><span class="ikon-px" data-ikon="ikon-tas" data-cadangan="Tas" aria-hidden="true"></span><span id="hud-koin"></span><span class="sr"> koin, buka tas</span></button>
+    <button type="button" class="tbl" id="btn-tempat"><span class="ikon-px" data-ikon="ikon-tempat" data-cadangan="" aria-hidden="true"></span><span class="teks">Peta</span></button>
+    <button type="button" class="tbl" id="btn-profil" title="Ganti karakter atau nama"><span class="muka" id="hud-muka"></span><span id="hud-nama"></span><span class="teks-profil">Profil</span></button>
+  </div>
+</header>
+
+<!-- Tombol aksi saat dekat pintu / warga, dan petunjuk -->
+<button type="button" class="tbl aksi" id="aksi" hidden></button>
+<p id="petunjuk" hidden>Jalan: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> atau panah · Aksi: <kbd>E</kbd><span id="petunjuk-obrol" hidden> · Obrol: <kbd>Enter</kbd></span></p>
+<p id="kabar-kota" role="status" hidden></p>
+
+<!-- Tata rumah (js/tata.js): hanya pemilik rumah, di dalam rumahnya -->
+<button type="button" class="tbl" id="btn-tata" hidden>🛋️ Tata rumah</button>
+<section id="tata" class="kotak" hidden aria-label="Tata rumah">
+  <p id="tata-teks" aria-live="polite"></p>
+  <div id="tata-barang" aria-label="Perabot di tasmu"></div>
+  <div class="baris-tombol" id="tata-aksi"></div>
+</section>
+
+<!-- Mancing (js/mancing.js): muncul di bawah layar selama mancing -->
+<section id="mancing" class="kotak" hidden aria-label="Mancing">
+  <p id="mancing-teks" aria-live="polite"></p>
+  <div id="mancing-bar" hidden><i class="zona"></i><i class="jarum"></i></div>
+  <p id="mancing-nyawa" class="redup"></p>
+  <div class="baris-tombol"><button type="button" class="tbl utama" id="mancing-tarik">Tarik</button><button type="button" class="tbl" id="mancing-selesai">Selesai</button></div>
+</section>
+<div id="joy" hidden><i></i></div>
+
+<!-- Obrolan: muncul hanya saat tersambung ke layanan ramai -->
+<div class="intip-bar" id="intip-bar" hidden>
+  <span><b>Kamu sedang mengintip kota.</b><span class="intip-lagi"> Masuk untuk ngobrol, punya rumah, mancing, dan menulis di buku tamu.</span></span>
+  <button type="button" class="tbl utama" id="btn-intip-masuk">Masuk<span class="intip-lagi"> dengan Google</span></button>
+</div>
+<div id="obrol" hidden>
+  <ol id="obrol-log" aria-live="polite" aria-label="Obrolan kota"></ol>
+  <div id="obrol-preset" role="group" aria-label="Salam cepat">
+    <button type="button" class="tbl obrol-cepat" data-preset="👋 Halo!">👋 Halo!</button>
+    <button type="button" class="tbl obrol-cepat" data-preset="☕ Ngopi!">☕ Ngopi!</button>
+    <button type="button" class="tbl obrol-cepat" data-preset="👏 Mantap!">👏 Mantap!</button>
+  </div>
+  <form id="obrol-form" autocomplete="off">
+    <label class="sr" for="obrol-isi">Tulis pesan untuk pengunjung lain</label>
+    <input id="obrol-isi" type="text" maxlength="120" placeholder="Tulis pesan, lalu Enter" enterkeyhint="send" spellcheck="false">
+    <button type="submit" class="tbl">Kirim</button>
+  </form>
+</div>
+
+<!-- Tur Orientasi Kak Rani (js/tur.js) -->
+<aside id="tur-rani" class="kotak tur-rani" hidden aria-label="Tur orientasi Kak Rani">
+  <div class="tur-kepala">
+    <span class="muka" aria-hidden="true"></span>
+    <div><b id="tur-langkah">1/5 · Menara Jam Server</b></div>
+  </div>
+  <p id="tur-teks"></p>
+  <div class="baris-tombol" id="tur-aksi"></div>
+</aside>
+
+<!-- Dialog isi gedung -->
+<div class="tirai" id="panel" hidden>
+  <section class="kotak" role="dialog" aria-modal="true" aria-labelledby="panel-judul">
+    <h2 id="panel-judul"></h2>
+    <div id="panel-isi"></div>
+    <div class="baris-tombol" id="panel-tombol"></div>
+  </section>
+</div>
+
+<!-- Gerbang CodeIn (js/gerbang.js): tampil setiap kali codeinhub.my.id dibuka, sebelum masuk kota -->
+<div class="tirai gerbang" id="gerbang" hidden>
+  <div class="gerbang-atas">
+    <span class="lencana-merek"><img class="logo-tulisan" src="assets/logo/codein-tulisan.png" alt="CodeIn" width="517" height="124"><span>codeinhub.my.id</span></span>
+    <span class="lencana-cuaca" id="gerbang-cuaca" hidden></span>
+  </div>
+  <section class="kotak lebar gerbang-kartu" id="gerbang-sambut" aria-labelledby="gerbang-judul">
+    <div class="gerbang-pratinjau">
+      <img id="gerbang-gambar" src="assets/pratinjau-kota.png" alt="Pratinjau CodeIn City: alun-alun dengan Menara Jam Server, papan LED CodeIn, dan jalan utama" width="1200" height="380">
+      <span class="gerbang-ramai" id="gerbang-ramai" hidden><i class="titik"></i><span id="gerbang-ramai-teks"></span></span>
+      <div class="gerbang-muat" id="gerbang-muat" role="status"><span id="gerbang-muat-teks">Memuat kota…</span><i><b id="gerbang-muat-isi"></b></i></div>
+    </div>
+    <div class="gerbang-isi">
+      <div class="gerbang-utama">
+        <p class="kecil">Komunitas teknologi Bengkulu</p>
+        <p class="sapa-kembali" id="gerbang-sapa" hidden></p>
+        <p class="kabar-kembali" id="gerbang-kabar" hidden></p>
+        <h1 id="gerbang-judul">Get in, Learn and Grow with CodeIn</h1>
+        <p class="lead">CodeIn City adalah kota virtual tempat anggota CodeIn tinggal, memamerkan proyek, ikut acara, dan saling berkolaborasi.</p>
+        <div class="baris-tombol">
+          <button type="button" class="tbl utama besar" id="btn-masuk-kota">Masuk Kota</button>
+          <button type="button" class="tbl besar" id="btn-daftar-acara" hidden>Daftar acara</button>
+          <button type="button" class="tbl besar" id="btn-intip">Intip kota</button>
+          <button type="button" class="tbl besar" id="btn-kenali">Kenali CodeIn</button>
+        </div>
+        <p class="pesan" id="gerbang-pesan" role="status"></p>
+        <p class="redup kecil-biasa" id="gerbang-catatan">Intip kota: lihat-lihat dulu tanpa login. Ngobrol, punya rumah, mancing, berkebun, dan buku tamu butuh akun Google (gratis, cukup sekali). Email hanya terlihat oleh admin CodeIn.</p>
+      </div>
+      <aside class="gerbang-samping" aria-label="Kabar CodeIn">
+        <div class="gerbang-acara" id="gerbang-acara" hidden>
+          <p class="kecil">Acara terdekat</p>
+          <b id="gerbang-acara-judul"></b>
+          <p class="redup" id="gerbang-acara-kapan"></p>
+          <button type="button" class="tbl" id="btn-gerbang-acara">Lihat dan daftar</button>
+        </div>
+        <div class="gerbang-foto" id="gerbang-foto" hidden>
+          <p class="kecil">Foto kegiatan terbaru</p>
+          <div class="foto-baris" id="gerbang-foto-baris"></div>
+        </div>
+        <div class="gerbang-warta" id="gerbang-warta" hidden>
+          <p class="kecil">Warta Kota kemarin</p>
+          <ul class="warta-butir" id="gerbang-warta-daftar"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section class="kotak lebar" id="gerbang-tentang" aria-labelledby="tentang-judul" hidden>
+    <p class="kecil">Kenali CodeIn</p>
+    <h1 id="tentang-judul">Apa itu CodeIn?</h1>
+    <p class="lead">CodeIn adalah komunitas teknologi dari Bengkulu untuk siapa saja yang mau belajar dan berkembang bareng, dari jaringan komputer sampai pemrograman. Mottonya: Get in, Learn and Grow with CodeIn.</p>
+    <h2>Yang kami lakukan</h2>
+    <div class="kenali-lencana" aria-label="Kegiatan utama CodeIn">
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-sharing.png" alt="Lencana Sharing Session" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Sharing session &amp; workshop</b><span>Belajar bareng jaringan, coding, dan proyek anggota.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-proyek.png" alt="Lencana Proyek Anggota" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Hosting &amp; Galeri Proyek</b><span>Situs anggota tayang di subdomain codeinhub.my.id dan baliho kota.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-news.png" alt="Lencana CodeIn News" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>CodeIn News</b><span>Rangkuman kabar teknologi dan ekonomi tiap hari.</span></div>
+      </div>
+      <div class="lencana-item">
+        <img src="assets/sprites/lencana/badge-investasi.png" alt="Lencana Galeri Investasi" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <div><b>Galeri Investasi</b><span>Edukasi pasar modal bersama GIBEI FT.</span></div>
+      </div>
+    </div>
+    <div class="kenali-baliho" aria-label="Contoh baliho komunitas">
+      <img src="assets/sprites/baliho/baliho-codein-komunitas.png" alt="Baliho CodeIn Komunitas" width="80" height="64" loading="lazy" onerror="this.hidden=true">
+      <img src="assets/sprites/baliho/baliho-kirim-proyek.png" alt="Baliho Kirim Proyek CodeIn" width="80" height="64" loading="lazy" onerror="this.hidden=true">
+    </div>
+    <h2>CodeIn City</h2>
+    <p>Kota virtual tempat anggota punya rumah dan kebun, mancing, ikut acara, melihat proyek anggota lain, dan ngobrol. Cuacanya mengikuti cuaca asli Kota Bengkulu (data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>).</p>
+    <h2>Gabung</h2>
+    <p>Masuk kota dengan akun Google untuk jadi warga, lalu ikuti kabar komunitas di Instagram <a href="https://www.instagram.com/codein_community/" target="_blank" rel="noopener noreferrer">@codein_community</a>. Kabar teknologi ada di <a href="https://news.codeinhub.my.id/" target="_blank" rel="noopener noreferrer">CodeIn News</a>.</p>
+    <div class="baris-tombol">
+      <button type="button" class="tbl utama besar" id="btn-masuk-kota-2">Masuk Kota</button>
+      <button type="button" class="tbl besar" id="btn-kembali-gerbang">Kembali</button>
+    </div>
+  </section>
+</div>
+
+<!-- Layar judul: pilih karakter dan nama -->
+<div class="tirai judul" id="judul" hidden>
+  <form class="kotak" id="form-judul" novalidate>
+    <img class="logo-judul" src="assets/logo/codein-logo.png" alt="" width="235" height="212">
+    <p class="kecil">Komunitas CodeIn</p>
+    <h1>CodeIn City</h1>
+    <p class="moto">Get in, Learn and Grow with CodeIn</p>
+    <fieldset>
+      <legend>Pilih karaktermu</legend>
+      <div class="karakter" id="pilih-karakter" role="radiogroup" aria-label="Pilih karakter"></div>
+    </fieldset>
+    <label for="nama">Nama panggilan</label>
+    <input id="nama" name="nama" type="text" maxlength="16" autocomplete="nickname" placeholder="Kosongkan untuk nama acak" spellcheck="false">
+    <p class="pesan" id="pesan-nama" role="status"></p>
+    <button type="submit" class="tbl utama" id="btn-mulai">Mulai jelajah</button>
+    <div class="profil-lencana" id="profil-lencana" hidden aria-label="Lencana profil"></div>
+    <!-- akun warga (js/akun.js): tidak tampil kalau login belum disiapkan di config.js -->
+    <div class="akun" id="akun" hidden>
+      <p id="akun-teks"></p>
+      <p class="pesan" id="akun-pesan" role="status"></p>
+      <button type="button" class="tbl" id="btn-akun"></button>
+      <button type="button" class="tbl" id="btn-profil-lencana" hidden style="margin-top:8px">Lencana &amp; Misi Warga</button>
+    </div>
+  </form>
+</div>
+
+<noscript><p style="padding:24px;font:16px system-ui">CodeIn City butuh JavaScript. Sementara itu, kunjungi <a href="https://news.codeinhub.my.id/">CodeIn News</a>.</p></noscript>
+
+<!-- Urutan berkas penting: setiap berkas memakai isi berkas sebelumnya -->
+<script src="vendor/phaser.min.js"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="js/config.js"></script>
+<script src="js/profil.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/suara.js"></script>
+<script src="js/akun.js"></script>
+<script src="js/acara.js"></script>
+<script src="js/papan.js"></script>
+<script src="js/kendali.js"></script>
+<script src="js/lukisan.js"></script>
+<script src="js/kota.js"></script>
+<script src="js/warga.js"></script>
+<script src="js/rumah.js"></script>
+<script src="js/perumahan.js"></script>
+<script src="js/barang.js"></script>
+<script src="js/ekonomi.js"></script>
+<script src="js/mancing.js"></script>
+<script src="js/tata.js"></script>
+<script src="js/toko.js"></script>
+<script src="js/kebun.js"></script>
+<script src="js/bukutamu.js"></script>
+<script src="js/lahan.js"></script>
+<script src="js/desain.js"></script>
+<script src="js/redaksi.js"></script>
+<script src="js/lalulintas.js"></script>
+<script src="js/suasana.js"></script>
+<script src="js/layar.js"></script>
+<script src="js/ramai.js"></script>
+<script src="js/musik.js"></script>
+<script src="js/judul.js"></script>
+<script src="js/gerbang.js"></script>
+<script src="js/cuaca.js"></script>
+<script src="js/air.js"></script>
+<script src="js/menara.js"></script>
+<script src="js/komunitas.js"></script>
+<script src="js/sponsor.js"></script>
+<script src="js/gi.js"></script>
+<script src="js/sosial.js"></script>
+<script src="js/toko_alat.js"></script>
+<script src="js/ladang.js"></script>
+<script src="js/arcade.js"></script>
+<script src="js/peta.js"></script>
+<script src="js/tur.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
