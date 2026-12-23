@@ -70,7 +70,10 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 
 | Berkas | Isi |
 |---|---|
-| `index.html` | Kerangka halaman: kanvas, bilah atas, dialog, layar judul |
+| `index.html` | Beranda `codeinhub.my.id`: menggulir halaman berarti berjalan keliling kota yang sebenarnya, satu gedung per bagian |
+| `css/beranda.css`, `js/situs/kota-hidup.js`, `js/situs/beranda.js` | Tampilan beranda, mesin kota di latarnya (kanvas 2D, tanpa Phaser), dan data hidupnya dari CodeIn News |
+| `hosting.html`, `acara.html`, `galeri-investasi.html`, `proyek.html`, `css/situs.css`, `js/situs/` | Halaman dalam situs dan bagian bersamanya |
+| `kota.html` | CodeIn City: kanvas, bilah atas, dialog, layar judul |
 | `css/style.css` | Tampilan antarmuka |
 | `js/config.js` | **Isi yang paling sering diubah**: teks gedung, papan pengumuman, papan Markas, daftar warga dan ucapannya |
 | `js/profil.js` | Karakter dan nama pengunjung (disimpan di browser pengunjung), penyaring nama |
@@ -106,8 +109,10 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 | `js/sosial.js` | Persahabatan NPC (Hati `0–3`), siklus 2 musim tropis, titik pungut harian (Hutan/Pantai), & konservasi Rafflesia |
 | `js/toko_alat.js` | UI Toko Alat Mbak Dewi & Rak 24 Jam (beli/upgrade instan 5 alat, bibit musiman, pakan ayam) |
 | `js/ladang.js` | UI Bertani Bebas (Blok Utara & Selatan), penanda layu/rusak, `Titip Ladang`, Kandang Ayam, & `Kotak Kirim` |
+| `js/kios.js` | Enam kios dan toko luar ruang: jual ikan dan panen, turnamen, rekor ikan, warta, bibit, dan Kotak Kirim |
 | `js/arcade.js`, `js/arcade/{ular,burung,kode}.js` | Pengendali Game Center (jeda Phaser, sesi server, papan skor, meja tiket) + 3 mini-game `<canvas>` `< 5 KB` |
 | `sw.js` | Service Worker cache-first untuk kepingan peta Dunia v4 (`/assets/dunia-v4/`) & `.tmj` |
+| `tools/situs/` | `buat_rute.py` dan `buat_gambar.py`: turunan peta kota untuk beranda |
 | `tools/dunia-v4/` | Pipeline deterministik Python 3 + Pillow: `ekspor_dunia_v4.py`, `uji_diff_piksel.py`, `rakit_hewan_v4.py`, `buat_interior_v4.py` |
 | `assets/dunia-v4/{kota,hutan,pantai,perumahan}/` | Kepingan `bawah/` & `atas/` lossless WebP + PNG fallback, `manifest.json`, `pratinjau.*`, serta `peta-dunia.*` |
 | `assets/maps/{kota,hutan,pantai,perumahan,toko_alat,arcade}.tmj` | Peta Dunia v4 tipis (tabrakan, sifat tanah/air, objek pintu/padat/titik/rute) + interior Toko Alat & Game Center |
@@ -129,7 +134,16 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 | `vendor/firebase-app-compat.js`, `firebase-auth-compat.js` | Firebase JavaScript SDK 13.2.0, versi compat, hanya bagian login (lisensi Apache 2.0) |
 | `tools/buat_peta.py` | Pembuat semua peta (jalankan sesudah `buat_gambar.py`). Sampai versi ini peta masih sama persis dengan hasil skrip. Jangan dijalankan lagi setelah peta diubah di Tiled |
 
-Berkas JavaScript dimuat berurutan dari `index.html`, dan setiap berkas memakai isi berkas sebelumnya.
+Berkas JavaScript kota dimuat berurutan dari `kota.html`, dan setiap berkas memakai isi berkas sebelumnya.
+
+### Beranda dan peta kota
+
+Beranda memakai kepingan peta, karakter, jam WIB, dan cuaca yang sama dengan kota, jadi keduanya harus ikut diperbarui bersama. Setelah peta kota diekspor ulang, jalankan:
+
+```bash
+python3 tools/situs/buat_rute.py      # rute pejalan, warga, lampu (assets/situs/rute-kota.json)
+python3 tools/situs/buat_gambar.py    # latar, kaki halaman, gambar pembuka (assets/situs/*.webp)
+```
 
 ## Menjalankan di komputer sendiri
 

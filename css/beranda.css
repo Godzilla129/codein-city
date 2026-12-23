@@ -1,0 +1,149 @@
+/* CodeIn · beranda. Dial ENERGY 3 / RHYTHM 3 / MOTION 3.
+   Bacaannya: halaman depan komunitas untuk pemula dan anggota, bergaya kota piksel CodeIn City.
+
+   Alasan keputusan (antislop R-31):
+   - Tata letak: kotanya sendiri jadi halamannya. Peta CodeIn City memenuhi layar dan tidak pernah ditutup latar polos; menggulir
+     berarti berjalan dari gedung ke gedung, dan tiap gedung menerangkan satu hal yang memang dikerjakan CodeIn.
+   - Warna: kertas dan tinta dari papan di kota. Biru malam hanya untuk yang bercahaya (layar berita, malam di akhir jalan).
+     Emas hanya untuk tombol utama dan potongan judul.
+   - Huruf: Fredoka bertepi tinta seperti judul gim, supaya terbaca di atas rumput, jalan, dan atap.
+   - Papan: bentuknya mengikuti gedungnya (kertas, layar berita, papan tulis bursa, papan lebar di bawah menara), jadi urutannya
+     terasa sebagai tempat yang berbeda, bukan kartu yang diulang. Bayangan padat 0 4px = papan berdiri di atas tanah. */
+
+.beranda{background:#62A145}
+.beranda main{position:relative;z-index:1;pointer-events:none}
+.beranda :is(.papan, .sambutan h1, .kaki){pointer-events:auto}
+.beranda ::selection{background:var(--emas);color:var(--tinta)}
+
+/* ---------- latar: kota hidup ---------- */
+.latar-kota{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;overflow:hidden;background:#62A145}
+.latar-kota > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none;image-rendering:pixelated}
+.latar-kota canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s;image-rendering:pixelated}
+.kota-siap .latar-kota canvas{opacity:1}
+#papan-dunia{position:absolute;inset:0;opacity:0;transition:opacity .4s}
+.kota-siap #papan-dunia{opacity:1}
+.membuka #papan-dunia{opacity:0}
+.papan-nama::after{content:"";position:absolute;inset:-12px -6px}   /* bidang ketuk 44px walau papannya kecil */
+.papan-nama{position:absolute;left:0;top:0;padding:2px 10px;background:var(--emas);color:var(--tinta);border:2px solid var(--garis);border-radius:7px;
+  box-shadow:0 2px 0 var(--garis);font:600 14px/1.35 var(--judul);text-decoration:none;white-space:nowrap}
+.nama-pejalan{position:absolute;left:0;top:0;color:#FFE7A8;font:600 13px/1.2 var(--isi);white-space:nowrap;
+  text-shadow:-1px -1px 0 #1b1410, 1px -1px 0 #1b1410, -1px 1px 0 #1b1410, 1px 1px 0 #1b1410, 0 2px 0 #1b1410}
+.beranda .kepala{z-index:40}
+
+/* ---------- perhentian ---------- */
+.halte{min-height:122vh;min-height:122svh;display:grid;align-items:center;padding:88px 0}
+.halte .papan[id]{scroll-margin-top:14vh}         /* tautan #acara dan kawan-kawan mendarat dengan papan di tengah layar (ditambah 84px kepala) */
+.halte.jauh{margin-top:34vh}                       /* News ke Menara: jalannya paling panjang, gulirannya juga */
+.halte.akhir{margin-top:22vh;min-height:112vh}
+.halte .wadah{display:grid}
+.papan{background:var(--kertas);border:3px solid var(--garis);border-radius:12px;box-shadow:0 5px 0 var(--garis);padding:24px 26px 26px}
+.papan > :last-child, .papan > div > :last-child{margin-bottom:0}
+.papan h2{font-size:clamp(1.6rem, 1.5vw + 1rem, 2.15rem);text-wrap:balance}
+.papan.kiri{justify-self:start;width:min(440px, 100%)}
+.papan.kanan{justify-self:end;width:min(460px, 100%)}
+
+/* sambutan: judul gim di atas kota, tanpa kotak */
+.sambutan{min-height:calc(100vh - 70px);min-height:calc(100svh - 70px);align-items:end;padding:40px 0 44px}
+.sambutan .wadah{grid-template-columns:minmax(0, 620px) minmax(220px, 280px);justify-content:space-between;align-items:end;gap:32px}
+.sambutan h1{margin:0 0 20px;font-size:clamp(2.9rem, 6vw + .4rem, 5.6rem);line-height:.98;letter-spacing:-.015em;font-weight:700;color:#fff;
+  --t:var(--garis);text-shadow:-3px -3px 0 var(--t), 0 -3px 0 var(--t), 3px -3px 0 var(--t), 3px 0 0 var(--t), 3px 3px 0 var(--t), 0 3px 0 var(--t), -3px 3px 0 var(--t), -3px 0 0 var(--t),
+    -2px 7px 0 var(--t), 0 8px 0 var(--t), 3px 7px 0 var(--t)}
+.sambutan h1 em{font-style:normal;color:#FFC65C;display:inline-block}
+.sambutan .papan{padding:18px 20px 20px}
+.sambutan .lead{font-size:1.08rem;margin:0 0 14px;text-wrap:pretty}
+.status-kota h2{font-size:1.15rem;margin:0 0 8px}
+.status-kota dl{margin:0 0 12px}
+.status-kota dl div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #CDBFAA}
+.status-kota dt{color:var(--redup)}
+.status-kota dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.status-kota .gulir{margin:0 0 12px;font-size:.97rem}
+
+.tiga-pintu a{font-weight:600}
+
+/* proyek yang tayang: daftar alamat, karena alamat itulah yang didapat anggota */
+.proyek-tayang{list-style:none;margin:0 0 14px;padding:0;border-top:2px solid var(--garis)}
+.proyek-tayang a{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px;min-height:44px;padding:9px 2px;border-bottom:1px dashed #CDBFAA;text-decoration:none;color:var(--tinta)}
+.proyek-tayang b{font:600 1.05rem var(--judul)}
+.proyek-tayang span{color:var(--biru);font-size:.95rem;overflow-wrap:anywhere}
+.proyek-tayang a:hover b{text-decoration:underline;text-underline-offset:3px}
+#proyek-tayang{margin-bottom:16px}
+#proyek-tayang > .redup{margin:0 0 4px;font-size:.95rem}
+
+/* layar berita: videotron yang juga berdiri di kota */
+.layar-berita{background:var(--malam);color:var(--kertas);border-color:#0B0E1E;box-shadow:0 5px 0 #0B0E1E}
+.layar-berita h2{color:#FFD98A;font-size:1.45rem}
+.kabar-ramai{list-style:none;margin:0;padding:0}
+.kabar-ramai li{padding:12px 0;border-top:1px solid #3B4270}
+.kabar-ramai b{display:block;font:600 1.12rem/1.3 var(--judul)}
+.kabar-ramai span{color:var(--muda-malam);font-size:.93rem}
+.kabar-ramai span::first-letter{text-transform:uppercase}
+.layar-berita .sumber{color:var(--muda-malam);font-size:.97rem}
+.beranda :is(.layar-berita, .papan.malam) .status-data{background:transparent;color:var(--muda-malam);border-color:#4A5178}
+.beranda :is(.layar-berita, .papan.malam) :focus-visible{outline-color:var(--emas)}
+
+/* menara: papan lebar di kaki menara, jam di kiri dan warta di kanan */
+.papan.lebar{justify-self:center;width:min(900px, 100%);display:grid;grid-template-columns:.8fr 1.2fr;gap:20px 36px}
+.halte[data-halte="menara"]{align-items:end;padding-bottom:36px}
+.halte .papan.lebar[id]{scroll-margin-top:42vh}
+.jam-besar{font:600 clamp(3rem, 5vw, 4.2rem)/1 var(--judul);margin:0 0 12px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.menara-warta h3{margin:0 0 6px}
+.warta-kota{list-style:none;margin:0;padding:0}
+.warta-kota li{padding:9px 0;border-top:1px dashed #CDBFAA}
+.warta-kota b{display:block;font:600 1rem var(--judul)}
+
+.acara-kartu{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:start;padding:14px 0 18px;border-top:2px solid var(--garis)}
+.acara-kartu h3{margin:0 0 4px}
+.acara-kartu p{margin:0 0 4px}
+.acara-kartu .kursi{font-weight:600}
+.acara-kartu .tbl{margin-top:8px}
+#acara-dekat{margin-bottom:14px}
+#kabar-ramai, #foto-terbaru{margin-bottom:14px}
+.foto-strip{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin-bottom:10px}
+.foto-strip a{display:block;aspect-ratio:1;border:2px solid var(--garis);border-radius:8px;overflow:hidden;background:var(--kertas-2)}
+.foto-strip img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* papan tulis bursa: warnanya dari layar grafik di halaman gedung Galeri Investasi */
+.papan-tulis{background:#223038;color:#F4F1E6;border-color:#5E4630;border-width:6px;box-shadow:0 5px 0 #3E2D1D}
+.papan-tulis h2{color:#fff}
+.papan-tulis ol{margin:0 0 16px;padding-left:1.4em;font:500 1.12rem/1.5 var(--judul)}
+.papan-tulis li::marker{color:#7FD8A0}
+.papan-tulis p{color:#D5DBD6}
+.beranda .papan-tulis :focus-visible{outline-color:var(--emas)}
+
+.papan.malam{background:var(--malam);color:var(--kertas);border-color:#0B0E1E;box-shadow:0 5px 0 #0B0E1E}
+.papan.malam ul{padding-left:1.2em;margin:0 0 1.2em}
+.papan.malam li{margin-bottom:6px}
+.tbl.besar{min-height:54px;padding:12px 26px;font-size:1.15rem}
+.papan.malam .catatan{margin:16px 0 0;color:var(--muda-malam)}
+
+.beranda .kaki{position:relative;z-index:1}
+
+/* ---------- layar sempit: papan di bawah, gedungnya selalu terlihat di atas ---------- */
+@media (max-width: 859px) and (max-aspect-ratio: 5/4){
+  .halte{align-items:end;padding:52vh 0 18px;padding-top:52svh;min-height:130svh}
+  .halte .papan[id]{scroll-margin-top:calc(40svh - 84px)}
+  .halte.jauh{margin-top:20vh}
+  .halte.akhir{min-height:130svh;margin-top:12vh}
+  .papan{padding:18px 18px 20px;border-width:2px;border-radius:10px;box-shadow:0 4px 0 var(--garis)}
+  .papan:is(.kiri, .kanan, .lebar){width:100%;justify-self:stretch}
+  .papan.lebar{grid-template-columns:1fr;gap:14px}
+  .jam-besar{display:none}                          /* jarum menaranya sendiri terlihat tepat di atas papan */
+  .papan-nama{font-size:12.5px;padding:1px 8px}
+  .sambutan{min-height:calc(100svh - 70px);padding:37svh 0 20px}
+  .sambutan .wadah{grid-template-columns:1fr;gap:14px}
+  .sambutan h1{font-size:clamp(2.2rem, 12vw, 4.6rem);margin-bottom:16px}
+  .sambutan .lead{font-size:1.02rem}
+  .papan-tulis{border-width:5px}
+}
+/* ponsel rebah: papan tetap di samping, separuh layar untuk kotanya */
+@media (max-width: 859px) and (min-aspect-ratio: 5/4){
+  .papan{padding:16px 18px 18px}
+  .papan:is(.kiri, .kanan){width:min(400px, 54%)}
+  .halte{padding:60px 0}
+  .sambutan{padding:24px 0}
+  .sambutan .wadah{grid-template-columns:minmax(0, 1.5fr) minmax(200px, 1fr);gap:16px}
+  .sambutan h1{font-size:clamp(2rem, 6.4vw, 3.2rem);margin-bottom:14px}
+}
+@media (max-width: 420px){ .sambutan .baris-tombol .tbl{flex:1 1 100%} .acara-kartu{grid-template-columns:72px 1fr;gap:12px} }
+@media (prefers-reduced-motion: reduce){ .latar-kota canvas, #papan-dunia{transition:none} }
+@media (forced-colors: active){ .sambutan h1{text-shadow:none} }
