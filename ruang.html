@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruang Anggota · CodeIn</title>
+<meta name="description" content="Satu halaman untuk anggota CodeIn: proyek yang kamu tayangkan, acara yang kamu ikuti, dan kegiatanmu di CodeIn City.">
+<meta property="og:title" content="Ruang Anggota CodeIn">
+<meta property="og:description" content="Proyek, acara, dan kegiatanmu di komunitas CodeIn, di satu halaman.">
+<meta property="og:image" content="https://codeinhub.my.id/assets/maket/og.jpg">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F2F4F2">
+<link rel="icon" href="/assets/ikon.png">
+<link rel="apple-touch-icon" href="/assets/ikon-180.png">
+<link rel="preconnect" href="https://news.codeinhub.my.id" crossorigin>
+<link rel="preload" href="/assets/font/instrument-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/font.css">
+<link rel="stylesheet" href="/css/situs.css">
+</head>
+<body>
+<a class="lewati" href="#isi">Langsung ke isi</a>
+<header class="kepala">
+  <div class="wadah">
+    <a class="merek" href="/"><img src="/assets/situs/logo-136.png" alt="" width="136" height="122"><span>Code<b>In</b></span></a>
+    <button type="button" class="tbl kecil btn-menu" id="btn-menu" aria-expanded="false" aria-controls="nav-utama">Menu</button>
+    <nav class="nav" id="nav-utama" aria-label="Halaman utama">
+      <a href="/hosting">Hosting</a>
+      <a href="/acara">Acara</a>
+      <a href="/galeri-investasi">Galeri Investasi</a>
+      <a href="/rilis">Rilis</a>
+      <a href="/kota">CodeIn City</a>
+      <a class="tbl utama masuk-hp" href="/ruang" aria-current="page">Ruang Anggota</a>
+    </nav>
+    <a class="tbl utama kecil masuk" href="/ruang" aria-current="page">Ruang Anggota</a>
+  </div>
+</header>
+<main id="isi" class="ruang">
+  <div class="wadah">
+    <p class="status-data" id="rg-memuat" role="status">Menyiapkan Ruang Anggota…</p>
+
+    <section id="rg-masuk" class="rg-masuk" aria-labelledby="rg-judul-masuk" hidden>
+      <div>
+        <h1 id="rg-judul-masuk">Satu akun untuk semua yang ada di CodeIn.</h1>
+        <p class="lead">Masuk dengan akun Google. Kalau belum pernah, akunmu langsung dibuat dan gratis.</p>
+        <div class="baris-tombol"><button type="button" class="tbl utama besar" id="rg-btn-masuk">Masuk dengan Google</button></div>
+        <p class="pesan-form" id="rg-pesan-masuk" role="alert"></p>
+        <p class="redup">Email akunmu hanya terlihat oleh admin CodeIn.</p>
+      </div>
+      <dl class="rg-dapat">
+        <div><dt>Hosting proyek</dt><dd>Daftarkan proyek, lalu pantau statusnya sampai tayang.</dd></div>
+        <div><dt>Domain dan deploy</dt><dd>Pasang domain sendiri dan lihat commit terakhir yang tayang.</dd></div>
+        <div><dt>Acara</dt><dd>Lihat jadwal dan acara yang sudah kamu daftar.</dd></div>
+        <div><dt>CodeIn City</dt><dd>Nama dan karakter yang sama dipakai di kota, lengkap dengan koin dan lencana.</dd></div>
+      </dl>
+    </section>
+
+    <form id="rg-nama" class="form-isian rg-nama" hidden novalidate>
+      <h1>Pilih nama anggotamu</h1>
+      <p>Nama ini tampil di halaman proyekmu dan di CodeIn City. Karaktermu bisa diganti nanti di kota.</p>
+      <label>Nama anggota <input type="text" name="nama" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Nama panggilan"></label>
+      <p class="pesan-form" id="rg-pesan-nama" role="alert"></p>
+      <div class="baris-tombol"><button type="submit" class="tbl utama">Simpan nama</button></div>
+    </form>
+
+    <div id="rg-isi" hidden>
+      <div class="rg-kepala">
+        <span class="rg-orang" id="rg-orang" aria-hidden="true"></span>
+        <div><h1 id="rg-sapa">Halo</h1><p class="redup" id="rg-sejak"></p></div>
+        <button type="button" class="tbl kecil" id="rg-keluar">Keluar</button>
+      </div>
+      <section class="rg-mulai" id="rg-mulai" aria-labelledby="rg-judul-mulai" hidden><h2 id="rg-judul-mulai">Mulai dari sini</h2><ol id="rg-langkah"></ol></section>
+      <div class="rg-kolom">
+        <section aria-labelledby="rg-judul-proyek"><div class="rg-judul"><h2 id="rg-judul-proyek">Proyekku</h2><a class="tbl kecil" href="/hosting#daftar">Daftarkan proyek</a></div><div id="rg-proyek" aria-live="polite"></div></section>
+        <div>
+          <section aria-labelledby="rg-judul-acara"><div class="rg-judul"><h2 id="rg-judul-acara">Acara</h2></div><div id="rg-acara" aria-live="polite"></div></section>
+          <section aria-labelledby="rg-judul-kota"><div class="rg-judul"><h2 id="rg-judul-kota">Di CodeIn City</h2></div><div id="rg-kota" aria-live="polite"></div></section>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="kaki">
+  <div class="wadah kaki-isi">
+    <div class="kaki-merek">
+      <p class="merek-kaki"><img src="/assets/situs/logo-136.png" alt="" width="136" height="122" loading="lazy"><span>Code<b>In</b></span></p>
+      <p>Komunitas teknologi dari Bengkulu.<br>Get in, Learn and Grow with CodeIn.</p>
+    </div>
+    <nav aria-label="Layanan CodeIn">
+      <h2>Layanan</h2>
+      <ul>
+        <li><a href="/ruang">Ruang Anggota</a></li>
+        <li><a href="/hosting">Hosting proyek</a></li>
+        <li><a href="/acara">Acara dan galeri</a></li>
+        <li><a href="/galeri-investasi">Galeri Investasi</a></li>
+        <li><a href="/kota">CodeIn City</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Tautan komunitas">
+      <h2>Komunitas</h2>
+      <ul>
+        <li><a href="https://news.codeinhub.my.id/" rel="noopener">CodeIn News</a></li>
+        <li><a href="/rilis">Catatan rilis</a></li>
+        <li><a href="https://rumah.codeinhub.my.id/aturan" rel="noopener">Aturan rumah proyek</a></li>
+        <li><a href="https://www.instagram.com/codein_community/" rel="noopener">Instagram @codein_community</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+<script src="/js/situs/umum.js"></script>
+<script src="/js/situs/warga.js"></script>
+<script src="/js/situs/ruang.js"></script>
+</body>
+</html>

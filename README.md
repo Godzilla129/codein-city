@@ -70,8 +70,10 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 
 | Berkas | Isi |
 |---|---|
-| `index.html` | Beranda `codeinhub.my.id`: menggulir halaman berarti berjalan keliling kota yang sebenarnya, satu gedung per bagian |
-| `css/beranda.css`, `js/situs/kota-hidup.js`, `js/situs/beranda.js` | Tampilan beranda, mesin kota di latarnya (kanvas 2D, tanpa Phaser), dan data hidupnya dari CodeIn News |
+| `index.html` | Beranda `codeinhub.my.id`: maket 3D yang bercerita dari Bengkulu, UMB, sampai CodeIn, satu gedung per layanan |
+| `css/beranda.css`, `js/situs/maket.js`, `js/situs/beranda.js` | Tampilan beranda, penampil maketnya (WebGL2 langsung, tanpa pustaka), serta alur cerita dan data hidupnya dari CodeIn News |
+| `ruang.html`, `js/situs/ruang.js` | Ruang Anggota: proyek, acara, dan kegiatan anggota setelah login (hanya membaca) |
+| `rilis.html`, `js/situs/rilis.js`, `data/rilis.json` | Catatan rilis. **Tambahkan satu entri di `data/rilis.json` setiap ada yang tayang**; beranda ikut menampilkannya |
 | `hosting.html`, `acara.html`, `galeri-investasi.html`, `proyek.html`, `css/situs.css`, `js/situs/` | Halaman dalam situs dan bagian bersamanya |
 | `kota.html` | CodeIn City: kanvas, bilah atas, dialog, layar judul |
 | `css/style.css` | Tampilan antarmuka |
@@ -112,7 +114,8 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 | `js/kios.js` | Enam kios dan toko luar ruang: jual ikan dan panen, turnamen, rekor ikan, warta, bibit, dan Kotak Kirim |
 | `js/arcade.js`, `js/arcade/{ular,burung,kode}.js` | Pengendali Game Center (jeda Phaser, sesi server, papan skor, meja tiket) + 3 mini-game `<canvas>` `< 5 KB` |
 | `sw.js` | Service Worker cache-first untuk kepingan peta Dunia v4 (`/assets/dunia-v4/`) & `.tmj` |
-| `tools/situs/` | `buat_rute.py` dan `buat_gambar.py`: turunan peta kota untuk beranda |
+| `assets/maket/` | Gambar maket: `dasar-*.webp` (seluruh dunia), `pagi/`, `sore/`, `malam/` (petak detail), `orang-*.webp`, `maket.json` |
+| `tools/maket/` | Model 3D maketnya (Python dan Blender). Cara mengubah gedung ada di `tools/maket/BACA.md` |
 | `tools/dunia-v4/` | Pipeline deterministik Python 3 + Pillow: `ekspor_dunia_v4.py`, `uji_diff_piksel.py`, `rakit_hewan_v4.py`, `buat_interior_v4.py` |
 | `assets/dunia-v4/{kota,hutan,pantai,perumahan}/` | Kepingan `bawah/` & `atas/` lossless WebP + PNG fallback, `manifest.json`, `pratinjau.*`, serta `peta-dunia.*` |
 | `assets/maps/{kota,hutan,pantai,perumahan,toko_alat,arcade}.tmj` | Peta Dunia v4 tipis (tabrakan, sifat tanah/air, objek pintu/padat/titik/rute) + interior Toko Alat & Game Center |
@@ -136,14 +139,9 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 
 Berkas JavaScript kota dimuat berurutan dari `kota.html`, dan setiap berkas memakai isi berkas sebelumnya.
 
-### Beranda dan peta kota
+### Mengubah maket di beranda
 
-Beranda memakai kepingan peta, karakter, jam WIB, dan cuaca yang sama dengan kota, jadi keduanya harus ikut diperbarui bersama. Setelah peta kota diekspor ulang, jalankan:
-
-```bash
-python3 tools/situs/buat_rute.py      # rute pejalan, warga, lampu (assets/situs/rute-kota.json)
-python3 tools/situs/buat_gambar.py    # latar, kaki halaman, gambar pembuka (assets/situs/*.webp)
-```
+Gedung, pohon, dan papan sirkuitnya dimodelkan di `tools/maket/` lalu dirender jadi gambar. Langkahnya ada di `tools/maket/BACA.md`. Peta CodeIn City tidak memengaruhi maket ini.
 
 ## Menjalankan di komputer sendiri
 

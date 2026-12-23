@@ -1,0 +1,15 @@
+[
+  {"tanggal": "2026-12-23", "bagian": "Situs", "judul": "Beranda baru: perjalanan dari Bengkulu sampai CodeIn City", "isi": "Beranda sekarang satu peta 3D yang bisa dijelajahi: dari pantai Bengkulu, Kampus 1 UMB, sampai papan sirkuit tempat gedung-gedung layanan CodeIn berdiri. Anggota juga punya Ruang Anggota: satu halaman untuk proyek, acara, dan kegiatannya."},
+  {"tanggal": "2026-12-23", "bagian": "CodeIn City", "judul": "Enam kios mulai melayani, mancing langsung dari dermaga", "isi": "Kios di pasar, pantai, dan desa bisa dipakai jual beli. Tombol yang tertutup kolom obrolan di ponsel sudah diperbaiki."},
+  {"tanggal": "2026-12-21", "bagian": "Hosting", "judul": "Domain sendiri untuk proyek anggota", "isi": "Pemilik proyek bisa mengajukan domain miliknya dari halaman proyek, dengan HTTPS otomatis. Status deploy GitHub ikut tampil di sana."},
+  {"tanggal": "2026-12-21", "bagian": "Situs", "judul": "Situs komunitas berdiri sendiri", "isi": "Hosting, acara, dan Galeri Investasi punya halamannya masing-masing. Kota pindah ke /kota."},
+  {"tanggal": "2026-12-17", "bagian": "Hosting", "judul": "Tayang otomatis dari repo GitHub", "isi": "Proyek hosting Full bisa disambungkan ke repo GitHub. Setiap push ke branch pilihanmu langsung tayang."},
+  {"tanggal": "2026-12-14", "bagian": "Kelas", "judul": "Sekolah Pasar Modal lima pertemuan", "isi": "Gedung Galeri Investasi di kota berisi materi, kuis, dan sertifikat untuk mengenal pasar modal dari dasar."},
+  {"tanggal": "2026-12-10", "bagian": "CodeIn City", "judul": "Dunia baru dengan empat wilayah", "isi": "Pusat Kota, Hutan Bengkulu, Pantai Panjang, dan Desa Warga. Ada Game Center dan ladang yang bisa digarap."},
+  {"tanggal": "2026-12-08", "bagian": "Acara", "judul": "Galeri kegiatan per album", "isi": "Foto tiap acara dikumpulkan dalam album, di halaman Acara dan di gedung Galeri Komunitas."},
+  {"tanggal": "2026-12-03", "bagian": "Acara", "judul": "Daftar acara tanpa akun", "isi": "Cukup nama dan nomor WhatsApp untuk ikut sharing session."},
+  {"tanggal": "2026-11-29", "bagian": "Hosting", "judul": "Hosting backend dan database", "isi": "Selain situs statis, anggota bisa menjalankan aplikasi Node.js, Python, atau PHP dengan databasenya sendiri."},
+  {"tanggal": "2026-11-28", "bagian": "CodeIn City", "judul": "Cuaca kota mengikuti Bengkulu", "isi": "Hujan, kabut, dan badai di kota diambil dari cuaca Kota Bengkulu yang sebenarnya."},
+  {"tanggal": "2026-11-12", "bagian": "CodeIn City", "judul": "Pengunjung bisa saling melihat dan mengobrol", "isi": "Kota diperluas, Markas dan Galeri bisa dimasuki."},
+  {"tanggal": "2026-11-10", "bagian": "CodeIn City", "judul": "Versi pertama CodeIn City", "isi": "Kota piksel kecil yang bisa dijelajahi dari peramban."}
+]

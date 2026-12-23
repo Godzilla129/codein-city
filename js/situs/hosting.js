@@ -52,7 +52,7 @@
 
   async function muat() {
     memuat($("direktori-isi"), "Memuat daftar proyek…");
-    $("ringkas-pd").textContent = "Memuat isi pusat data…";
+    $("ringkas-pd").textContent = "Memuat isi data center…";
     try {
       const d = await ambil("/api/rumah");
       proyek = (Array.isArray(d) ? d : []).slice().sort((a, b) => (b.minggu_ini - a.minggu_ini) || String(a.judul).localeCompare(String(b.judul), "id"));
@@ -60,12 +60,9 @@
       $("ringkas-pd").textContent = proyek.length
         ? `Sekarang ada ${proyek.length} proyek tayang: ${nStatis} situs statis dan ${nFull} aplikasi dengan backend.`
         : "Belum ada proyek yang tayang. Rak pertama menunggu proyekmu.";
-      PusatData.mulai($("pusat-data"), $("info-rak"), proyek);
       tulis();
     } catch (e) {
-      $("ringkas-pd").textContent = "Isi pusat data belum bisa dimuat karena CodeIn News sedang tidak bisa dihubungi.";
-      PusatData.mulai($("pusat-data"), $("info-rak"), []);
-      $("info-rak").textContent = "Daftar proyek belum bisa dimuat.";
+      $("ringkas-pd").textContent = "Isi data center belum bisa dimuat karena CodeIn News sedang tidak bisa dihubungi.";
       galat($("direktori-isi"), "Daftar proyek belum bisa dimuat karena CodeIn News sedang tidak bisa dihubungi.", muat);
     }
   }

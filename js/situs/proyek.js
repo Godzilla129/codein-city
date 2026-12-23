@@ -31,7 +31,7 @@
     kaca.append(f, tutup);
     mon.append(bilah, kaca);
     const cap = el("figcaption", "redup", "Pratinjau langsung dari situs aslinya. Tautan di dalamnya bisa diklik.");
-    cap.style.cssText = "padding:10px 4px 12px;color:var(--muda-malam);font-size:.9rem";
+    cap.style.cssText = "padding:10px 4px 12px;color:var(--redup);font-size:.9rem";
     mon.append(cap);
     return mon;
   }
@@ -50,7 +50,9 @@
     const baris = (k, v) => { if (v == null || v === "") return; dl.append(el("dt", null, k)); const dd = el("dd"); dd.append(v); dl.append(dd); };
     baris("Pembuat", p.pemilik || null);
     const tautan = (url, teks) => { const a = el("a", null, teks); a.href = url; a.rel = "noopener"; return a; };
-    baris("Alamat", tautan(p.url, `${p.nama}.${DOMAIN}`));
+    const alamat = tautan(p.url, p.nama);
+    alamat.append(el("wbr"), `.${DOMAIN}`);        // di layar sempit terpotong sebelum titik, bukan di tengah "my.id"
+    baris("Alamat", alamat);
     if (p.domain) baris("Domain sendiri", tautan(`https://${p.domain}`, p.domain));
     baris("Jenis hosting", p.tipe === "full" ? `Full (backend ${tek} di kontainer sendiri)` : "Statis");
     if (p.apresiasi_count) baris("Apresiasi warga", `${p.apresiasi_count}`);

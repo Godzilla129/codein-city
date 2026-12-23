@@ -17,3 +17,10 @@
 # Gambar halaman profil: sehari, supaya pergantian gambar tetap cepat sampai ke pengunjung.
 /assets/situs/*
   Cache-Control: public, max-age=86400
+
+# Maket beranda: gambarnya besar dan jarang berubah, daftar petaknya (maket.json) selalu dicek ulang.
+/assets/maket/*
+  Cache-Control: public, max-age=604800
+/assets/maket/maket.json
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
