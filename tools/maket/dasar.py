@@ -6,6 +6,17 @@ GF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "huruf") + "/"
 
 
 TEBAL = 3.0
+AIR = -2.2                      # muka laut: papannya berdiri di air seperti dermaga, jadi lapisan tembaganya tetap terlihat
+def lunak(a, b, x): t = max(0., min(1., (x - a) / (b - a))); return t * t * (3 - 2 * t)
+def garis_pantai(x):
+    """Letak y garis air. Dari kiri: Pantai Panjang, pantai di muka benteng, pantai di kaki kampus, lalu masuk ke bawah papan CodeIn."""
+    kiri = -19.6 + 1.2 * math.sin(x * .15 + 1) + .55 * math.sin(x * .43) - 7 * lunak(-40, -170, x); kampus = -43.4 + 1.1 * math.sin(x * .13) + .5 * math.sin(x * .37 + 1)
+    return kiri + (kampus - kiri) * lunak(27, 47, x) + 20 * lunak(112, 131, x)
+def tinggi_pasir(x, y):
+    d = y - garis_pantai(x); k = lunak(30, 48, x); t = AIR + d * (.27 + (.085 - .27) * k) if d > 0 else AIR + d * .16
+    return max(AIR - 1.6, min(-.04 - 1.1 * k, t)) + (.05 * math.sin(x * 1.3 + y) if .5 < d < 6 else 0)
+
+
 def lapis_tanah(): return bahan("tanah", "5a4634", .95, ragam=.25, skala=1.4, tonjol=.5)
 
 

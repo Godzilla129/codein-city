@@ -18,15 +18,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="/assets/font/fredoka-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/dunia-v4/kota/kecil.webp" as="image" type="image/webp">
 <link rel="stylesheet" href="/css/font.css">
 <link rel="stylesheet" href="css/style.css">
+<!-- di kepala dan tanpa defer: layar masuknya harus sudah tergambar sebelum peramban menampilkan apa pun -->
+<script src="/js/masuk.js"></script>
+<script src="/js/masuk-mulai.js"></script>
 </head>
 <body>
 
 <!-- Kota (kanvas Phaser) -->
-<div class="memuat-awal" id="memuat-awal" role="status">
-  <img src="assets/logo/codein-logo.png" alt="" width="235" height="212">
-  <p>Memuat CodeIn City…</p>
+<div class="memuat-awal" id="memuat-awal">
+  <p role="status">Memuat kota…</p>
   <noscript><p>CodeIn City butuh JavaScript. Nyalakan JavaScript di browsermu, lalu muat ulang halaman ini.</p></noscript>
 </div>
 <div id="game" aria-label="Peta CodeIn City. Gunakan tombol Peta untuk daftar gedung tanpa harus berjalan."></div>

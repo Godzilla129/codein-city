@@ -1,8 +1,8 @@
-"""Bagian 1: Bengkulu. Benteng Marlborough (denah kura-kura), Tugu Thomas Parr, rumah Bubungan Lima, Pantai Panjang."""
+"""Bagian 1: Bengkulu. Benteng Marlborough (denah kura-kura), Tugu Thomas Parr, rumah Bubungan Lima. Pasir dan lautnya ada di sekitar.py."""
 from dasar import *
 from alat import _obj, _mesh, _daun
 X0, X1, Y0, Y1 = -32, 38, -30, 30
-def garis_pantai(x): return -17.2 + 1.2 * math.sin(x * .15 + 1) + .55 * math.sin(x * .43)
+
 
 
 def plester_tua():
@@ -24,45 +24,6 @@ def atap_pelana(x, y, z, p, l, h, mat, rot=0., lebih=.5):
         v = [(-a, s * b, 0), (a, s * b, 0), (a, 0, h), (-a, 0, h)]; q = [bm.verts.new(i) for i in v] + [bm.verts.new((i[0], i[1], i[2] + t)) for i in v]
         for f in ((0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): bm.faces.new([q[k] for k in f])
     return _obj("pelana", _mesh(bm), mat, (x, y, z), rot)
-
-
-def air():
-    m = bpy.data.materials.new("air"); m.use_nodes = True; n = m.node_tree.nodes; l = m.node_tree.links; b = n["Principled BSDF"]; b.inputs["Roughness"].default_value = .12; b.inputs["Specular IOR Level"].default_value = .6
-    a = n.new("ShaderNodeAttribute"); a.attribute_name = "dalam"; c = n.new("ShaderNodeValToRGB"); e = c.color_ramp; e.elements[0].position = 0; e.elements[0].color = srgb("b9bfa6"); e.elements[1].position = 1; e.elements[1].color = srgb("2f5f5c")
-    for q, w in ((.12, "8fb0a0"), (.38, "5f938a"), (.7, "42776f")): e.elements.new(q).color = srgb(w)
-    l.new(a.outputs["Fac"], c.inputs[0]); f = n.new("ShaderNodeAttribute"); f.attribute_name = "busa"; g = n.new("ShaderNodeNewGeometry"); s = n.new("ShaderNodeTexNoise"); s.inputs["Scale"].default_value = 1.7; s.inputs["Detail"].default_value = 6; l.new(g.outputs["Position"], s.inputs["Vector"])
-    k = n.new("ShaderNodeMath"); l.new(f.outputs["Fac"], k.inputs[0]); l.new(s.outputs[0], k.inputs[1]); r = n.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = 1.0; r.inputs["From Max"].default_value = 1.16; l.new(k.outputs[0], r.inputs["Value"])
-    x = n.new("ShaderNodeMix"); x.data_type = "RGBA"; l.new(r.outputs[0], x.inputs[0]); l.new(c.outputs[0], x.inputs[6]); x.inputs[7].default_value = srgb("f3f1ea"); l.new(x.outputs[2], b.inputs["Base Color"])
-    w = n.new("ShaderNodeTexNoise"); w.inputs["Scale"].default_value = .8; w.inputs["Detail"].default_value = 5; u = n.new("ShaderNodeMapping"); u.inputs["Scale"].default_value = (.5, 1.4, 1); l.new(g.outputs["Position"], u.inputs[0]); l.new(u.outputs[0], w.inputs["Vector"])
-    t = n.new("ShaderNodeBump"); t.inputs["Strength"].default_value = .5; t.inputs["Distance"].default_value = .25; l.new(w.outputs[0], t.inputs["Height"]); l.new(t.outputs[0], b.inputs["Normal"]); return m
-
-
-def pantai():
-    # pasir: turun pelan dari trotoar ke dasar laut
-    pasir = bahan("pasir", "d9c6a0", .95, ragam=.12, skala=.7, tonjol=.5); nx, ny = 128, 44; bm = bmesh.new(); V = []
-    def tinggi(x, y):
-        g = garis_pantai(x); d = (y - g)
-        return max(-2.0, min(-.03, -.95 + d * .16 if d > 0 else -.95 + d * .16)) + (.05 * math.sin(x * 1.3 + y) if -8 < d < 6 and d > .5 else 0)
-    for i in range(nx + 1):
-        for j in range(ny + 1): x = X0 + (X1 - X0) * i / nx; y = Y0 + (-11.6 - Y0) * j / ny; V.append(bm.verts.new((x, y, tinggi(x, y))))
-    for i in range(nx):
-        for j in range(ny): a = i * (ny + 1) + j; bm.faces.new((V[a], V[a + ny + 1], V[a + ny + 2], V[a + 1]))
-    o = _obj("pasir", _mesh(bm), pasir, halus=True)
-    # isi tanah di bawah pasir
-    for i in range(nx):
-        x0, x1 = X0 + (X1 - X0) * i / nx, X0 + (X1 - X0) * (i + 1) / nx
-    prisma(persegi(X0, Y0, X1, -11.6), -TEBAL, TEBAL - 2.3, sisi_papan(), 0); kotak((X0 + X1) / 2, Y0 + .1, -2.3, X1 - X0, .2, .35, pasir, 0)
-    # air: permukaan bergelombang dan sisi potongnya
-    bm = bmesh.new(); nx, ny = 200, 60; V = []; D = []; B = []
-    for i in range(nx + 1):
-        x = X0 + (X1 - X0) * i / nx; g = garis_pantai(x) + .35
-        for j in range(ny + 1):
-            y = Y0 + (g - Y0) * j / ny; d = g - y; z = -.9 + .10 * math.sin(d * 1.1 + math.sin(x * .3) * 1.3) * min(1, d / 2); V.append(bm.verts.new((x, y, z))); D.append(min(1, d / 11))
-            gel = max(math.exp(-(d / .75) ** 2), .82 * math.exp(-((d - 3.1 - .5 * math.sin(x * .33)) / .34) ** 2), .68 * math.exp(-((d - 6.4 - .7 * math.sin(x * .21 + 2)) / .3) ** 2)); B.append(gel * .78)
-    for i in range(nx):
-        for j in range(ny): a = i * (ny + 1) + j; bm.faces.new((V[a], V[a + ny + 1], V[a + ny + 2], V[a + 1]))
-    me = bpy.data.meshes.new("air"); bm.to_mesh(me); bm.free(); a = me.attributes.new("dalam", "FLOAT", "POINT"); b = me.attributes.new("busa", "FLOAT", "POINT"); a.data.foreach_set("value", D); b.data.foreach_set("value", B); m = air(); _obj("air", me, m, halus=True)
-    s = bahan("air-sisi", "3b6f69", .1, ragam=.12, skala=.4, spek=.6); panel([(X0, Y0 - .01, -1.97), (X1, Y0 - .01, -1.97), (X1, Y0 - .01, -.88), (X0, Y0 - .01, -.88)], s)
 
 
 TAPAK = []
@@ -157,7 +118,7 @@ def perahu(x, y, z, rot, warna, garis):
 
 def buat():
     poli = tumpul([(X0, -11.6), (X1, -11.6), (X1, Y1), (X0, Y1)], .02, 1); poli = [(X0, -11.6), (X1, -11.6)] + tumpul([(X1, 0), (X1, Y1), (X0, Y1), (X0, 0)], .02, 1)[2:-2]
-    hij = bahan("rumput-dasar", "7d8f51", .95, ragam=.2, skala=.5); alas(PETA["bengkulu"], hij); pantai(); rmp = petak_rumput()
+    hij = bahan("rumput-dasar", "7d8f51", .95, ragam=.2, skala=.5); prisma(PETA["bengkulu"], -.5, .5, hij, 0); rmp = petak_rumput()
     tr = ubin("trotoar-pantai", "cdbfa6", "bfae92", "9d8d74", (.6, .3), .5); kotak(3, -10.1, 0, 70, 3.0, .12, tr, .03); kotak(3, -11.55, -.5, 70, .35, .85, bahan("beton-tepi", "c4bcac", .9, ragam=.15), .04)
     aspal = bahan("aspal", "57565a", .95, ragam=.14, skala=.6, tonjol=.4); kotak(17.5, 9.4, 0, 3.6, 41.2, .05, aspal, 0); cat = bahan("cat-jalan", "e8e4d8", .8, ragam=.1)
     for i in range(14): kotak(17.5, -9 + i * 2.9, .05, .12, 1.4, .012, cat, 0)
@@ -168,20 +129,17 @@ def buat():
     rumput(rmp, persegi(X0 + .1, -8.4, X1 - .1, Y1 - .1), .0, lar)
     prisma([(25 + math.cos(a / 40 * 6.283) * 5.6, -2.4 + math.sin(a / 40 * 6.283) * 5.6) for a in range(40)], 0, .1, ubin("ubin-tugu", "c98f6c", "b87a58", "8c5a40", (.4, .2)), .02); tugu_parr(25, -2.4); rumah_bubungan(25.8, 14.5, 0); rafflesia(9.6, -5.4)
     klp = [kelapa(8.5 + i, 1. + i * .5, "kelapa%d" % i) for i in range(3)]; cem = [pohon_cemara(9, "cemara0"), pohon_cemara(7.4, "cemara1")]; ket = pohon_ketapang(); rin = pohon_rindang(8.5, 3.4); sm = semak(); sb = semak(.5, "5d8a3e", "semak-bunga", "c85a4a")
-    for i, x in enumerate((-29, -22.5, -17.2, 6.8, 13.2, 22.5, 29.4)): cetak(klp[i % 3], x, -12.4 - (i % 2) * .5, -.12, R.uniform(3.6, 5.6), R.uniform(.9, 1.1))
+    for i, x in enumerate((-29, -22.5, -17.2, 6.8, 13.2, 22.5, 29.4)): cetak(klp[i % 3], x, -12.4 - (i % 2) * .5, -.3, R.uniform(3.6, 5.6), R.uniform(.9, 1.1))
     for x, y, i in ((-29, -4, 0), (-26.6, 1.5, 1), (-29.5, 26.5, 0), (-26, 28, 1), (13, 27.6, 0), (22, 27.5, 1), (30, 24.5, 0)): cetak(cem[i], x, y, 0, R.uniform(0, 6), R.uniform(.85, 1.1))
     for x, y in ((21.8, 5.2), (11.6, -.6 + 3)): cetak(ket, x, y, 0, R.uniform(0, 6), .8)
     cetak(rin, 30, 6.4, 0, 1, .75); cetak(rin, 24, 23.5, 0, 2, .85)
     for i in range(16): x, y = R.choice(((R.uniform(20.5, 31), R.uniform(8.6, 9.8)), (R.uniform(20.5, 31), R.uniform(19.5, 21)))); cetak(R.choice((sm, sb)), x, y, 0, R.uniform(0, 6), R.uniform(.7, 1.2))
-    t = bahan("huruf-pantai", "f1ede3", .55, ragam=.04); tulisan("BENGKULU", -5.4, -13.6, -.45, 3.4, t, tebal=.55, berkas=GF + "ArchivoBlack-Regular.ttf", spasi=1.06); kotak(-5.4, -13.75, -.9, 21.5, 1.3, .55, bahan("beton-tepi", "c4bcac", .9), .05)
-    perahu(17.5, -16.2, -.62, .5, "d9d3c4", "3f6b5d"); perahu(24.6, -17.2, -.75, .25, "b9563f", "ece4d2"); perahu(-20, -23.5, -1.05, -.2, "e7e0cf", "a5432f")
+    t = bahan("huruf-pantai", "f1ede3", .55, ragam=.04); zh = tinggi_pasir(-5.4, -13.9); tulisan("BENGKULU", -5.4, -13.6, zh + .3, 3.4, t, tebal=.55, berkas=GF + "ArchivoBlack-Regular.ttf", spasi=1.06); kotak(-5.4, -13.75, zh - .5, 21.5, 1.3, .85, bahan("beton-tepi", "c4bcac", .9), .05)
+    perahu(17.5, -16.6, tinggi_pasir(17.5, -16.6) - .05, .5, "d9d3c4", "3f6b5d"); perahu(24.2, -17.4, tinggi_pasir(24.2, -17.4) - .05, .25, "b9563f", "ece4d2"); perahu(-19, -25.5, AIR - .2, -.2, "e7e0cf", "a5432f")
     for x in (-27, -13.5, 0, 13.5, 27): lampu_jalan(x, -8.75, -math.pi / 2)
     for x in (-20, 5, 20.5): bangku(x, -9.0, math.pi, .12)
-    orang(-24.5, -10.2, .12, .1, "c9b79a", "3b4048", kulit=1); orang(-23.6, -10.7, .12, .3, "6d7f77", "39322d", jilbab="b9a58c", kulit=0); orang(3.2, -10.3, .12, 2.8, "8c4b3c", "2c3035", kulit=3); orang(15.6, -13.6, -.35, -1.2, "e0d8c5", "50463a", kulit=2); orang(11.8, -7.6, 0, 2.4, "70685a", "2f3338", jilbab="4e5a52"); orang(22.1, -7.3, .1, 1.2, "4f6470", "39322d", kulit=1)
+    orang(-24.5, -10.2, .12, .1, "c9b79a", "3b4048", kulit=1); orang(-23.6, -10.7, .12, .3, "6d7f77", "39322d", jilbab="b9a58c", kulit=0); orang(3.2, -10.3, .12, 2.8, "8c4b3c", "2c3035", kulit=3); orang(15.6, -13.6, tinggi_pasir(15.6, -13.6), -1.2, "e0d8c5", "50463a", kulit=2); orang(11.8, -7.6, 0, 2.4, "70685a", "2f3338", jilbab="4e5a52"); orang(22.1, -7.3, .1, 1.2, "4f6470", "39322d", kulit=1)
     # gerobak
     gx, gy = -11, -10.; ob = kotak(gx, gy, .55, 1.7, .8, .95, bahan("gerobak", "4c7a66", .6), .03); kotak(gx, gy, 1.5, 1.6, .7, .5, kaca(), .02); pipa([(gx, gy, 1.9), (gx, gy, 3.)], .03, bahan("baja", "a9adb0", .35, .8, 0)); tabung(gx, gy, 2.75, 1.5, .5, bahan("payung", "cf6a45", .8), .04, 12)
     for a in (-.6, .6): o = tabung(0, 0, 0, .3, .08, bahan("karet", "1c1d1f", .8, ragam=0), sisi=18); o.rotation_euler = (math.pi / 2, 0, 0); o.location = (gx + a, gy - .42, .42)
-    # pinggir papan di sisi pantai: deretan segitiga tumpal seperti tepi kain besurek
-    tp = bahan("emas-jalur", "f0c063", .32, .55, .04, skala=3)
-    for i in range(43): x = X0 + .9 + i * 1.6; q = prisma([(-.62, 0), (.62, 0), (0, .62)], 0, .06, tp, 0); q.rotation_euler = (math.pi / 2, 0, 0); q.location = (x, Y0 + .01, -2.93)
     for x, y, s_ in ((35.6, 26, .62), (35, 17.6, .7), (34.6, 5.4, .6), (35.4, -5.6, .55)): cetak(rin, x, y, 0, R.uniform(0, 6), s_)

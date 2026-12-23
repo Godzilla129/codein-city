@@ -5,12 +5,23 @@
 .beranda{--dasar:#EDEFED}
 .beranda main{position:relative;z-index:1;pointer-events:none}
 .beranda :is(.papan, .ruang-teks a, .ruang-teks button){pointer-events:auto}
-.latar{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;overflow:hidden;background:linear-gradient(#E7ECEB, #EEEFEC)}
+.latar{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;z-index:0;overflow:hidden;background:linear-gradient(208.6deg, #ECEFEC 30%, #CFE4E2 64%)}      /* sama dengan langit dan laut jauh di js/situs/maket.js */
+/* di gerbang petanya sudah malam: kalau kanvasnya telat satu bingkai, yang terlihat tetap gelap */
+.maket-siap.malam .latar{background-image:linear-gradient(208.6deg, #15171B 30%, #0A212B 64%)}
 /* gambar diam: bingkainya sama persis dengan pandangan pertama kamera, jadi pergantian ke maket yang hidup tidak terlihat */
-.latar > img{position:absolute;left:66.5%;top:calc(50% + 33.5px);width:min(67vw, (100vh - 67px) * 1.6341);height:auto;transform:translate(-50%, -50%);max-width:none}
+/* gambarnya 380 x 262 meter; titik sambut ada 25,6 m di kanan dan 10,5 m di atas tengahnya */
+.latar > img{position:absolute;left:66.5%;top:calc(50% + 33.5px);width:min(95vw, (100vh - 67px) * 2.317);height:auto;transform:translate(-56.74%, -45.99%);max-width:none}
 .maket-siap .latar > img{display:none}
 .latar canvas{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
 .maket-siap .latar canvas{visibility:visible}
+/* masuk CodeIn City: tulisan dan bilahnya menyingkir, petanya digambar dari kotak-kotak, lalu ditutup kota pikselnya */
+.beranda :is(main, .kaki, #kabel, #label-dunia, #papan-dunia, .alat-jelajah){transition:opacity .28s}
+.masuk-kota{overflow:hidden}
+.masuk-kota :is(main, .kepala, .kaki, #kabel, #label-dunia, #papan-dunia, .alat-jelajah){opacity:0;pointer-events:none}
+.masuk-kota #maket{image-rendering:pixelated}
+.tutup-kota{position:fixed;inset:0;z-index:60;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .26s linear}
+.tutup-kota.nyala{opacity:1;visibility:visible}
+.tutup-kota .layar-piksel{position:absolute;left:0;top:0;transform-origin:0 0;image-rendering:pixelated}
 #papan-dunia{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 /* jalur dari kartu ke gedungnya: emas di awal cerita, biru setelah CodeIn lahir. Casing putih supaya terbaca di atas maket apa pun. */
 #kabel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;--jalur:var(--emas)}
@@ -24,7 +35,7 @@ body:not(.maket-siap) #kabel{visibility:hidden}      /* petanya sedang tidak ter
 .kabel.nyala{opacity:1}
 .kabel.nyala path{stroke-dashoffset:0;transition:stroke-dashoffset .6s cubic-bezier(.3,.7,.2,1)}
 .kabel.nyala .via{opacity:1;transition-delay:.45s}
-.kepala{transition:background .6s, border-color .6s, color .6s}
+.kepala{transition:background .6s, border-color .6s, color .6s, opacity .28s}
 
 /* biru CodeIn belum ada sebelum CodeIn lahir */
 .merek img, .merek span b, .kepala .tbl, .sambutan .tbl{transition:filter .7s, color .7s, background .7s, border-color .7s}
@@ -65,7 +76,7 @@ body:not(.maket-siap) #kabel{visibility:hidden}      /* petanya sedang tidak ter
 .ruang-teks{-webkit-mask-image:linear-gradient(transparent calc(var(--naik, 0px) - 90px), #000 var(--naik, 0px));mask-image:linear-gradient(transparent calc(var(--naik, 0px) - 90px), #000 var(--naik, 0px))}
 .ruang-teks:has(:focus-visible){-webkit-mask-image:none;mask-image:none}
 .sambutan h1{font-size:clamp(2.2rem, 4.3vw - .2rem, 3.9rem);margin-bottom:.4em}
-.sambutan .lead{max-width:44ch;margin-bottom:24px;color:#3D4448}
+.sambutan .lead{max-width:44ch;margin-bottom:24px;color:#2C3337}
 .tbl.besar{min-height:52px;padding:12px 22px;font-size:1.06rem}
 .petunjuk{margin:18px 0 0}
 .petunjuk a{display:inline-flex;min-height:44px;align-items:center;color:var(--teks)}
@@ -127,7 +138,8 @@ a.label-gedung:hover{background:var(--aksi);color:#fff}
   .sambutan{padding:46svh 0 22px;min-height:calc(100svh - 67px)}
   .beranda :is(.sambutan, .kepala, .kaki) .wadah{width:calc(100% - 40px)}
   .ruang-teks{max-width:none}
-  .latar > img{left:50%;top:calc(23.5% + 33.5px);width:min(108.9vw, (47vh - 67px) * 1.7179)}
+  .latar{background-image:linear-gradient(208.6deg, #ECEFEC 10%, #CFE4E2 36%)}
+  .latar > img{left:50%;top:calc(23.5% + 33.5px);width:min(154.4vw, (47vh - 67px) * 2.4358)}
   .sambutan h1{font-size:clamp(2.1rem, 9.4vw, 3.6rem)}
   .sambutan .lead{font-size:1.05rem;margin-bottom:18px}
   .petunjuk{margin-top:8px}

@@ -1,4 +1,5 @@
 [
+  {"tanggal": "2026-12-23", "bagian": "Situs", "judul": "Laut dan kota kecil di sekeliling peta, masuk kota tanpa layar tunggu", "isi": "Peta di beranda sekarang dikelilingi Pantai Panjang, Pulau Tikus, dan perumahan. Saat membuka CodeIn City, kameranya masuk lewat gerbang lalu petanya berubah jadi piksel."},
   {"tanggal": "2026-12-23", "bagian": "Situs", "judul": "Beranda baru: perjalanan dari Bengkulu sampai CodeIn City", "isi": "Beranda sekarang satu peta 3D yang bisa dijelajahi: dari pantai Bengkulu, Kampus 1 UMB, sampai papan sirkuit tempat gedung-gedung layanan CodeIn berdiri. Anggota juga punya Ruang Anggota: satu halaman untuk proyek, acara, dan kegiatannya."},
   {"tanggal": "2026-12-23", "bagian": "CodeIn City", "judul": "Enam kios mulai melayani, mancing langsung dari dermaga", "isi": "Kios di pasar, pantai, dan desa bisa dipakai jual beli. Tombol yang tertutup kolom obrolan di ponsel sudah diperbaiki."},
   {"tanggal": "2026-12-21", "bagian": "Hosting", "judul": "Domain sendiri untuk proyek anggota", "isi": "Pemilik proyek bisa mengajukan domain miliknya dari halaman proyek, dengan HTTPS otomatis. Status deploy GitHub ikut tampil di sana."},

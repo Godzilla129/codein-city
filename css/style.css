@@ -262,11 +262,20 @@ body.di-gerbang #game, body.di-gerbang #label{filter:blur(3px) saturate(1.25) br
 #btn-intip-masuk{gap:.28em}      /* dua potong teks dalam satu kalimat: jaraknya selebar spasi */
 body.mengintip #obrol-form,
 body.mengintip #obrol-preset{display:none}
-/* layar memuat sebelum skrip kota siap */
-.memuat-awal{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--malam, #141830);color:#fbf7ea;z-index:50;font-weight:600}
-.memuat-awal img{width:72px;height:auto;animation:denyut 1.4s ease-in-out infinite}
-@keyframes denyut{50%{transform:scale(.9);opacity:.7}}
-@media (prefers-reduced-motion: reduce){.memuat-awal img{animation:none}}
+/* layar masuk (js/masuk.js): kota terbentuk dari kotak besar sampai jadi piksel aslinya */
+.memuat-awal{position:fixed;inset:0;overflow:hidden;background:#141830;color:#fbf7ea;z-index:50}
+.layar-piksel{position:fixed;left:0;top:0;transform-origin:0 0;image-rendering:pixelated}
+.memuat-awal p{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 14px;background:#141830;color:#fbf7ea;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* tulisannya menyusul sebentar: sampai ada yang digambar, peramban menahan layar terakhir beranda, jadi perpindahan halamannya tidak berkedip */
+.memuat-awal > p{animation:tulisan-muat 0s .45s both}
+@keyframes tulisan-muat{from{visibility:hidden}to{visibility:visible}}
+.memuat-awal noscript p{white-space:normal;width:min(420px, 90vw);bottom:80px}
+.memuat-awal.lepas{background:none;pointer-events:none}
+.memuat-awal.lepas p{visibility:hidden;animation:none}
+/* bilah dan tombol kota baru muncul setelah layar masuknya habis terlepas */
+#hud, #intip-bar, #petunjuk, #obrol, #tur-rani, #aksi, #kabar-kota{transition:opacity .3s}
+.memuat-awal ~ :is(#hud, #intip-bar, #petunjuk, #obrol, #tur-rani, #aksi, #kabar-kota){opacity:0}
+@media (prefers-reduced-motion: reduce){ #hud, #intip-bar, #petunjuk, #obrol, #tur-rani, #aksi, #kabar-kota{transition:none} }
 .tbl.besar{min-height:52px;font-size:18px;padding:0 22px}
 .sapa-kembali{font-weight:600;color:#2E7D46}
 .kecil-biasa{font-size:13px}

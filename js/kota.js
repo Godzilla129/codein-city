@@ -48,11 +48,7 @@ const Kota = (() => {
   }
   // warna langit dan lampu (lebih halus dari pembagian waktu: ada fajar dan senja)
   function fase() {
-    const h = jamWIB();
-    if (h >= 18.5 || h < 5) return {nama: "Malam", warna: 0x4a55a0, alfa: .8, lampu: true};
-    if (h >= 17) return {nama: "Senja", warna: 0xffab7d, alfa: .45, lampu: false};
-    if (h < 6.5) return {nama: "Fajar", warna: 0xd9b8e8, alfa: .4, lampu: true};
-    return {nama: "Siang", warna: 0xffffff, alfa: 0, lampu: false};
+    return Masuk.fase(jamWIB());      // js/masuk.js memakai langit yang sama untuk layar masuknya
   }
   // cuaca Bengkulu (js/cuaca.js): label ikon & suhu di bilah atas, dan lampu jalan ikut menyala saat mendung atau hujan
   let cuacaKini = {ikon: "", ikonCadangan: "", suhu: null, judul: "", lampu: false, kunang: true};
@@ -551,17 +547,7 @@ const Kota = (() => {
       cam.setRoundPixels(true);
       const aturKamera = () => {
         const sw = this.scale.width, sh = this.scale.height;
-        let z;
-        if (sh > sw) {
-          // Potret (HP): jamin minimal ~20 ubin mendatar (>= 320 px dunia) agar tidak sempit
-          z = Phaser.Math.Clamp(Math.floor((sw / 320) * 20) / 20, 1, 2.5);
-        } else if (sh <= 520) {
-          // Ponsel mendatar: ~35 ubin mendatar x ~16 ubin vertikal
-          z = Phaser.Math.Clamp(Math.round(Math.min(sw / 540, sh / 260) * 4) / 4, 1.25, 2);
-        } else {
-          // Laptop & tablet mendatar: ~38-40 ubin mendatar di 1080p/1846px (z=3 integer, bukan z=4 terlalu dekat)
-          z = Phaser.Math.Clamp(Math.round(Math.min(sw / 620, sh / 320) * 4) / 4, 1.5, 3.5);
-        }
+        let z = Masuk.zoomLuar(sw, sh);      // js/masuk.js: layar masuknya memakai zoom yang sama
         // Ruangan jauh lebih kecil daripada peta luar: dengan zoom luar, isinya cuma seperempat layar HP dan tulisan papannya terpotong.
         // Dekatkan sampai tinggi ruangan mengisi layar (dikurangi bilah atas/bawah), tetapi tetap sisakan minimal 12 ubin mendatar di HP.
         if (dalam) {
@@ -582,8 +568,9 @@ const Kota = (() => {
       };
       aturKamera();
       if (dipanggang) {
-        Lukisan.aktifkan(this, ruang, pos.x, pos.y, () => tutupKabar("Memuat area…"));
+        Lukisan.aktifkan(this, ruang, pos.x, pos.y, () => { tutupKabar("Memuat area…"); Masuk.siapLukisan(); });
       } else {
+        Masuk.siapLukisan();
         if (typeof Lukisan !== "undefined") Lukisan.bersih(this);
         tutupKabar("Memuat area…");
       }
@@ -592,7 +579,7 @@ const Kota = (() => {
         this.scale.off("resize", aturKamera);
         if (typeof Lukisan !== "undefined") Lukisan.bersih(this);
       });
-      cam.fadeIn(dalam || this.dariPintu ? 260 : 500, 20, 24, 48);
+      if (!Masuk.menutup()) cam.fadeIn(dalam || this.dariPintu ? 260 : 500, 20, 24, 48);      // saat pertama dibuka, yang memperlihatkan kotanya js/masuk.js
 
       if (profil) pakaiProfil();
       if (!this.terpasang) { this.events.on("postupdate", perbaruiTempel); this.terpasang = true; }

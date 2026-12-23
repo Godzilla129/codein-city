@@ -24,12 +24,15 @@
 
 <!-- Petanya digambar js/situs/maket.js. Tanpa JavaScript atau WebGL2, gambar diamnya tetap tampil. -->
 <div class="latar" id="latar">
-  <img src="/assets/maket/diam.webp" srcset="/assets/maket/diam-900.webp 900w, /assets/maket/diam.webp 1800w" sizes="(max-width: 859px) 109vw, 67vw" alt="" width="1800" height="1101" fetchpriority="high">
+  <img src="/assets/maket/diam.webp" srcset="/assets/maket/diam-950.webp 950w, /assets/maket/diam.webp 1900w" sizes="(max-width: 859px) 154vw, 95vw" alt="" width="1900" height="1310" fetchpriority="high">
   <canvas id="maket" aria-hidden="true"></canvas>
   <div id="papan-dunia" aria-hidden="true"></div>
   <svg id="kabel" aria-hidden="true"></svg>
   <div id="label-dunia"></div>
 </div>
+<!-- Penutup saat masuk CodeIn City: kota piksel yang sama dengan layar pertama di /kota -->
+<div class="tutup-kota" id="tutup-kota" aria-hidden="true"></div>
+<p class="sr" id="kabar-masuk" role="status"></p>
 
 <header class="kepala">
   <div class="wadah">
@@ -189,6 +192,7 @@
 </footer>
 
 <script src="/js/situs/umum.js"></script>
+<script src="/js/masuk.js"></script>
 <script src="/js/situs/maket.js"></script>
 <script src="/js/situs/beranda.js"></script>
 </body>

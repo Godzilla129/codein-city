@@ -70,7 +70,7 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 
 | Berkas | Isi |
 |---|---|
-| `index.html` | Beranda `codeinhub.my.id`: maket 3D yang bercerita dari Bengkulu, UMB, sampai CodeIn, satu gedung per layanan |
+| `index.html` | Beranda `codeinhub.my.id`: peta 3D yang bercerita dari Bengkulu, UMB, sampai CodeIn, dengan laut dan kota kecil di sekelilingnya, satu gedung per layanan |
 | `css/beranda.css`, `js/situs/maket.js`, `js/situs/beranda.js` | Tampilan beranda, penampil maketnya (WebGL2 langsung, tanpa pustaka), serta alur cerita dan data hidupnya dari CodeIn News |
 | `ruang.html`, `js/situs/ruang.js` | Ruang Anggota: proyek, acara, dan kegiatan anggota setelah login (hanya membaca) |
 | `rilis.html`, `js/situs/rilis.js`, `data/rilis.json` | Catatan rilis. **Tambahkan satu entri di `data/rilis.json` setiap ada yang tayang**; beranda ikut menampilkannya |
@@ -101,6 +101,7 @@ Situs ini tetap 100% statis: hanya HTML, CSS, dan JavaScript vanilla (Phaser `3.
 | `js/ramai.js` | Pengunjung lain dan obrolan (WebSocket ke layanan ramai) |
 | `js/musik.js` | Musik latar: lagu menurut tempat dan waktu, tombol musik |
 | `js/judul.js` | Layar judul |
+| `js/masuk.js`, `js/masuk-mulai.js` | Layar masuk kota: peta 3D di beranda pecah jadi kotak, lalu kotanya menajam mengikuti kemajuan memuat dan terlepas kotak demi kotak. Dipakai beranda dan `/kota`; zoom dan warna jamnya juga dibaca `js/kota.js` supaya sambungannya pas |
 | `js/gerbang.js` | Gerbang CodeIn: pratinjau kota, jumlah orang di kota, kemajuan memuat, acara terdekat, foto kegiatan, Masuk Kota (wajib login), Intip kota, Kenali CodeIn |
 | `js/cuaca.js` | Cuaca Bengkulu: efek langit, awan, kabut, hujan, payung, kilat, suara rintik (`?cuaca=hujan` di localhost untuk mencoba) |
 | `js/menara.js` | Menara Jam Server: jarum jam, lampu status server, dialog |
@@ -141,7 +142,7 @@ Berkas JavaScript kota dimuat berurutan dari `kota.html`, dan setiap berkas mema
 
 ### Mengubah maket di beranda
 
-Gedung, pohon, dan papan sirkuitnya dimodelkan di `tools/maket/` lalu dirender jadi gambar. Langkahnya ada di `tools/maket/BACA.md`. Peta CodeIn City tidak memengaruhi maket ini.
+Gedung, pohon, dan papan sirkuitnya dimodelkan di `tools/maket/` lalu dirender jadi gambar. Langkahnya ada di `tools/maket/BACA.md`. Peta CodeIn City tidak memengaruhi maket ini, tetapi kalau lukisan Pusat Kota berubah, jalankan `python tools/dunia-v4/buat_peta_mini.py` supaya layar masuknya ikut berubah.
 
 ## Menjalankan di komputer sendiri
 

@@ -1,6 +1,18 @@
-# Pintu admin yang gampang diingat. Halaman admin tetap tinggal di server NewsAgent
-# (butuh database dan login Cloudflare Access), alamat ini hanya mengantar ke sana.
+# Cloudflare membaca berkas ini dari atas ke bawah: alamat pasti dulu, baru yang memakai bintang atau titik dua.
+
+# Pintu admin yang gampang diingat. Kelola komunitas dilakukan dari TGIALID (butuh login Cloudflare Access), alamat ini hanya mengantar ke sana.
 /admin    https://news.codeinhub.my.id/admin  302
+
+# Catatan dan alat pengembangan ikut tersimpan di repo ini, tetapi bukan bagian dari situsnya: alamatnya diantar ke beranda.
+/README.md                /  302
+/KONTRAK-API-GI.md        /  302
+/KONTRAK-PROTOKOL-KOTA.md /  302
+/LAPORAN-AUDIT-KOTA.md    /  302
+/LAPORAN-JALAN-MASUK.md   /  302
+/.gitignore               /  302
+
+/docs/*   /  302
+/tools/*  /  302
 /admin/*  https://news.codeinhub.my.id/admin  302
 
 # Halaman satu proyek: /hosting/<nama> ditampilkan oleh proyek.html (alamat di bilah tetap /hosting/<nama>).

@@ -30,7 +30,7 @@
     else { const p = document.querySelector(`[data-hop="${id}"] .papan`), k = p.getBoundingClientRect(); if (p.classList.contains("kiri")) x0 = k.right + 8; else x1 = k.left - 8; if (x1 - x0 < W * .4) { x0 = 0; x1 = W; } }
     const m = Math.min((x1 - x0) / lw, (y1 - y0) / lh); return {u: u - ((x0 + x1) / 2 - W / 2) / m, v: v + ((y0 + y1) / 2 - H / 2) / m, m};
   }
-  let bagian = [], kiniHop = "", jelajah = false;
+  let bagian = [], kiniHop = "", jelajah = false, sedangMasuk = false;
   function ukur() {
     const H = innerHeight, s = sempit();
     bagian = [...document.querySelectorAll("[data-hop]")].map(b => {
@@ -41,7 +41,7 @@
   }
   // Halamannya tetap digulir browser seperti biasa; yang mengikuti hanya kamera, cahaya, dan langkah mahasiswanya.
   function gulir(langsung) {
-    if (jelajah || !bagian.length) return; const y = scrollY; let i = 0; while (i < bagian.length - 1 && y > bagian[i + 1].mulai) i++;
+    if (jelajah || sedangMasuk || !bagian.length) return; const y = scrollY; let i = 0; while (i < bagian.length - 1 && y > bagian[i + 1].mulai) i++;
     const a = bagian[i], b = bagian[i + 1]; let f = b && y > a.akhir ? jepit((y - a.akhir) / Math.max(1, b.mulai - a.akhir), 0, 1) : 0; if (Maket.diam()) f = Math.round(f);
     const m = mulus(f), p = a.lihat, q = b ? b.lihat : p, jarak = Math.hypot(q.u - p.u, q.v - p.v), t = {}, lg = langsung === true;
     // di antara dua gedung kameranya mundur dulu supaya perjalanannya terbaca, terutama saat meninggalkan kampus menuju CodeIn
@@ -49,7 +49,7 @@
     t.m = Math.exp(Math.log(p.m) * (1 - m) + Math.log(q.m) * m - mundur); t.u = p.u + (q.u - p.u) * m; t.v = p.v + (q.v - p.v) * m;
     if (a.id === "kumpul" && b) { const w = Math.sin(m * Math.PI) ** 2 * .75, [u, v] = Maket.layar(95 + 93 * m, -9, 2), [W, H] = Maket.ukuran(); t.u += (u - t.u) * w; t.v += (v - (sempit() ? H * .2 / t.m : 0) - t.v) * w; }      // mengikuti regunya menyeberang
     Maket.arahkan(t, lg); const A = HOP[a.id], B = b ? HOP[b.id] : A; Maket.suasana(A.cahaya + (B.cahaya - A.cahaya) * m, lg); Maket.langkah(A.jalan + (B.jalan - A.jalan) * m, lg);
-    const kini = f > .5 && b ? b.id : a.id; if (kini !== kiniHop) { kiniHop = kini; document.body.dataset.kini = kini; nuansa(); segarkan(kini); if (kini === "kumpul" || kini === "lahir") Maket.kirim("jejak"); }
+    const kini = f > .5 && b ? b.id : a.id; if (kini !== kiniHop) { kiniHop = kini; document.body.dataset.kini = kini; nuansa(); segarkan(kini); if (kini === "gi" || kini === "gerbang") siapkanKota(); if (kini === "kumpul" || kini === "lahir") Maket.kirim("jejak"); }
     siapKabel = f < .2 || f > .8; tarikKabel();
   }
   const teks = document.querySelector(".ruang-teks"), luruh = () => teks.style.setProperty("--naik", `${Math.min(scrollY, innerHeight) + Math.min(scrollY, 60)}px`);
@@ -61,8 +61,8 @@
   for (const id in HOP) if (HOP[id].kabel) { const g = svg("g", {class: "kabel"}), alur = svg("path", {class: "alur", pathLength: 1}), inti = svg("path", {class: "inti", pathLength: 1}), via = svg("circle", {class: "via", r: 7}); g.append(alur, inti, via); kabel.append(g); KABEL[id] = {g, alur, inti, via}; }
   function tarikKabel() {
     for (const b of bagian) {
-      const k = KABEL[b.id]; if (!k) continue; const aktif = b.id === kiniHop && !jelajah; k.g.classList.toggle("nyala", aktif && siapKabel); if (!aktif) continue;
-      const r = b.e.getBoundingClientRect(), [ex, ey] = Maket.dilayar(...HOP[b.id].kabel), tegak = sempit(); let sx, sy, d;
+      const k = KABEL[b.id]; if (!k) continue; const r = b.e.getBoundingClientRect(), aktif = b.id === kiniHop && !jelajah && r.bottom > 110 && r.top < innerHeight - 40; k.g.classList.toggle("nyala", aktif && siapKabel); if (!aktif) continue;
+      const [ex, ey] = Maket.dilayar(...HOP[b.id].kabel), tegak = sempit(); let sx, sy, d;
       if (tegak) { sx = jepit(ex, r.left + 40, r.right - 40); sx += ex > r.left + r.width / 2 ? -46 : 46; sy = r.top; const t = 14, q = Math.min(Math.abs(ex - sx), Math.max(0, sy - ey - t)), a = Math.sign(ex - sx); d = `M${sx} ${sy + 2}V${sy - t}l${a * q} ${-q}V${ey}`; }
       else { const kiri = b.e.classList.contains("kiri"), a = kiri ? 1 : -1; sx = kiri ? r.right : r.left; sy = jepit(ey, r.top + 46, Math.min(r.bottom - 46, innerHeight - 60)); sy += sy < r.top + r.height / 2 ? 34 : -34; const t = 22, x1 = sx + a * t, q = Math.min(Math.abs(ey - sy), Math.max(0, a * (ex - x1))); d = `M${sx - a * 2} ${sy}H${x1}l${a * q} ${Math.sign(ey - sy) * q}${q < Math.abs(ey - sy) - .5 ? `V${ey}` : ""}H${ex}`; }
       k.alur.setAttribute("d", d); k.inti.setAttribute("d", d); k.via.setAttribute("cx", ex); k.via.setAttribute("cy", ey);
@@ -128,17 +128,17 @@
   function layarBerita(daftar) { isiLayar = daftar.slice(0, 5); giliran = 0; gantiLayar(); clearInterval(jamLayar); if (isiLayar.length > 1) jamLayar = setInterval(() => { if (!document.hidden && !Maket.diam()) { giliran = (giliran + 1) % isiLayar.length; gantiLayar(); } }, 6000); }
   function gantiLayar() { const k = isiLayar[giliran]; layar.replaceChildren(el("span", "lb-atas", k ? (k.category || "kabar") : "CodeIn News"), el("b", null, k ? k.title : "Belum ada kabar ramai saat ini"), el("span", "lb-bawah", "news.codeinhub.my.id")); }
   function bingkaiFoto(semua) { semua.slice(0, 4).forEach((f, i) => { const b = el("div", "bingkai"), g = el("img"); g.src = foto(f.id); g.alt = ""; g.decoding = "async"; g.onerror = () => b.remove(); b.append(g); Maket.bidang(b, 203.1 + i * 4.75 - 1.93, 7.72, 5.98, 3.86, 4.26); }); }
-  const GEDUNG = [["Bengkulu", null, [-6, 12, 12], 0], ["Kampus 1 UMB", null, [86, 14, 19], 0], ["CodeIn City", "/kota", [268, 1, 19]], ["Hosting", "/hosting", [166, -29, 13.5]], ["CodeIn News", "https://news.codeinhub.my.id/", [161, 10, 34]], ["Galeri Komunitas", "/acara", [198, 12, 14]], ["Galeri Investasi FT", "/galeri-investasi", [218, -30, 16]]];
+  const GEDUNG = [["Bengkulu", null, [-6, 12, 12], 0], ["Kampus 1 UMB", null, [86, 14, 19], 0], ["Pantai Panjang", null, [-66, -13, 9]], ["Pulau Tikus", null, [217, -98, 15]], ["CodeIn City", "/kota", [268, 1, 19]], ["Hosting", "/hosting", [166, -29, 13.5]], ["CodeIn News", "https://news.codeinhub.my.id/", [161, 10, 34]], ["Galeri Komunitas", "/acara", [198, 12, 14]], ["Galeri Investasi FT", "/galeri-investasi", [218, -30, 16]]];
   function pasangLabel() { for (const [nama, href, p] of GEDUNG) { const a = el(href ? "a" : "span", "label-gedung", nama); if (href) a.href = href; $("label-dunia").append(a); Maket.label(a, ...p, () => jelajah); } }
 
   /* ---------- jelajah bebas ---------- */
   const latar = $("latar"), jari = new Map(); let geser = null;
-  function aturKamera(c) { const D = Maket.batas(), [W, H] = Maket.ukuran(), m = jepit(c.m, Math.min(W / 285, H / 150) * .95, 42); const u = jepit(c.u, D.u0 + 24, D.u1 - 18), v = jepit(c.v, D.v0 + 14, D.v1 - 14); Maket.arahkan({u, v, m}); Maket.suasana(m < Math.min(W / 250, H / 150) * 1.6 ? 0 : u < 92 ? 0 : u < 112 ? (u - 92) / 20 : u < 158 ? 1 : u < 176 ? 1 + (u - 158) / 18 : 2); nuansa(); }
+  function aturKamera(c) { const [W, H] = Maket.ukuran(), m = jepit(c.m, Math.min(W / 318, H / 186) * .95, 42); const u = jepit(c.u, -74, 214), v = jepit(c.v, -134, 34); Maket.arahkan({u, v, m}); Maket.suasana(m < Math.min(W / 250, H / 150) * 1.6 ? 0 : u < 92 ? 0 : u < 112 ? (u - 92) / 20 : u < 158 ? 1 : u < 176 ? 1 + (u - 158) / 18 : 2); nuansa(); }
   function zoom(f, x, y) { const c = Maket.tujuan(), [W, H] = Maket.ukuran(), px = (x ?? W / 2) - W / 2, py = H / 2 - (y ?? H / 2), m = c.m * f, u = c.u + px / c.m - px / m, v = c.v + py / c.m - py / m; aturKamera({u, v, m}); }
   let gulirLama = 0;
   function bukaJelajah(b) {
     jelajah = b; if (b) gulirLama = scrollY; document.body.classList.toggle("jelajah", b); $("alat-jelajah").hidden = !b; $("isi").inert = b; document.querySelector(".kaki").inert = b;
-    if (b) { const c = Maket.tujuan(), [W, H] = Maket.ukuran(); aturKamera(sempit() ? {u: 126, v: -58, m: W / 130} : {u: 92, v: -39, m: Math.min(W / 285, H / 150)}); $("btn-selesai").focus({preventScroll: true}); } else { scrollTo(0, gulirLama); ukur(); gulir(false); $("btn-jelajah").focus({preventScroll: true}); }
+    if (b) { const c = Maket.tujuan(), [W, H] = Maket.ukuran(); aturKamera(sempit() ? {u: 126, v: -58, m: W / 130} : {u: 80, v: -44, m: Math.min(W / 318, H / 186)}); $("btn-selesai").focus({preventScroll: true}); } else { scrollTo(0, gulirLama); ukur(); gulir(false); $("btn-jelajah").focus({preventScroll: true}); }
     nuansa();
   }
   latar.addEventListener("pointerdown", e => { if (!jelajah || e.target.closest("a")) return; latar.setPointerCapture(e.pointerId); jari.set(e.pointerId, [e.clientX, e.clientY]); geser = null; });
@@ -151,6 +151,26 @@
   latar.addEventListener("wheel", e => { if (!jelajah) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); }, {passive: false});
   addEventListener("keydown", e => { if (!jelajah) return; const c = Maket.tujuan(), s = 90 / c.m, g = {ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s]}[e.key]; if (g) { e.preventDefault(); aturKamera({u: c.u + g[0], v: c.v + g[1], m: c.m}); } else if (e.key === "+" || e.key === "=") zoom(1.35); else if (e.key === "-") zoom(1 / 1.35); else if (e.key === "Escape") bukaJelajah(false); });
   $("btn-jelajah").addEventListener("click", () => bukaJelajah(true)); $("btn-selesai").addEventListener("click", () => bukaJelajah(false)); $("btn-dekat").addEventListener("click", () => zoom(1.5)); $("btn-jauh").addEventListener("click", () => zoom(1 / 1.5));
+
+  /* ---------- masuk CodeIn City ----------
+     Tautan ke kota tetap tautan biasa. Kalau petanya hidup, kliknya membawa kamera menembus gerbang dulu, dan 3D-nya berubah jadi piksel
+     sampai menyambung dengan layar pertama di /kota (js/masuk.js). Berkas kotanya sudah diambil lebih dulu supaya sambungannya cepat. */
+  let sudahDisiapkan = false;
+  async function siapkanKota() {
+    if (sudahDisiapkan || (navigator.connection && navigator.connection.saveData)) return; sudahDisiapkan = true; Masuk.siapkan().catch(() => { sudahDisiapkan = false; });
+    try { const h = new DOMParser().parseFromString(await (await fetch("/kota")).text(), "text/html"); for (const e of h.querySelectorAll("script[src], link[rel=stylesheet]")) { const l = el("link"); l.rel = "prefetch"; l.as = e.src ? "script" : "style"; l.href = new URL(e.getAttribute("src") || e.getAttribute("href"), location.origin + "/kota").pathname; document.head.append(l); } } catch (e) { /* nanti dimuat biasa */ }
+  }
+  const keKota = e => { const a = e.target instanceof Element && e.target.closest('a[href="/kota"]'); return a || null; };
+  for (const n of ["pointerover", "focusin", "touchstart"]) document.addEventListener(n, e => { if (keKota(e)) siapkanKota(); }, {passive: true});
+  document.addEventListener("click", async e => {
+    const a = keKota(e); if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (sedangMasuk || !Maket.siap() || Maket.diam() || matchMedia("(prefers-reduced-motion: reduce)").matches || !document.body.classList.contains("maket-siap")) return;      // klik kedua langsung pindah
+    e.preventDefault(); sedangMasuk = true; document.body.classList.add("masuk-kota"); $("kabar-masuk").textContent = "Membuka CodeIn City…"; siapkanKota();
+    const siap = await Promise.race([Masuk.siapkan().then(() => true, () => false), new Promise(ok => setTimeout(() => ok(false), 1500))]); if (!siap) { location.assign(a.href); return; }
+    await Maket.terobos({kotak: Masuk.ukuranKotak(), saatTutup() { const k = Masuk.tutupi($("tutup-kota")); if (k) requestAnimationFrame(() => $("tutup-kota").classList.add("nyala")); }});
+    Masuk.tandai(); location.assign(a.href);
+  });
+  addEventListener("pageshow", e => { if (!e.persisted) return; sedangMasuk = false; document.body.classList.remove("masuk-kota"); $("tutup-kota").classList.remove("nyala"); $("kabar-masuk").textContent = ""; Masuk.buang(); if (Maket.siap()) { Maket.batalTerobos(); ukur(); } });
 
   /* ---------- mulai ---------- */
   const tombol = $("btn-diam"), tulisTombol = () => { const d = Maket.diam(); tombol.textContent = d ? "Jalankan gerak" : "Hentikan gerak"; tombol.setAttribute("aria-pressed", String(d)); };
