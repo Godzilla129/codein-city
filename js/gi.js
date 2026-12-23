@@ -14,7 +14,7 @@ const GI = (() => {
   const KUNCI_KEMAJUAN = "codein-city-gi-kemajuan";
   const SYARAT_LULUS = 4;
 
-  const DISCLAIMER = "EDUKASI LITERASI PASAR MODAL — Materi di ruang ini disusun untuk pengenalan konsep dasar pasar modal & pencegahan investasi bodong bersama GI FT (POJK No. 6/2026 & UU No. 8/1995). Bukan saran, ajakan, maupun rekomendasi membeli atau menjual efek tertentu.";
+  const DISCLAIMER = "EDUKASI LITERASI PASAR MODAL: Materi di ruang ini disusun untuk pengenalan konsep dasar pasar modal & pencegahan investasi bodong bersama GI FT (POJK No. 6/2026 & UU No. 8/1995). Bukan saran, ajakan, maupun rekomendasi membeli atau menjual efek tertentu.";
 
   const TEKS_PEMISAH = "Kamu akan keluar dari ruang edukasi GI FT menuju Jullmology, aplikasi latihan pribadi milik Abi Julian. Di sana dipakai kode saham BEI sungguhan untuk simulasi. Isinya bukan materi resmi GI FT, dan bukan rekomendasi membeli atau menjual efek apa pun.";
 
@@ -175,7 +175,7 @@ const GI = (() => {
       ringkas: "Prosedur resmi bertransaksi lewat Perusahaan Efek (sekuritas) berizin OJK dan kepemilikan Rekening Dana Nasabah (RDN) atas nama sendiri.",
       materi: [
         "Investor ritel tidak menyetor dana langsung ke bursa, melainkan membuka rekening efek melalui Perusahaan Efek (sekuritas) yang berizin resmi OJK dan terdaftar sebagai Anggota Bursa BEI.",
-        "Setiap investor resmi akan memperoleh SID (Single Investor Identification) serta RDN (Rekening Dana Nasabah) — rekening bank terpisah atas nama investor sendiri di bank administrator RDN.",
+        "Setiap investor resmi akan memperoleh SID (Single Investor Identification) serta RDN (Rekening Dana Nasabah), rekening bank terpisah atas nama investor sendiri di bank administrator RDN.",
         "Dana yang disimpan di RDN terpisah dari kekayaan perusahaan sekuritas. Oleh karena itu, penyetoran dana investasi yang sah selalu ditransfer ke RDN atas nama pribadi sendiri.",
         "Jangan pernah mentransfer dana investasi ke rekening pribadi mentor, admin grup chat, atau pihak pengajak dengan alasan titip kelola kolektif.",
       ],
@@ -244,7 +244,7 @@ const GI = (() => {
       ringkas: "Memahami profil risiko, menyebar aset (diversifikasi), menyiapkan dana darurat, menggunakan uang dingin, serta menghindari FOMO dan utang.",
       materi: [
         "Di pasar modal yang sah berlaku prinsip sebanding antara risiko dan potensi hasil (high return, high risk). Nilai efek dapat naik (capital gain) maupun turun (capital loss).",
-        "Profil Risiko membantu investor mengenali batas kesiapan menanggung fluktuasi nilai — umumnya dikelompokkan menjadi konservatif, moderat, dan agresif.",
+        "Profil Risiko membantu investor mengenali batas kesiapan menanggung fluktuasi nilai, umumnya dikelompokkan menjadi konservatif, moderat, dan agresif.",
         "Diversifikasi berarti menyebar dana ke beberapa instrumen berbeda agar keuangan tidak bergantung pada kinerja satu aset saja.",
         "Fondasi keuangan sehat sebelum belajar berinvestasi: penuhi kebutuhan pokok dan siapkan dana darurat terlebih dulu, gunakan uang dingin (bukan uang belanja atau pinjaman/pinjol), dan hindari keputusan tergesa-gesa akibat FOMO (fear of missing out).",
       ],
@@ -606,7 +606,7 @@ const GI = (() => {
 
     ctx.fillStyle = "#2F5E4E";
     ctx.font = "600 24px system-ui, -apple-system, sans-serif";
-    ctx.fillText("Sekolah Pasar Modal (SPM) — 5 Pertemuan Literasi Pasar Modal", 600, 242);
+    ctx.fillText("Sekolah Pasar Modal (SPM): 5 Pertemuan Literasi Pasar Modal", 600, 242);
 
     ctx.fillStyle = "#6B5B4A";
     ctx.font = "400 22px system-ui, -apple-system, sans-serif";

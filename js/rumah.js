@@ -27,8 +27,8 @@ const RumahProyek = (() => {
   const POLA_GITHUB = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com[/:]|git@github\.com:)?[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}?(?:\.git)?\/?$/;
   const POLA_CABANG = /^[A-Za-z0-9][A-Za-z0-9_./-]{0,99}$/;
   const TIPE_PILIHAN = [
-    ["statis", "Situs atau halaman — HTML, CSS, JavaScript, atau hasil build React / Vue / Vite"],
-    ["full", "Aplikasi yang punya server sendiri — perlu backend dan database"],
+    ["statis", "Situs atau halaman: HTML, CSS, JavaScript, atau hasil build React / Vue / Vite"],
+    ["full", "Aplikasi yang punya server sendiri: perlu backend dan database"],
     ["belum-tahu", "Belum tahu / bingung"],
   ];
   let daftar = [], keadaan = "memuat", isian = null, terakhir = 0, memuat = null;
@@ -250,7 +250,7 @@ const RumahProyek = (() => {
         pesan.textContent = err instanceof TypeError ? "Belum terkirim: CodeIn News sedang tidak bisa dihubungi. Isianmu masih ada, coba lagi sebentar." : "Belum terkirim: " + err.message;
       }
     };
-    Panel.buka("Daftar hosting proyek", [paragraf(`Gratis untuk anggota CodeIn. Proyekmu tayang di namaproyek.${DOMAIN} dan masuk Direktori Proyek. Tidak perlu bingung istilah teknis — kalau ragu, pilih "Belum tahu / bingung".`), form], [{teks: "Batal"}], medan.judul);
+    Panel.buka("Daftar hosting proyek", [paragraf(`Gratis untuk anggota CodeIn. Proyekmu tayang di namaproyek.${DOMAIN} dan masuk Direktori Proyek. Tidak perlu bingung istilah teknis: kalau ragu, pilih "Belum tahu / bingung".`), form], [{teks: "Batal"}], medan.judul);
   }
 
   async function apresiasi(s, ulang) {
@@ -301,7 +301,7 @@ const RumahProyek = (() => {
     [
       "Siapkan situs statis (index.html atau folder dist hasil build) lalu bungkus jadi 1 file .zip.",
       `Daftar subdomain gratis namaproyek.${DOMAIN} lewat Kak Rani di meja resepsionis Markas CodeIn.`,
-      `Unggah file .zip di rumah.${DOMAIN} memakai kunci upload — situs langsung tayang dan muncul di komputer ini!`,
+      `Unggah file .zip di rumah.${DOMAIN} memakai kunci upload, situs langsung tayang dan muncul di komputer ini!`,
     ].forEach(t => ol.append(el("li", null, t)));
     const isi = [
       el("p", null, `${pemilik ? pemilik.nama : "Penghuni rumah ini"} belum menayangkan proyek di CodeIn Rumah.`),

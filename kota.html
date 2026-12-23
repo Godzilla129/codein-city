@@ -7,7 +7,7 @@
 <meta name="description" content="Kota kecil komunitas CodeIn. Jalan-jalan, bertemu pengunjung lain, mengobrol, baca kabar yang sedang ramai, dan lihat proyek anggota di baliho. Get in, Learn and Grow with CodeIn.">
 <meta property="og:title" content="CodeIn City">
 <meta property="og:description" content="Kota kecil komunitas CodeIn. Jalan-jalan, masuk ke gedung, dan lihat proyek anggota.">
-<meta property="og:image" content="https://codeinhub.my.id/assets/og.png">
+<meta property="og:image" content="https://codeinhub.my.id/assets/situs/og.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://codeinhub.my.id/kota">
 <meta name="theme-color" content="#141830">
@@ -29,7 +29,7 @@
   <p>Memuat CodeIn City…</p>
   <noscript><p>CodeIn City butuh JavaScript. Nyalakan JavaScript di browsermu, lalu muat ulang halaman ini.</p></noscript>
 </div>
-<div id="game" aria-label="Peta CodeIn City. Gunakan tombol Tempat untuk daftar gedung tanpa harus berjalan."></div>
+<div id="game" aria-label="Peta CodeIn City. Gunakan tombol Peta untuk daftar gedung tanpa harus berjalan."></div>
 <div id="label" aria-hidden="true"></div>
 
 <!-- Bilah atas -->
@@ -157,25 +157,25 @@
     <h2>Yang kami lakukan</h2>
     <div class="kenali-lencana" aria-label="Kegiatan utama CodeIn">
       <div class="lencana-item">
-        <img src="assets/sprites/lencana/badge-sharing.png" alt="Lencana Sharing Session" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <img src="assets/sprites/lencana/badge-sharing.png" alt="Lencana Sharing Session" width="48" height="48" loading="lazy">
         <div><b>Sharing session &amp; workshop</b><span>Belajar bareng jaringan, coding, dan proyek anggota.</span></div>
       </div>
       <div class="lencana-item">
-        <img src="assets/sprites/lencana/badge-proyek.png" alt="Lencana Proyek Anggota" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <img src="assets/sprites/lencana/badge-proyek.png" alt="Lencana Proyek Anggota" width="48" height="48" loading="lazy">
         <div><b>Hosting &amp; Galeri Proyek</b><span>Situs anggota tayang di subdomain codeinhub.my.id dan baliho kota.</span></div>
       </div>
       <div class="lencana-item">
-        <img src="assets/sprites/lencana/badge-news.png" alt="Lencana CodeIn News" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <img src="assets/sprites/lencana/badge-news.png" alt="Lencana CodeIn News" width="48" height="48" loading="lazy">
         <div><b>CodeIn News</b><span>Rangkuman kabar teknologi dan ekonomi tiap hari.</span></div>
       </div>
       <div class="lencana-item">
-        <img src="assets/sprites/lencana/badge-investasi.png" alt="Lencana Galeri Investasi" width="48" height="48" loading="lazy" onerror="this.closest('.lencana-item').hidden=true">
+        <img src="assets/sprites/lencana/badge-investasi.png" alt="Lencana Galeri Investasi" width="48" height="48" loading="lazy">
         <div><b>Galeri Investasi</b><span>Edukasi pasar modal bersama GIBEI FT.</span></div>
       </div>
     </div>
     <div class="kenali-baliho" aria-label="Contoh baliho komunitas">
-      <img src="assets/sprites/baliho/baliho-codein-komunitas.png" alt="Baliho CodeIn Komunitas" width="80" height="64" loading="lazy" onerror="this.hidden=true">
-      <img src="assets/sprites/baliho/baliho-kirim-proyek.png" alt="Baliho Kirim Proyek CodeIn" width="80" height="64" loading="lazy" onerror="this.hidden=true">
+      <img src="assets/sprites/baliho/baliho-codein-komunitas.png" alt="Baliho CodeIn Komunitas" width="80" height="64" loading="lazy">
+      <img src="assets/sprites/baliho/baliho-kirim-proyek.png" alt="Baliho Kirim Proyek CodeIn" width="80" height="64" loading="lazy">
     </div>
     <h2>CodeIn City</h2>
     <p>Kota virtual tempat anggota punya rumah dan kebun, mancing, ikut acara, melihat proyek anggota lain, dan ngobrol. Cuacanya mengikuti cuaca asli Kota Bengkulu (data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>).</p>
@@ -203,6 +203,7 @@
     <input id="nama" name="nama" type="text" maxlength="16" autocomplete="nickname" placeholder="Kosongkan untuk nama acak" spellcheck="false">
     <p class="pesan" id="pesan-nama" role="status"></p>
     <button type="submit" class="tbl utama" id="btn-mulai">Mulai jelajah</button>
+    <button type="button" class="tbl" id="btn-batal-profil" hidden>Kembali ke kota</button>
     <div class="profil-lencana" id="profil-lencana" hidden aria-label="Lencana profil"></div>
     <!-- akun warga (js/akun.js): tidak tampil kalau login belum disiapkan di config.js -->
     <div class="akun" id="akun" hidden>
@@ -259,6 +260,7 @@
 <script src="js/sosial.js"></script>
 <script src="js/toko_alat.js"></script>
 <script src="js/ladang.js"></script>
+<script src="js/kios.js"></script>
 <script src="js/arcade.js"></script>
 <script src="js/peta.js"></script>
 <script src="js/tur.js"></script>

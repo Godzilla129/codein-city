@@ -736,12 +736,12 @@ const Ladang = (() => {
   async function pakaiAlatDi(blok, gx, gy) {
     if (sibuk) return;
     if (!Akun.sudahWarga() || !data || data.tamu) {
-      Kota.kabar("Ini lahan liar — masuk dulu dengan akun Google untuk mulai bertani!");
+      Kota.kabar("Ini lahan liar. Masuk dulu dengan akun Google untuk mulai bertani!");
       if (typeof Akun !== "undefined" && Akun.pastikan) Akun.pastikan("Bertani di Desa Warga", () => muat().then(gambarSemuaZona));
       return;
     }
     if (!data.milik_sendiri) {
-      Kota.kabar(`Petak ini milik ${(data.pemilik && data.pemilik.nama) || "warga lain"} — hanya pemilik yang bisa mengolahnya.`);
+      Kota.kabar(`Petak ini milik ${(data.pemilik && data.pemilik.nama) || "warga lain"}, hanya pemilik yang bisa mengolahnya.`);
       if (typeof Suara !== "undefined") Suara.putar("pintu-terkunci", 0.45);
       return;
     }
@@ -776,7 +776,7 @@ const Ladang = (() => {
       }
     } else if (hb.aksi === "cangkul") {
       if (s && s.jenis !== "rumput") {
-        Kota.kabar(s.jenis === "cangkul_kosong" ? "Tanah sudah dicangkul — ganti ke Bibit (5) untuk menanam!" : "Bersihkan dulu rintangan di petak ini sebelum mencangkul.");
+        Kota.kabar(s.jenis === "cangkul_kosong" ? "Tanah sudah dicangkul. Ganti ke Bibit (5) untuk menanam!" : "Bersihkan dulu rintangan di petak ini sebelum mencangkul.");
         return;
       }
     } else if (hb.aksi === "tanam") {
@@ -1066,7 +1066,7 @@ const Ladang = (() => {
       case "batu_sedang": return ["🪨", "Batu sedang (Palu Tembaga)"];
       case "batu_besar": return ["🪨", "Batu besar (Palu Perak)"];
       case "tanaman":
-        if (s.layu) return ["🍂", `${s.nama_tanaman}: LAYU (${s.hari_kering} hr kering — siram untuk menyelamatkan!)`];
+        if (s.layu) return ["🍂", `${s.nama_tanaman}: LAYU (${s.hari_kering} hr kering, siram untuk menyelamatkan!)`];
         if (s.siap_panen) return ["🌾", `${s.nama_tanaman}: SIAP PANEN!`];
         return [s.tersiram_hari_ini ? "💧" : "🌱", `${s.nama_tanaman} (${s.hari_tumbuh}/${s.butuh_hari} hr siram)`];
       default: return ["?", s.jenis];
@@ -1221,7 +1221,7 @@ const Ladang = (() => {
       ul.append(li);
     }
     Panel.buka("👀 Kunjungi Ladang Tetangga", [
-      el("p", null, "Pilih tetangga untuk melihat kondisi ladangnya secara langsung di Desa Warga (hanya baca — tidak bisa diolah)."),
+      el("p", null, "Pilih tetangga untuk melihat kondisi ladangnya secara langsung di Desa Warga (hanya baca, tidak bisa diolah)."),
       ul,
     ], [{teks: "Kembali", aksi: () => renderLadang()}, {teks: "Tutup"}]);
   }

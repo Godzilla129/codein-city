@@ -142,7 +142,7 @@ def main():
         page_errors = []
         pg.on("pageerror", lambda e: page_errors.append(str(e)))
 
-        pg.goto(f"{base}/?uji=1", wait_until="domcontentloaded")
+        pg.goto(f"{base}/kota.html?uji=1", wait_until="domcontentloaded")
         pg.wait_for_selector("#judul:not([hidden])", timeout=20000)
         pg.fill("#nama", "UjiTabrak")
         pg.click("#btn-mulai")

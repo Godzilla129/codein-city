@@ -152,6 +152,12 @@ kbd{display:inline-block;min-width:22px;padding:0 5px;border:2px solid var(--tin
 #obrol-isi::placeholder{color:#6E5A49}
 body:has(#obrol:not([hidden])) #petunjuk{left:auto;right:12px}
 body.mengintip #obrol{bottom:calc(74px + env(safe-area-inset-bottom))}
+/* Mancing dan Tata rumah memakai bagian bawah layar. Di layar sempit kolom obrolan (sama-sama z-index 5, tapi belakangan di
+   dokumen) menutupi tombol Tarik dan daftar perabot, jadi disembunyikan dulu; obrolan yang masuk tetap terbaca di #obrol-log. */
+@media (max-width:1180px){
+  body:has(#mancing:not([hidden])) :is(#obrol-form,#obrol-preset),
+  body:has(#tata:not([hidden])) :is(#obrol-form,#obrol-preset){display:none}
+}
 body.mengintip .aksi{bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (min-width:1100px){
   body.mengintip .aksi{bottom:calc(26px + env(safe-area-inset-bottom))}
@@ -209,6 +215,7 @@ legend,label{display:block;font-weight:600;margin-bottom:6px;padding:0}
 .pesan{min-height:1.4em;color:#B23A2E;font-size:14px;margin:4px 0 8px!important}
 .pesan.petunjuk{color:#3B2A20;font-weight:600}   /* petunjuk netral (mis. datang dari halaman Hosting), bukan galat */
 #form-judul .utama{width:100%;min-height:50px;font-size:19px}
+#btn-batal-profil{width:100%;margin-top:10px}
 /* Gerbang CodeIn (js/gerbang.js): kota buram di belakang, kartu sambutan di tengah */
 body.di-gerbang #game, body.di-gerbang #label{filter:blur(3px) saturate(1.25) brightness(.7);transition:filter .4s}
 .tirai.gerbang{background:rgba(20,28,22,.32);align-content:start;padding:76px 16px 24px}
@@ -252,6 +259,7 @@ body.di-gerbang #game, body.di-gerbang #label{filter:blur(3px) saturate(1.25) br
 .intip-bar{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(420px, calc(100vw - 24px));display:flex;align-items:center;gap:10px;
   background:var(--kertas);border:3px solid var(--tinta);border-radius:12px;box-shadow:0 4px 0 var(--tinta);padding:8px 10px 8px 14px;font-size:14px;line-height:1.35;z-index:5}
 .intip-bar .tbl{flex:none;min-height:44px}
+#btn-intip-masuk{gap:.28em}      /* dua potong teks dalam satu kalimat: jaraknya selebar spasi */
 body.mengintip #obrol-form,
 body.mengintip #obrol-preset{display:none}
 /* layar memuat sebelum skrip kota siap */
@@ -393,6 +401,9 @@ body.mengintip #obrol-preset{display:none}
 .alat-desain select{min-height:40px;border:2px solid var(--tinta);border-radius:10px;background:var(--kertas);padding:0 8px;font:inherit;font-size:14px}
 /* tata rumah (js/tata.js) */
 #btn-tata{position:fixed;right:12px;bottom:calc(26px + env(safe-area-inset-bottom));min-height:48px;background:var(--emas)}
+/* di HP letak asalnya persis di bawah kolom obrolan: tombolnya terlihat separuh dan tidak bisa ditekan. Naikkan ke atas tombol aksi. */
+@media (max-width:720px){ #btn-tata{right:8px;bottom:calc(178px + env(safe-area-inset-bottom))} }
+@media (orientation:landscape) and (max-height:520px){ #btn-tata{right:calc(14px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom))} }
 #tata{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(560px, calc(100vw - 16px));
   padding:10px 12px 12px;border-width:3px;box-shadow:0 4px 0 var(--tinta)}
 #tata-teks{font-weight:600;margin:0 0 8px;min-height:1.45em}
@@ -677,7 +688,13 @@ body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-b
 .arcade-skor{font-weight:700;font-size:14px;padding:4px 8px;background:#F4EADA;border:2px solid #3B2A20;border-radius:8px}
 .arcade-tutup{min-height:44px;min-width:44px}
 .arcade-info{margin:0;font-size:12px;text-align:center}
-.arcade-panggung{display:flex;justify-content:center;width:100%}
+.arcade-panggung{position:relative;display:flex;justify-content:center;width:100%}
+.arcade-head .tbl,.arcade-skor{white-space:nowrap;flex:none}
+.arcade-head h2{margin-right:auto}
+/* tirai cara main di atas papan permainan, sampai pemain menekan Mulai main */
+.arcade-awal{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;
+  background:rgba(20,24,48,.94);color:var(--kertas);border-radius:8px}
+.arcade-awal p{max-width:26ch;margin:0;font-size:16px;line-height:1.45}
 .arcade-canvas{border:3px solid #3B2A20;border-radius:8px;image-rendering:pixelated;touch-action:none;max-width:100%;height:auto}
 .arcade-kontrol{width:100%;display:flex;justify-content:center}
 .arcade-dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,50px);gap:6px}
@@ -733,7 +750,7 @@ body.di-ladang.ladang-bibit-buka .aksi{bottom:calc(158px + env(safe-area-inset-b
   #form-judul > .moto{grid-column:1;grid-row:4;margin:4px 0 0!important}
   #form-judul > fieldset{grid-row:1 / span 2}
   #form-judul > label{grid-row:3} #form-judul > input{grid-row:4} #form-judul > .pesan{grid-row:5;margin:2px 0 4px!important}
-  #form-judul > #btn-mulai{grid-row:6} #form-judul > .akun{grid-row:7}
+  #form-judul > #btn-mulai{grid-row:6} #form-judul > #btn-batal-profil{grid-row:7} #form-judul > .akun{grid-row:8}
   #form-judul input{min-height:42px;padding-top:6px;padding-bottom:6px}
   #form-judul #btn-mulai{min-height:46px}
   .karakter{gap:4px} .kar{min-height:38px;aspect-ratio:auto;border-width:2px} .kar .muka{--s:2}

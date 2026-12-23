@@ -10,9 +10,12 @@ const Arcade = (() => {
   const API = ((lokal && new URLSearchParams(location.search).get("api")) || KOTA.news).replace(/\/+$/, "");
 
   const META = {
-    ular:   {nama: "Ular Piksel",       berkas: "js/arcade/ular.js",   desc: "Kumpulkan bit kode hijau, hindari dinding dan ekor sendiri."},
-    burung: {nama: "Burung Engine",     berkas: "js/arcade/burung.js", desc: "Ketuk / Spasi untuk melompat melewati tiang server!"},
-    kode:   {nama: "Tebak Output Kode", berkas: "js/arcade/kode.js",   desc: "Tebak hasil eksekusi potongan kode sebelum waktu habis!"},
+    ular:   {nama: "Ular Piksel",       berkas: "js/arcade/ular.js",   desc: "Kumpulkan bit kode hijau, hindari dinding dan ekor sendiri.",
+             cara: "Panah atau WASD untuk berbelok. Di HP, geser papan atau pakai tombol arah."},
+    burung: {nama: "Burung Engine",     berkas: "js/arcade/burung.js", desc: "Ketuk / Spasi untuk melompat melewati tiang server!",
+             cara: "Burungnya langsung jatuh begitu mulai. Tekan Spasi atau ketuk layar supaya tetap terbang."},
+    kode:   {nama: "Tebak Output Kode", berkas: "js/arcade/kode.js",   desc: "Tebak hasil eksekusi potongan kode sebelum waktu habis!",
+             cara: "Delapan soal, waktunya 45 detik. Pilih keluaran yang benar."},
   };
 
   let aktif = false;
@@ -23,6 +26,11 @@ const Arcade = (() => {
   let muatJanji = {};
 
   Kota.tahan(() => aktif);
+  // Escape menutup permainan, sama seperti semua dialog lain di kota
+  addEventListener("keydown", e => {
+    if (!aktif || e.key !== "Escape") return;
+    e.preventDefault(); e.stopImmediatePropagation(); tutup();
+  }, true);
 
   function muatSkrip(kode) {
     if (window.ArcadeGames[kode]) return Promise.resolve(window.ArcadeGames[kode]);
@@ -100,6 +108,16 @@ const Arcade = (() => {
     }
     if (!aktif || !modalEl) return;
 
+    // Permainan baru berjalan setelah pemain menekan Mulai. Dulu langsung jalan saat dialog dibuka: ular menabrak dinding
+    // dalam 1,3 detik, sebelum pemain sempat membaca caranya.
+    const awal = el("div", "arcade-awal");
+    const bMulai = el("button", "tbl utama besar", "Mulai main");
+    bMulai.type = "button";
+    bMulai.onclick = () => { awal.remove(); bMulai.blur(); mulaiRonde(); };
+    awal.append(el("p", null, META[kode].cara), bMulai);
+    panggung.append(awal);
+    bMulai.focus();
+
     async function mulaiRonde() {
       hasilBox.hidden = true;
       hasilBox.replaceChildren();
@@ -155,8 +173,6 @@ const Arcade = (() => {
         },
       });
     }
-
-    mulaiRonde();
   }
 
   async function bukaPapan() {
@@ -182,7 +198,7 @@ const Arcade = (() => {
       } else {
         const ol = el("ol", "juara");
         for (const r of (hList.length ? hList : mList).slice(0, 5)) {
-          ol.append(el("li", null, `${r.nama} — ${r.skor} poin${hList.length ? " (hari ini)" : " (minggu ini)"}`));
+          ol.append(el("li", null, `${r.nama}: ${r.skor} poin${hList.length ? " (hari ini)" : " (minggu ini)"}`));
         }
         isi.push(ol);
       }

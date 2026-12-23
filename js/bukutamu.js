@@ -1,7 +1,7 @@
 /* CodeIn City · buku tamu rumah warga di Perumahan CodeIn.
    Kotak surat di halaman setiap rumah berpenghuni adalah buku tamunya. Tamu yang sudah login boleh menulis satu salam
    singkat (pilih salam siap pakai atau tulis sendiri, maks. 80 huruf) sekali sehari per rumah. Pemilik membaca semua
-   tulisan dan boleh menghapusnya; di Gerbang CodeIn pemilik disapa dengan jumlah tulisan baru dan tamu yang mampir.
+   tulisan dan boleh menghapusnya; saat masuk kota pemilik disapa dengan jumlah tulisan baru dan tamu yang mampir.
    Menulis tidak memberi koin. Data dari CodeIn News (dashboard/services/bukutamu.py):
      GET    /api/bukutamu/<kavling>          -> {pemilik, milikku, tulisan: [{id, isi, waktu, penulis}], bisaLagi}
      POST   /api/bukutamu/<kavling>          -> {isi}
@@ -234,6 +234,19 @@ const BukuTamu = (() => {
   }
 
   Perumahan.saatTata(pasang);
-  Akun.saatBerubah(k => { if (k !== "warga") ringkasan = null; });
+  // Sapaan untuk pemilik rumah saat masuk kota. Dulu tampil di layar Gerbang; sejak gerbangnya tidak dipakai (21 Des 2026)
+  // tidak ada lagi yang memanggil ringkas(), jadi pemilik rumah tidak pernah tahu ada tulisan baru.
+  let disapa = false;
+  async function sapaPemilik() {
+    if (disapa || !Akun.sudahWarga()) return;
+    disapa = true;
+    const r = await ringkas().catch(() => null);
+    if (!r || !(r.baru || r.mampir)) return;
+    for (let i = 0; i < 60 && !Kota.profil(); i++) await new Promise(s => setTimeout(s, 250));
+    const kabar = [r.baru ? `${r.baru} tulisan baru` : "", r.mampir ? `${r.mampir} tamu mampir` : ""].filter(Boolean).join(" dan ");
+    Kota.segarkanAksi();
+    Kota.kabar(`Di rumahmu ada ${kabar}. Lihat di kotak suratnya.`, 8000);
+  }
+  Akun.saatBerubah(k => { if (k !== "warga") ringkasan = null; else sapaPemilik(); });
   return {buka, teksAksi, mampir, ringkas};
 })();

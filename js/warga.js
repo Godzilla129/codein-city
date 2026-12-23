@@ -743,12 +743,12 @@ const Warga = (() => {
   function ucapanKondisional(w, j) {
     const m = typeof Sosial !== "undefined" ? Sosial.musim() : {kode: "kemarau", nama: "Musim Kemarau"};
     if (basahKini && w.berteduh) {
-      return `Bengkulu sedang hujan! Aku berteduh sebentar di sini—untungnya ladang di Desa Warga otomatis tersiram air hujan.`;
+      return `Bengkulu sedang hujan! Aku berteduh sebentar di sini. Untungnya ladang di Desa Warga otomatis tersiram air hujan.`;
     }
     const base = ((j && j.ucapan) || []).map(isiUcapan).filter(Boolean);
     const teksDasar = base.length ? base[w.giliran++ % base.length] : `Halo! Selamat menikmati ${m.nama} di CodeIn City.`;
     if (basahKini && Kota.luar()) {
-      return `${teksDasar} (Hujan Bengkulu turun—tanaman ladang ikut tersiram alami!)`;
+      return `${teksDasar} (Hujan Bengkulu turun, tanaman ladang ikut tersiram alami!)`;
     }
     if (m.festival) {
       return `Selamat Hari Festival Akhir Siklus! ${teksDasar}`;

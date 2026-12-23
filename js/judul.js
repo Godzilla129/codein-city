@@ -26,6 +26,18 @@ const Judul = (() => {
 
   const diJudul = () => !$("judul").hidden;
 
+  // Profil dibuka dari dalam kota: bisa ditutup tanpa mengubah apa pun (Escape, klik di luar, atau tombol Kembali ke kota).
+  // Warga baru yang belum punya nama tetap harus memilih nama dulu.
+  const bisaBatal = () => !!Kota.profil() && !sibuk && !(Akun.keadaan() === "warga" && Akun.warga().perluNama);
+  function batal() {
+    if (!diJudul() || !bisaBatal()) return;
+    $("judul").hidden = true; $("hud").hidden = false;
+    if (document.activeElement) document.activeElement.blur();
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape" && diJudul() && bisaBatal()) { e.preventDefault(); batal(); } });
+  $("judul").addEventListener("click", e => { if (e.target.id === "judul") batal(); });
+  $("btn-batal-profil").onclick = batal;
+
   function masuk(p) {
     if (Akun.keadaan() === "warga") Gerbang.selesaiIntip();
     Profil.simpan(p);
@@ -77,6 +89,8 @@ const Judul = (() => {
     $("pesan-nama").textContent = pesanAwal || "";
     tulisLencanaProfil();
     tulisAkun(); $("hud").hidden = true; $("judul").hidden = false;
+    $("btn-batal-profil").hidden = !bisaBatal();
+    $("btn-mulai").textContent = bisaBatal() ? "Simpan" : "Mulai jelajah";
     if (pesanAwal) $("nama").focus();
   }
 

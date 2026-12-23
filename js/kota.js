@@ -25,7 +25,7 @@ const Kota = (() => {
 
   let adegan = null, gameRef = null, pemain = null, profil = null, arah = "bawah", jalan = false, pernahJalan = false, pindah = false, ruang = "kota";
   let pintu = [], papan = [], dekat = null, tempel = [], namaKanvas = [], lapisanMalam = null, cahaya = [], kunang = [], sorotMercusuar = null, faseKini = null, balonSaya = null;
-  let langkahJeda = 0, langkahGiliran = 0;
+  let langkahJeda = 0, langkahGiliran = 0, dijeda = false;
   const tekan = new Set();          // tombol keyboard yang sedang ditekan
   const saatSiapList = [], tiapBingkaiList = [];      // dipanggil berkas lain (lalulintas.js, ramai.js)
 
@@ -562,6 +562,13 @@ const Kota = (() => {
           // Laptop & tablet mendatar: ~38-40 ubin mendatar di 1080p/1846px (z=3 integer, bukan z=4 terlalu dekat)
           z = Phaser.Math.Clamp(Math.round(Math.min(sw / 620, sh / 320) * 4) / 4, 1.5, 3.5);
         }
+        // Ruangan jauh lebih kecil daripada peta luar: dengan zoom luar, isinya cuma seperempat layar HP dan tulisan papannya terpotong.
+        // Dekatkan sampai tinggi ruangan mengisi layar (dikurangi bilah atas/bawah), tetapi tetap sisakan minimal 12 ubin mendatar di HP.
+        if (dalam) {
+          const sisa = sh > sw ? 230 : sh <= 520 ? 20 : 90;
+          const muatTinggi = (sh - sisa) / tinggi, muatLebar = Math.max(sw / lebar, sw / (sh > sw ? 200 : 320));
+          z = Math.max(z, Phaser.Math.Clamp(Math.floor(Math.min(muatTinggi, muatLebar) * 4) / 4, 1, 4));
+        }
         cam.setZoom(z);
         // Pada zoom pecahan (1.2, 1.5, 2.25), roundPixels membulatkan titik asal tiap keping 512x512 sendiri-sendiri
         // sehingga bisa membuka celah 1 px antar chunk saat kamera bergerak; nonaktifkan hanya pada zoom pecahan agar
@@ -676,6 +683,7 @@ const Kota = (() => {
             "toko-alat-rak": () => "Buka Rak Toko Alat (24 Jam)",
             "toko-pantai": () => `Kunjungi ${p.nama}`,
             "toko-desa": () => `Kunjungi ${p.nama}`,
+            dermaga: () => Mancing.arahAir() ? "Mancing" : `Lihat ${p.nama}`,
             "mesin-arcade": () => `Main ${p.nama}`,
             "papan-arcade": () => "Lihat Papan Skor Arcade",
             "tiket-arcade": () => "Tukar Tiket Arcade"}[p.tujuan];
@@ -707,7 +715,7 @@ const Kota = (() => {
             const a = Redaksi.terdekat(pemain.x, pemain.y);
             if (a) baru = {kunci: "r:" + a.def.nama, redaksi: a.def.nama, teks: `Sapa ${a.def.nama}`};
           }
-          if (!baru && pLadang) baru = {kunci: "p:" + pLadang.id, pintu: pLadang, teks: "📋 Kelola cepat " + pLadang.nama};
+          if (!baru && pLadang) baru = {kunci: "p:" + pLadang.id, pintu: pLadang, teks: "📋 Kelola cepat ladang"};
         }
       }
     }
@@ -797,12 +805,8 @@ const Kota = (() => {
       else if (p.tujuan === "gi-kuis" && typeof GI !== "undefined") GI.buka("kuis");
       else if (p.tujuan === "gi-jadwal" && typeof GI !== "undefined") GI.buka("spm");
       else if (p.tujuan === "gi-latihan" && typeof GI !== "undefined") GI.bukaLatihan();
-      else if (p.tujuan === "toko-pantai") {
-        Panel.buka(p.nama, [el("p", null, "Kios perlengkapan pancing dan tangkapan segar Pantai Panjang. Lempar kail dari dermaga kayu di selatan, lalu jual ikanmu ke Pak Ikan atau Kotak Kirim Pantai!")], [{teks: "Tutup"}]);
-      }
-      else if (p.tujuan === "toko-desa") {
-        Panel.buka(p.nama, [el("p", null, `${p.nama} melayani warga Desa Warga. Istirahat sejenak, ngobrol dengan tetangga, lalu lanjutkan mengolah Zona Ladang Buka-Sendiri atau Lumbung Tani!`)], [{teks: "Tutup"}]);
-      }
+      else if (p.tujuan === "toko-pantai" || p.tujuan === "toko-desa") Kios.buka(p);
+      else if (p.tujuan === "dermaga" && Mancing.arahAir()) Mancing.mulai(Mancing.arahAir());
       else Panel.gedung(KOTA.panel[p.id] ? p.id : p.tujuan, p.nama);
       return;
     }
@@ -911,6 +915,11 @@ const Kota = (() => {
     perbaruiTempel(); cariTerdekat();
     cam.fadeIn(220, 20, 24, 48);
   }
+  // menghadapkan pemain tanpa berjalan (misalnya ke air saat mulai mancing dari tengah dermaga)
+  function hadap(arahBaru) {
+    if (!pemain || !(arahBaru in KOLOM)) return;
+    arah = arahBaru; pemain.setFrame(frame(profil ? profil.karakter : 0, arah, 0));
+  }
   function pindahKe(id) {
     const p = pintu.find(x => x.id === id);
     if (!p || !pemain || pindah) return;
@@ -994,12 +1003,15 @@ const Kota = (() => {
         tekan.clear(); Kendali.lepas();
         if (game.loop) game.loop.sleep();
       } else {
-        if (game.loop) game.loop.wake();
+        if (game.loop && !dijeda) game.loop.wake();
       }
     });
     return game;
   }
+  // Game Center menjeda kota selama mini-game dimainkan. Jedanya diingat supaya pindah tab lalu kembali tidak menyalakan
+  // kota lagi di belakang permainan.
   function jeda(ya) {
+    dijeda = !!ya;
     tekan.clear(); Kendali.lepas();
     if (!gameRef || !gameRef.loop) return;
     if (ya) gameRef.loop.sleep(); else gameRef.loop.wake();
@@ -1007,7 +1019,7 @@ const Kota = (() => {
 
   return {
     tahan: f => penahan.push(f), ditahan, jeda, aturCuaca, angkatNama, saatMemuat: f => { muatDengar.push(f); if (sudahMuat) f(1); }, fase: () => fase().nama, jam: jamWIB,
-    nyalakan, mulai, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, buatNama, lepasNama, frame, ARAH, waktu, kabar, tutupKabar,
+    nyalakan, mulai, hadap, pindahKe, pindahTitik, masuk, keTempat, padatkan, segarkanAksi, keResepsionis, bukaNews, ucap, balon, tempelkan, lepaskan, buatNama, lepasNama, frame, ARAH, waktu, kabar, tutupKabar,
     pintu: () => pintu, ruang: () => ruang, profil: () => profil, adegan: () => adegan, luar: () => LUAR.includes(ruang),
     // nama ruangan untuk layanan obrolan: tiap rumah warga punya ruangannya sendiri (rumah-A07), jadi tamu di rumah yang sama saling terlihat
     kamar: () => ruang === "rumah" && Perumahan.kini() ? "rumah-" + Perumahan.kini() : ruang,

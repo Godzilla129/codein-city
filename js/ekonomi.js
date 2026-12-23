@@ -175,7 +175,7 @@ const Ekonomi = (() => {
       const meta = el("div", "misi-meta");
       meta.append(
         el("b", null, `Aktif ${pw.jumlah_hari}/${pw.target} hari (+${pw.koin} koin)`),
-        el("span", "redup", "Cukup aktif 4 dari 7 hari minggu ini — hari bolong TIDAK me-reset progres!")
+        el("span", "redup", "Cukup aktif 4 dari 7 hari minggu ini. Hari bolong TIDAK me-reset progres!")
       );
       kartu.append(meta);
       if (pw.diklaim) kartu.append(el("span", "lencana-langka sedang", "Diklaim"));
@@ -207,7 +207,7 @@ const Ekonomi = (() => {
     const dariServer = (profilKini && Array.isArray(profilKini.lencana)) ? profilKini.lencana : [];
     const ada = new Set(dariServer.map(l => l.kode));
     const daftar = [...dariServer, ...lokalLencana.filter(l => !ada.has(l.kode))];
-    const out = [el("p", "redup", "Lencana Pencapaian bertingkat (Perunggu / Perak / Emas) — tanpa XP atau level.")];
+    const out = [el("p", "redup", "Lencana Pencapaian bertingkat (Perunggu / Perak / Emas), tanpa XP atau level.")];
     if (!daftar.length) {
       out.push(el("p", null, "Belum ada lencana. Mancing, berkebun, ikut acara, atau kirim karya untuk meraih lencana pertamamu!"));
       return out;

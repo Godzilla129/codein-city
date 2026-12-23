@@ -47,6 +47,22 @@ const Mancing = (() => {
     return null;
   }
   const bisa = () => { const p = Kota.posisi(); return p ? airDepan(p.x, p.y, p.arah) : null; };
+  // Di dermaga air bisa ada di samping atau beberapa petak di depan. Cari arah berair terdekat, mulai dari arah hadap sekarang.
+  function arahAir() {
+    const p = Kota.posisi();
+    if (!p) return null;
+    let terbaik = null;
+    for (const arah of [p.arah, ...Object.keys(ARAH).filter(a => a !== p.arah)]) {
+      const [dx, dy] = ARAH[arah];
+      for (let maju = 0; maju <= 48; maju += 8) {
+        const tile = airDepan(p.x + dx * maju, p.y + dy * maju, arah);
+        if (!tile) continue;
+        if (!terbaik || maju < terbaik.maju) terbaik = {arah, tile, maju};
+        break;
+      }
+    }
+    return terbaik;
+  }
 
   /* ---------- tampilan: kotak di bawah layar + tali pancing di peta ---------- */
   const kotak = $("mancing"), teks = $("mancing-teks"), bar = $("mancing-bar"), nyawa = $("mancing-nyawa");
@@ -229,9 +245,10 @@ const Mancing = (() => {
 
   /* ---------- alur ---------- */
   let ketukLalu = 0;
-  function mulai() {
+  function mulai(dermaga) {
     if (aktif()) return;
-    const tile = bisa();
+    if (dermaga && dermaga.arah) Kota.hadap(dermaga.arah);
+    const tile = (dermaga && dermaga.tile) || bisa();
     if (!tile) return;
     modeLatihan = false; selesaiLatihanCb = null;
     Akun.pastikan("Mancing", () => lempar(tile));
@@ -503,5 +520,5 @@ const Mancing = (() => {
     Panel.buka("Turnamen Mancing Jumat", isi, [{teks: "Tutup"}]);
   }
 
-  return {aktif, bisa, mulai, latihan, infoTurnamen, infoRekor, bukaTurnamen};
+  return {aktif, bisa, arahAir, mulai, latihan, infoTurnamen, infoRekor, bukaTurnamen};
 })();
